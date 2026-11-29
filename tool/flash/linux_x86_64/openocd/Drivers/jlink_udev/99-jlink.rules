@@ -1,0 +1,8 @@
+# SEGGER J-Link（VID 1366）设备访问规则 —— 本仓库补充文件。
+#
+# OpenOCD 自带 contrib/60-openocd.rules 已逐 PID 覆盖 J-Link，正常情况下优先用那份；
+# 这份按 VID 一网打尽，用于机器上只有 SEGGER 工具链、或 contrib 规则的 PID 列表对不上新型号时。
+#
+# 安装位置：/etc/udev/rules.d/99-jlink.rules
+
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1366", MODE="0666"

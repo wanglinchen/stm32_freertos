@@ -1,0 +1,5 @@
+out/
+# 本机编译序号（版本号最后一段），不入库
+project/.build-version.json
+# 本机记忆索引，不入库
+.memsearch/

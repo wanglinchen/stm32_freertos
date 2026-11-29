@@ -1,0 +1,254 @@
+# 构建指南（`scripts/build/`）
+
+`build.py` 负责生成工程描述、编译两档固件、只读盘查和发布归档。它不负责刷机；刷机见 `scripts/flash/flash_guide.md`。
+
+## 1. 环境准备
+
+工程使用仓库内工具链：
+
+```text
+tool/build/win_x86_64/bin/arm-none-eabi-gcc.exe
+tool/build/linux_x86_64/bin/arm-none-eabi-gcc
+```
+
+Windows 还需要同目录下的 `make.exe` 和 `sh.exe`。
+
+```powershell
+# 安装 Arm GNU 工具链
+python scripts/build/build.py install-toolchain
+
+# Windows 只补 make.exe / sh.exe（从 Git 的 usr\bin 只读复制）
+python scripts/build/build.py install-toolchain --make-only --from "C:\Program Files\Git\usr\bin"
+
+# 检查环境并注入当前 PowerShell
+python scripts/build/build.py set-buildenv --check
+python scripts/build/build.py set-buildenv --print powershell | Invoke-Expression
+```
+
+不手动注入也能编译：`build` 会给 make 子进程应用同一套环境变量。`check` 依赖 PATH 里的 `arm-none-eabi-nm`，如果没注入，符号相关检查会被跳过。
+
+## 2. 命令总览
+
+```text
+python scripts/build/build.py <子命令>
+```
+
+| 子命令 | 作用 | 是否改文件 |
+|---|---|---|
+| `update` | 扫描源码树，生成 Kconfig、Makefile、defconfig、`.config` 与 DTS/DTB | 是 |
+| `build` | 先清掉 `out/` 下的编译产物（保留 `out/logs`、`out/tests`），再 `update`、编译 `userdebug` + `user` | 是 |
+| `clean` | 调用 `make clean`，删除 `out/`，清掉 `tool/**` 下空的 `tmp/` | 是（删除产物） |
+| `check` | 只读盘查层引用、环、DTB/ELF 一致性、关键符号等 | 否 |
+| `release` | 把最近一次双档四件套归档到 `release/<日期>/` | 是（写 release） |
+
+## 3. `update`：生成构建描述
+
+```powershell
+python scripts/build/build.py update
+```
+
+它会做这些事：
+
+- 扫描各层 `Kconfig`、`Makefile` 与源码目录；
+- 生成/刷新 `project/config/stm32f429_defconfig_common`；
+- 为 `userdebug`、`user` 各生成 `out/<variant>/.config`；
+- 调 `docs/hardware/pinmap/gen_dts.py` 从 pinmap 表生成：
+  - `project/dts/stm32f429_gpio_default.dtsi`
+  - `project/dts/fire_gpio_overlay.dtsi`
+- 合成 `out/dts/fire.dts`，再由 `dtc` 编成 `out/dts/fire.dtb`。
+
+**不要手改生成物**：`project/dts/*.dtsi`、各层自动生成的 `Makefile`、`out/**` 都会被下一次 `update` 覆盖。要改配置改 `project/config/*_defconfig_*`，要改引脚改 pinmap 表。
+
+## 4. `build`：编译
+
+```powershell
+# 两档全编（默认）：先清编译产物，再 update + build
+python scripts/build/build.py build
+
+# 只编一档
+python scripts/build/build.py build --variant userdebug
+
+# 跳过清理和 update 的增量编译
+python scripts/build/build.py build --fast --variant userdebug
+```
+
+完整 `build` 在 `update` 前会清掉：
+
+```text
+out/user/
+out/userdebug/
+out/dts/
+out/tmp/
+out/ 根目录下的零散文件（含误放的 *.log）
+```
+
+**保留** `out/logs/` 与 `out/tests/`，因为它们是排查证据。`--fast` 是明确的增量模式，不清理、不 `update`，只适用于“只改了 `.c/.h` 且不需要重生成 DTB”的场景。
+
+`--fast` / `--no-update` 只适合“只改了 `.c/.h` 源码”的场景。改了以下任一内容都必须完整 `build`：
+
+- `Kconfig`
+- `project/config/**`
+- 各层 `Makefile`
+- `project/dts/**`
+- `docs/hardware/pinmap/**`
+- `generate.py`
+
+`--fast` 不会重生成 DTB；缺少 `out/dts/fire.dtb` 时会在编译前直接报错。
+
+### 固件版本号
+
+每次 `build`（`--fast` 也算）会先分配一个版本号，格式：
+
+```text
+YYYY_MM_DD_ID
+```
+
+- 日期取编译当天，例如 `2026_11_30`；
+- `ID` 是本机跨日连续编译序号，第一次为 `0`，此后每次成功 `build` 加 1；
+- 默认双档编译共用同一个版本号，不会出现 userdebug / user 版本不一致；
+- 计数器在 `project/.build-version.json`（本机文件、不入库），`out` 清理不会影响它；删掉后从 `0` 重新开始。
+
+构建脚本把它写成 `out/version/fw_version.h`，再由 `fml/src/fml_version.c` 编进镜像：
+
+```text
+FML_FW_PROJECT / FML_FW_DATE / FML_FW_ID / FML_FW_VERSION
+g_fml_version（只读结构，GDB 可读）
+fml_version_text()
+```
+
+串口启动 banner 后面会多打一行：
+
+```text
+[fw] version 2026_11_30_1
+```
+
+banner 本体仍是原来的 45 字节，`test.py reset` 的逐字节判据不变。
+
+### 两个档位
+
+| 档位 | 优化 | 调试信息 | 用途 |
+|---|---|---|---|
+| `userdebug` | `-Og` | `-g3` | 默认刷机档，保留完整符号，便于 GDB/addr2line |
+| `user` | `-Os` | `-g0` | 体积优先，不带调试节 |
+
+### 产物位置
+
+```text
+out/<variant>/objects/target/
+├─ stm32-freertos.elf
+├─ stm32-freertos.hex
+├─ stm32-freertos.bin
+└─ stm32-freertos.map
+```
+
+编译成功后，四件套还会复制到：
+
+```text
+out/<variant>/release/<YYYY_MM_DD-HH_MM_SS>/
+```
+
+同一档位 5 天内的多次构建会复用同一个时间戳目录，不无限堆目录。`.map` 里的工程根绝对路径会被折成 `.`，保证换机器后产物可复现。
+
+## 5. `check`：只读盘查
+
+```powershell
+python scripts/build/build.py check
+```
+
+`check` 不是门禁，不注入破坏、不改任何文件。主要检查：
+
+- **层边**：跨层 `#include` 是否只走允许的边，越级直接失败；
+- **文件级/层间环**：Tarjan SCC + 层折叠；
+- **产物一致性**：`out/dts/fire.dtb` 的 FDT magic、大小，以及 ELF 里 `.dtb` 段跨度是否 4 字节对齐；
+- **DTS 派生链**：重跑 `gen_dts.py` 与 `generate.build_dts_text()`，比对磁盘上的 dtsi/dts 是否过期；
+- **头守卫**：自研头的 `#ifndef/#define/#endif` 是否配对、守卫名是否重复；
+- **忽略规则**：`out/` 是否被 `.gitignore` 覆盖；
+- **公开命名**：层前缀是否重复，例如 `bsl_board_*`；
+- **API 面**：头里声明的函数是否真的出现在 ELF 符号表；
+- **测试契约**：`test.py` 依赖的符号是否还在。
+
+退出码：`0` 全部通过，`1` 存在任一问题。
+
+## 6. `clean`
+
+```powershell
+python scripts/build/build.py clean
+```
+
+行为：
+
+1. 调用顶层 `make clean`；
+2. 删除整个 `out/`；
+3. 清掉 `tool/tmp`、`tool/build/*/tmp` 这类 MSYS 空目录。
+
+这是删除操作：`clean` 会连同 `out/logs/` 与 `out/tests/` 一起删除；完整 `build` 只清编译产物、保留这两个目录。执行前确认 `out/` 里没有还需要保留的日志或测试报告。`release/` 不受影响。
+
+## 7. `release`：归档
+
+```powershell
+python scripts/build/build.py release
+python scripts/build/build.py release --date 2026-11-30
+```
+
+规则：
+
+- 从 `out/userdebug/release/<最新时间戳>/` 和 `out/user/release/<最新时间戳>/` 各取四件套；
+- 复制到 `release/<日期>/userdebug/` 与 `release/<日期>/user/`；
+- 写 `release/<日期>/RELEASE.txt`，记录每个文件的来源目录、大小，以及最近一次固件版本 `version: <项目名>_<YYYY_MM_DD_ID>`；
+- `.hex` / `.map` 统一转 LF，避免 Windows CRLF 造成每次归档都显示改动。
+
+**两档都齐全才会成功**。只编了 `userdebug` 就执行 `release`，会因 `user` 缺文件返回 `1`。先完整 `build` 再归档。
+
+`release/` 是入库目录，`out/` 不是。
+
+## 8. 常用流程
+
+### 只改了一个 `.c/.h`
+
+```powershell
+python scripts/build/build.py build --fast --variant userdebug
+```
+
+### 改了 Kconfig、defconfig、DTS、pinmap 或 Makefile
+
+```powershell
+python scripts/build/build.py build
+python scripts/build/build.py check
+```
+
+### 提交前
+
+```powershell
+python scripts/build/build.py build
+python scripts/build/build.py check
+```
+
+### 出正式归档
+
+```powershell
+python scripts/build/build.py build
+python scripts/build/build.py release
+```
+
+## 9. 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| `未找到 arm-none-eabi-gcc` | 跑 `install-toolchain`，或把工具链 bin 加到 PATH |
+| `未找到 make.exe` | Windows 跑 `install-toolchain --make-only --from "<Git>\usr\bin"` |
+| `找不到 dtc` | 确认 `tool/build/win_x86_64/bin/dtc.exe` 存在，或 PATH 里有 `dtc` |
+| `缺少 out/dts/fire.dtb` | 不要用 `--fast`，跑完整 `update` 或 `build` |
+| `check` 跳过符号检查 | PATH 里没有 `arm-none-eabi-nm`，先 `set-buildenv` 注入 |
+| `release` 返回 1 | 对应档位没有构建产物，先完整 `build` 两档 |
+| BIN/HEX 大小异常 | 先看 `.map`；确认没有误改链接脚本或优化档位 |
+
+## 10. 相关文件
+
+| 文件 | 作用 |
+|---|---|
+| `scripts/build/build.py` | 命令入口、构建驱动、归档 |
+| `scripts/build/refcheck.py` | `check` 的只读盘查实现 |
+| `scripts/common/toolchain_env.py` | 工具链定位、PATH 注入、下载解压 |
+| `project/generate.py` | Kconfig/Makefile/DTS 生成核心 |
+| `scripts/flash/flash.py` | 刷机与 GDB 服务器 |
+| `scripts/test/test.py` | 串口 + 调试器功能回归 |

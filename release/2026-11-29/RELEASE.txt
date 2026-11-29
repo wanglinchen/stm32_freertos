@@ -1,0 +1,12 @@
+date: 2026-11-29
+copied_at: 2026-11-29T23:43:38
+source: out/<variant>/release/<时间戳>/
+
+userdebug/stm32-freertos.elf	1382424	2026_11_29-02_42_13
+userdebug/stm32-freertos.hex	281980	2026_11_29-02_42_13
+userdebug/stm32-freertos.bin	102512	2026_11_29-02_42_13
+userdebug/stm32-freertos.map	377019	2026_11_29-02_42_13
+user/stm32-freertos.elf	131792	2026_11_29-02_42_49
+user/stm32-freertos.hex	272916	2026_11_29-02_42_49
+user/stm32-freertos.bin	99216	2026_11_29-02_42_49
+user/stm32-freertos.map	114091	2026_11_29-02_42_49

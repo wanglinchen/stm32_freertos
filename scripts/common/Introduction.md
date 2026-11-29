@@ -1,0 +1,156 @@
+# `scripts/common` 模块说明
+
+`scripts/common/` 存放构建、刷机、调试三个入口共用的基础设施代码。目标只有一个：**把“工具链在哪、环境变量怎么注入、固件版本号怎么维护”从具体业务脚本里拆出来，供多个入口复用。**
+
+## 1. 目录内容
+
+```text
+scripts/common/
+├─ __init__.py          # 包标记 + 包级说明
+├─ toolchain_env.py     # 工具链定位 / 环境注入 / 下载解压
+└─ build_version.py     # 固件版本号 `YYYY_MM_DD_ID` 与自增计数器
+```
+
+`__init__.py` 目前只有一行文档字符串：
+
+```python
+"""跨入口共享的纯标准库模块。"""
+```
+
+它让 `scripts/common/` 成为常规 Python 包，调用方可以写：
+
+```python
+from common.toolchain_env import apply, resolve_gcc
+```
+
+## 2. 设计边界
+
+`toolchain_env.py` 有两条明确约束：
+
+1. **只依赖标准库**：`os`、`platform`、`shutil`、`sys`、`urllib`、`zipfile`、`pathlib`，不引第三方包。
+2. **不反向依赖构建链**：不导入 `build.py`、`generate.py`。这样 `flash.py`、`capture.py` 不需要先加载整个构建系统，也能定位 OpenOCD/GDB。
+
+模块本身不实现 CLI，也不决定构建流程；它只提供“定位、注入、下载、解压”这类原子能力。
+
+`build_version.py` 同样只依赖标准库，不导入 `build.py` / `generate.py`；`build.py` 用它分配版本、`flash.py` 用它给 readback 默认文件命名。
+
+## 3. 主要接口
+
+### 平台与工具链定位
+
+| 函数 | 作用 |
+|---|---|
+| `host_os()` | 返回 `win32` 或 `linux` |
+| `host_toolchain_dirname()` | 返回 `win_x86_64` 或 `linux_x86_64` |
+| `host_arch()` | 返回 `x86_64` 或 `aarch64`；不支持的架构直接退出 |
+| `find_toolchain_root()` | 在 `tool/build/` 下找可用的 `arm-none-eabi-gcc` |
+| `find_toolchain_bin()` | 返回工具链 `bin/` |
+| `resolve_gcc()` | 返回 `arm-none-eabi-gcc[.exe]` |
+| `resolve_make()` | Windows 取工具链 `bin/make.exe`，Linux 取 PATH 里的 `make` |
+| `resolve_gdb()` | 返回 `arm-none-eabi-gdb[.exe]` |
+
+工具链查找顺序：
+
+```text
+tool/build/win_x86_64/bin/arm-none-eabi-gcc.exe
+tool/build/linux_x86_64/bin/arm-none-eabi-gcc
+tool/build/arm-gnu-toolchain-*/bin/...
+```
+
+Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找对应平台的解压目录。
+
+### 固件版本号
+
+`build_version.py` 维护 `YYYY_MM_DD_ID`：
+
+| 接口 | 作用 |
+|---|---|
+| `BuildVersion(date, id)` | 版本值对象，`.text` 输出 `YYYY_MM_DD_ID` |
+| `latest_version()` | 读 `project/.build-version.json` 返回最近一次成功编译的版本，没有记录返回 `None` |
+| `allocate_next_version()` | 分配下一次版本：无记录为 `0`，否则 `last_id + 1`；不落盘 |
+| `commit_version(version)` | 编译成功后写回 `date` / `last_id` |
+
+`ID` 是**跨日连续**的本机序号，不是每天归零；默认双档共用一个号。状态文件在 `project/.build-version.json`，不入库、不受 `out` 清理影响，删掉后从 `0` 重新开始。
+
+### 环境注入
+
+```python
+from common.toolchain_env import apply
+
+env = apply()   # 基于 os.environ 返回新字典
+```
+
+`apply()` 会：
+
+- 写入 `STM32_TOOLCHAIN_ROOT`；
+- 写入 `STM32_TOOLCHAIN_PREFIX`（`bin/arm-none-eabi-`）；
+- 把工具链 `bin/` 前置到 `PATH`；
+- Windows 额外设置：
+  - `SHELL` 指向 `bin/sh.exe`（存在时）；
+  - `MSYS2_ARG_CONV_EXCL=*`、`MSYS2_ENV_CONV_EXCL=*`；
+  - `TMP` / `TEMP` 指向 `out/tmp`。
+
+`flash.py` 在此基础上再包一层 `apply_flash()`，追加 `STM32_OPENOCD_ROOT` 和 OpenOCD `bin/`。
+
+### 路径与临时目录
+
+| 函数 | 作用 |
+|---|---|
+| `path_for_env(path)` | 转成绝对 POSIX 风格路径，供 make/OpenOCD 使用 |
+| `msys_tmp_dir()` | 返回 `out/tmp` |
+| `ensure_msys_tmp()` | Windows 下创建 `out/tmp` |
+| `remove_msys_tmp()` | 删除 `out/tmp` |
+| `remove_stray_tool_tmp_dirs()` | 清掉 MSYS 误留在 `tool/**/tmp` 的空目录 |
+
+### 下载与解压
+
+| 函数 | 作用 |
+|---|---|
+| `download(url, dest)` | 流式下载到 `.part`，完成后原子替换目标文件 |
+| `download_with_retries(urls, dest)` | 多 URL、每个重试 3 次 |
+| `extract_zip(archive, dest_dir)` | 解压 zip |
+
+下载函数只负责传输，不决定缓存位置。调用方通常把目标放到 `tool/.cache/`，例如 OpenOCD 安装流程。
+
+## 4. 调用方怎么用
+
+构建、刷机、调试脚本都会先把 `scripts/` 加入 `sys.path`，再导入：
+
+```python
+_SCRIPTS = Path(__file__).resolve().parent.parent
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+
+from common.toolchain_env import apply, resolve_make
+```
+
+当前使用方：
+
+| 入口 | 使用内容 |
+|---|---|
+| `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理；分配固件版本号并生成 `out/version/fw_version.h` |
+| `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 默认文件名读最近版本号 |
+| `scripts/debug/capture.py` | 定位 OpenOCD/GDB 与工具链环境 |
+
+## 5. 环境变量
+
+| 变量 | 写入方 | 含义 |
+|---|---|---|
+| `STM32_TOOLCHAIN_ROOT` | `apply()` | 工具链根目录 |
+| `STM32_TOOLCHAIN_PREFIX` | `apply()` | `bin/arm-none-eabi-` 前缀 |
+| `PATH` | `apply()` | 前置工具链 `bin` |
+| `SHELL` | Windows `apply()` | 指向工具链内 `sh.exe` |
+| `TMP` / `TEMP` | Windows `apply()` | 指向 `out/tmp` |
+| `STM32_OPENOCD_ROOT` | `flash.apply_flash()` | OpenOCD 安装根 |
+
+`install-toolchain` 还支持 `TOOLCHAIN_VERSION` 环境变量覆盖默认版本。
+
+## 6. 不负责什么
+
+- 不解析命令行参数；
+- 不决定编译档位、不调用 make；
+- 不实现刷机流程；
+- 不实现 OpenOCD 的下载 URL/解压布局，这些在 `flash.py`；
+- 不管理 `.config`、DTS、Kconfig。
+
+一句话：**`scripts/common` 是“找工具、配环境、下文件、记版本号”的共享底座，业务入口各自保留自己的流程。**

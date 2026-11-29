@@ -1,0 +1,24 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config FML_SRC_FML_CORE
+	bool "fml_core.c"
+	default y
+
+config FML_SRC_FML_LED
+	bool "fml_led.c"
+	default y
+
+config FML_SRC_FML_LOG
+	bool "fml_log.c"
+	default y
+
+config FML_SRC_FML_PANIC
+	bool "fml_panic.c"
+	default y
+
+config FML_SRC_FML_VERSION
+	bool "fml_version.c"
+	default y
+
+endmenu

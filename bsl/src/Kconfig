@@ -1,0 +1,20 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config BSL_SRC_BSL_CORE
+	bool "bsl_core.c"
+	default y
+
+config BSL_SRC_BSL_FDT
+	bool "bsl_fdt.c"
+	default y
+
+config BSL_SRC_BSL_LED
+	bool "bsl_led.c"
+	default y
+
+config BSL_SRC_BSL_SERIAL
+	bool "bsl_serial.c"
+	default y
+
+endmenu

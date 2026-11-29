@@ -1,0 +1,26 @@
+#ifndef BSL_ERR_H
+#define BSL_ERR_H
+
+typedef enum {
+    BSL_OK = 0,
+    BSL_ERR_IO = -1,
+    BSL_ERR_TIMEOUT = -2,
+    BSL_ERR_INVAL = -3,
+
+    /* FDT 头部/块结构的具体失败点；bsl_fdt_init() 原样返回，core 与 led
+     * 不再压成 BSL_ERR_INVAL。现场用 g_bsl_last_error 读细分原因。 */
+    BSL_ERR_FDT_SHORT = -4,     /* DTB 段短于头部 */
+    BSL_ERR_FDT_MAGIC = -5,     /* 魔数不是 d00dfeed */
+    BSL_ERR_FDT_TOTAL = -6,     /* totalsize 越界/小于头部 */
+    BSL_ERR_FDT_VERSION = -7,   /* version < 17 */
+    BSL_ERR_FDT_STRUCT = -8,    /* 结构块越界/未对齐/末尾不是 FDT_END */
+    BSL_ERR_FDT_STRINGS = -9,   /* 字符串块越界/未对齐/末尾不是 NUL */
+    BSL_ERR_FDT_LAYOUT = -10,   /* 结构块与字符串块重叠/顺序不合法 */
+
+    BSL_ERR_LED_NODE = -11,     /* leds 节点/子节点名/数量不符合契约 */
+    BSL_ERR_LED_GPIO = -12,     /* gpios/phandle/端口/引脚解析失败 */
+    BSL_ERR_LED_NOT_READY = -13,/* 未初始化就调用 bsl_led_set */
+    BSL_ERR_LED_PWM = -14,      /* timer/phandle/频率/通道/定时器初始化失败 */
+} bsl_err_t;
+
+#endif

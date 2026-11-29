@@ -1,0 +1,38 @@
+#ifndef APL_CORE_H
+#define APL_CORE_H
+
+#include <stdint.h>
+
+#include "osl_thread.h"
+
+/*
+ * 应用层核心节点链表 + 核心初始化。
+ *
+ * 任务节点用静态侵入式单链表保存：每个 app 模块提供一个 static apl_task_t，
+ * 节点自带 next；apl_core_register_task() 只改链表指针，不 malloc。
+ * apl_led.c 在自己的构造函数里登记任务，apl_core_start_tasks()
+ * 只遍历链表创建任务，不再维护硬编码任务列表。
+ *
+ * 返回值：
+ *   apl_core_init()          0=成功；1=HAL_Init 失败；3=DTB 头部校验失败。
+ *   apl_core_register_task() 0=已登记；1=空指针/重复/节点已在链表里。
+ *   apl_core_start_tasks()   0=所有已登记任务都创建成功；
+ *                            1=没有登记任务，或任一任务创建失败。
+ */
+
+typedef struct apl_task {
+    const char *name;                 /* FreeRTOS 任务名 */
+    void (*entry)(void *arg);         /* 任务入口；内部调 apl_led_handle_init/set 等 */
+    uint32_t stack_words;             /* 静态栈字数，须在 [min, default] */
+    unsigned priority;                /* 0..configMAX_PRIORITIES-1 */
+    struct apl_task *next;
+} apl_task_t;
+
+int apl_core_register_task(apl_task_t *task);
+int apl_core_init(void);
+int apl_core_start_tasks(void);
+
+/* 各 app 模块由自己的构造函数调用；保留公开符号用于兼容和显式重注册。 */
+int apl_led_register_task(void);
+
+#endif

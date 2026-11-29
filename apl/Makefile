@@ -1,0 +1,65 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+PROJECT_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_VARIANT ?= userdebug
+BUILD_DIR := $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/objects
+TARGET_DIR := $(BUILD_DIR)/target
+.DEFAULT_GOAL := all
+include $(PROJECT_ROOT)/toolchain.make
+-include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
+
+INCLUDE_DIRS :=
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/inc
+INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
+
+FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
+
+LOCAL_OBJS :=
+ARCHIVE_OBJS :=
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_CORE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_core.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_LED),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_led.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_MAIN),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/main.o
+endif
+endif
+endif
+
+.PHONY: all clean subdirs
+
+LIB := $(TARGET_DIR)/lib/libapl.a
+
+all: subdirs
+	@$(MAKE) --no-print-directory $(LIB)
+
+subdirs:
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/src all
+
+$(LIB): $(ARCHIVE_OBJS)
+	@mkdir -p $(dir $@)
+	@echo "AR $@"
+	@if [ -f "$@" ]; then $(AR) d "$@" $$($(AR) t "$@") >/dev/null 2>&1 || true; fi
+	$(AR) rcs $@ $(ARCHIVE_OBJS)
+
+clean:
+	@$(PYTHON_RM) "$(BUILD_DIR)/apl" "$(TARGET_DIR)/lib/libapl.a"
