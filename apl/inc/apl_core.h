@@ -34,5 +34,6 @@ int apl_core_start_tasks(void);
 
 /* 各 app 模块由自己的构造函数调用；保留公开符号用于兼容和显式重注册。 */
 int apl_led_register_task(void);
+int apl_key_register_task(void);
 
 #endif

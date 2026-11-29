@@ -5,6 +5,10 @@ config APL_SRC_APL_CORE
 	bool "apl_core.c"
 	default y
 
+config APL_SRC_APL_KEY
+	bool "apl_key.c"
+	default y
+
 config APL_SRC_APL_LED
 	bool "apl_led.c"
 	default y

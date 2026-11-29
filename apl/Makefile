@@ -32,6 +32,13 @@ endif
 endif
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_key.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
 ifeq ($(CONFIG_APL_SRC_APL_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_led.o
 endif

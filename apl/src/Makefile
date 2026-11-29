@@ -23,6 +23,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/apl/src/apl_core.d
+-include $(BUILD_DIR)/apl/src/apl_key.d
 -include $(BUILD_DIR)/apl/src/apl_led.d
 -include $(BUILD_DIR)/apl/src/main.d
 
@@ -35,6 +36,19 @@ $(BUILD_DIR)/apl/src/apl_core.o: $(PROJECT_ROOT)/apl/src/apl_core.c $(FLAG_DEPS)
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_core.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_core.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_KEY),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/src/apl_key.o
+$(BUILD_DIR)/apl/src/apl_key.o: $(PROJECT_ROOT)/apl/src/apl_key.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_key.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_key.d
 endif
 endif
 endif

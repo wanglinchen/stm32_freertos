@@ -3,3 +3,5 @@ out/
 project/.build-version.json
 # 本机记忆索引，不入库
 .memsearch/
+# Python 缓存，不入库
+__pycache__/

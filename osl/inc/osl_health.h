@@ -27,14 +27,14 @@
  * 必须在调度器启动前调 osl_health_init()：`.bss` 初值为 0，而 0 对“最低剩余”
  * 是无意义的值（每次采样都比它大，最低值永远记成 0）。
  */
-/* 两个槽对应 `OSL_THREAD_MAX=2` 的 app 任务容量。当前只有 LED app 在任务入口
- * 调一次 `osl_health_stack_mark()`，槽 0 记录 LED 的初始化峰值；槽 1 保留给任务池
- * 的第二个槽位，当前无调用点，初值保持 `OSL_HEALTH_UNSET`。槽数与调用点
- * 槽号是否一致现在只能人工核对（原"比对槽数与调用点"的判据已随 2026-11-22 门禁删除）。 */
+/* 两个槽对应 `OSL_THREAD_MAX=2` 的 app 任务容量。LED 与 key 两个 app 任务
+ * 在各自任务入口调一次 `osl_health_stack_mark()`：槽 0 记录 LED 的初始化峰值，
+ * 槽 1 记录 key 的初始化峰值。槽数与调用点槽号是否一致现在只能人工核对。 */
 #define OSL_HEALTH_STACK_SLOTS 2U
 
 /* 槽号的单一出处：调用点不再写裸数字，改槽数时只需改这里 + 上面一行。 */
-#define OSL_HEALTH_SLOT_LED 0U    /* 首个应用任务槽（当前 LED app） */
+#define OSL_HEALTH_SLOT_LED 0U    /* 首个应用任务槽（LED app） */
+#define OSL_HEALTH_SLOT_KEY 1U    /* 第二个应用任务槽（key app） */
 
 #define OSL_HEALTH_UNSET 0xFFFFFFFFUL
 

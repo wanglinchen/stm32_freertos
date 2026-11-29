@@ -34,6 +34,13 @@ endif
 endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_key.o
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
 ifeq ($(CONFIG_BSL_SRC_BSL_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_led.o
 endif

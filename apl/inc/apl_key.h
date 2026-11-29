@@ -1,0 +1,42 @@
+#ifndef APL_KEY_H
+#define APL_KEY_H
+
+#include <stdint.h>
+
+/*
+ * 两个实体键的全局功能：
+ *   KEY1 短按：唤醒屏幕并回主页；长按：息屏/待机。
+ *   KEY2 短按：报警消音/确认；长按：锁屏/解锁。
+ *   双键 5 秒：维护模式请求（恢复出厂等动作由后续维护流程消费）。
+ *
+ * 屏幕的确认/返回仍由屏幕自身处理，不从这里发“确认/返回”事件。
+ * 屏幕/报警实现尚未恢复时，本模块只维护系统状态并通过 weak 钩子留接口；
+ * 后续显示层用强符号覆盖 apl_key_screen_* / apl_key_alarm_ack 即可。
+ */
+
+typedef struct {
+    volatile uint32_t key1_short_count;
+    volatile uint32_t key1_long_count;
+    volatile uint32_t key2_short_count;
+    volatile uint32_t key2_long_count;
+    volatile uint32_t combo_count;
+    volatile uint8_t screen_awake;
+    volatile uint8_t screen_locked;
+    volatile uint8_t alarm_muted;
+    volatile uint8_t maintenance_requested;
+    volatile uint8_t ready;
+} apl_key_state_t;
+
+extern volatile apl_key_state_t g_apl_key_state;
+
+/* 屏幕/报警平台的扩展点；当前为 weak 空实现。 */
+void apl_key_screen_wake(void);
+void apl_key_screen_home(void);
+void apl_key_screen_sleep(void);
+void apl_key_screen_lock(int locked);
+void apl_key_alarm_ack(void);
+void apl_key_maintenance_request(void);
+
+int apl_key_register_task(void);
+
+#endif /* APL_KEY_H */

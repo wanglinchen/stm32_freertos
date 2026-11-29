@@ -158,6 +158,7 @@ API_KEEP_SYMBOLS = (
     "apl_led_init",
     "apl_led_set",
     "apl_led_set_level",
+    "apl_key_register_task",
     "bsl_fdt_by_phandle",
     "bsl_fdt_child",
     "bsl_fdt_child_count",
@@ -1303,6 +1304,7 @@ _BOARD_NODES = """\
             compatible = "brd,gpio-key";
             gpios = <&gpioa 0 0>;
             pressed-high;
+            bias-disable; /* 板上有外部下拉，PA0 不再开内部上/下拉 */
             label = "KEY1";
             key-id = "KEY1";
         };
@@ -1310,6 +1312,7 @@ _BOARD_NODES = """\
             compatible = "brd,gpio-key";
             gpios = <&gpioc 13 0>;
             pressed-high;
+            bias-disable; /* PC13 属后备域，禁止内部上下拉；靠板上外部下拉 */
             label = "KEY2";
             key-id = "KEY2";
         };

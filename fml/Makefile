@@ -31,6 +31,13 @@ endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_FML_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_key.o
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
 ifeq ($(CONFIG_FML_SRC_FML_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_led.o
 endif

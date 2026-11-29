@@ -5,6 +5,10 @@ config FML_SRC_FML_CORE
 	bool "fml_core.c"
 	default y
 
+config FML_SRC_FML_KEY
+	bool "fml_key.c"
+	default y
+
 config FML_SRC_FML_LED
 	bool "fml_led.c"
 	default y

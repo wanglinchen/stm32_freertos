@@ -1,0 +1,289 @@
+/* 功能层按键事件：fml_key.c
+ * 从 bsl_key 读两键原始电平，做 100 ms 消抖并输出短按/长按/双键组合事件。
+ * 不包含 Home、息屏、消音、锁屏等业务含义；这些在 apl_key。
+ */
+
+#include "fml_key.h"
+
+#include "bsl_key.h"
+
+#include <stdint.h>
+
+typedef struct {
+    uint8_t raw;
+    uint8_t stable;
+    uint8_t long_sent;
+    uint8_t suppressed; /* 双键组合期间压掉单键短按/长按 */
+    uint32_t raw_change_ms;
+    uint32_t pressed_ms;
+} key_state_t;
+
+typedef struct {
+    uint8_t active;
+    uint8_t emitted;
+    uint32_t start_ms;
+} combo_state_t;
+
+struct fml_key_dev {
+    const fml_key_ops_t *ops;
+    bsl_key_handle_t bsl;
+    key_state_t key[BSL_KEY_COUNT];
+    combo_state_t combo;
+    uint8_t initialized;
+};
+
+static int fml_key_dev_init(fml_key_handle_t self);
+static int fml_key_dev_poll(fml_key_handle_t self,
+                            uint32_t now_ms,
+                            fml_key_event_t *events,
+                            unsigned max);
+
+static const fml_key_ops_t s_fml_key_ops = {
+    fml_key_dev_init,
+    fml_key_dev_poll,
+};
+
+static struct fml_key_dev s_fml_key_dev = {
+    &s_fml_key_ops,
+    0,
+    {{0U, 0U, 0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U, 0U, 0U}},
+    {0U, 0U, 0U},
+    0U,
+};
+
+static void key_state_reset(key_state_t *key, int pressed, uint32_t now_ms)
+{
+    key->raw = (uint8_t)(pressed != 0);
+    key->stable = key->raw;
+    key->long_sent = 0U;
+    key->suppressed = 0U;
+    key->raw_change_ms = now_ms;
+    key->pressed_ms = now_ms;
+}
+
+static unsigned push_event(fml_key_event_t *events,
+                           unsigned max,
+                           unsigned count,
+                           fml_key_event_t event)
+{
+    if (count < max) {
+        events[count] = event;
+    }
+    return count + 1U;
+}
+
+static void update_key(key_state_t *key, int raw, uint32_t now_ms)
+{
+    if (key->raw != (uint8_t)(raw != 0)) {
+        key->raw = (uint8_t)(raw != 0);
+        key->raw_change_ms = now_ms;
+    }
+    if (key->raw != key->stable &&
+        (uint32_t)(now_ms - key->raw_change_ms) >= FML_KEY_DEBOUNCE_MS) {
+        key->stable = key->raw;
+        if (key->stable != 0U) {
+            key->pressed_ms = now_ms;
+            key->long_sent = 0U;
+            key->suppressed = 0U;
+        }
+    }
+}
+
+static void emit_release_event(const key_state_t *key,
+                               fml_key_event_t short_event,
+                               uint32_t now_ms,
+                               fml_key_event_t *events,
+                               unsigned max,
+                               unsigned *count)
+{
+    uint32_t held_ms = (uint32_t)(now_ms - key->pressed_ms);
+
+    if (key->long_sent == 0U && key->suppressed == 0U &&
+        held_ms >= FML_KEY_DEBOUNCE_MS) {
+        *count = push_event(events, max, *count, short_event);
+    }
+}
+
+static int fml_key_dev_init(fml_key_handle_t self)
+{
+    int rc;
+
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (self->bsl == 0) {
+        self->bsl = bsl_key_open();
+    }
+    if (self->bsl == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    rc = (int)bsl_key_handle_init(self->bsl);
+    if (rc != (int)BSL_OK) {
+        return rc;
+    }
+
+    self->key[0].raw = 0U;
+    self->key[0].stable = 0U;
+    self->key[1].raw = 0U;
+    self->key[1].stable = 0U;
+    self->key[0].long_sent = 0U;
+    self->key[1].long_sent = 0U;
+    self->key[0].suppressed = 0U;
+    self->key[1].suppressed = 0U;
+    self->key[0].raw_change_ms = 0U;
+    self->key[1].raw_change_ms = 0U;
+    self->key[0].pressed_ms = 0U;
+    self->key[1].pressed_ms = 0U;
+    self->combo.active = 0U;
+    self->combo.emitted = 0U;
+    self->combo.start_ms = 0U;
+    self->initialized = 0U;
+    return (int)BSL_OK;
+}
+
+static int fml_key_dev_poll(fml_key_handle_t self,
+                            uint32_t now_ms,
+                            fml_key_event_t *events,
+                            unsigned max)
+{
+    unsigned mask = 0U;
+    unsigned count = 0U;
+    int raw1;
+    int raw2;
+    int rc;
+
+    if (self == 0 || self->bsl == 0 || events == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (max == 0U) {
+        return 0;
+    }
+
+    rc = (int)bsl_key_handle_read(self->bsl, &mask);
+    if (rc != (int)BSL_OK) {
+        return rc;
+    }
+    raw1 = (mask & BSL_KEY_MASK_KEY1) != 0U;
+    raw2 = (mask & BSL_KEY_MASK_KEY2) != 0U;
+
+    if (self->initialized == 0U) {
+        key_state_reset(&self->key[0], raw1, now_ms);
+        key_state_reset(&self->key[1], raw2, now_ms);
+        self->initialized = 1U;
+        return 0;
+    }
+
+    {
+        key_state_t *k1 = &self->key[0];
+        key_state_t *k2 = &self->key[1];
+        uint8_t k1_was = k1->stable;
+        uint8_t k2_was = k2->stable;
+
+        update_key(k1, raw1, now_ms);
+        update_key(k2, raw2, now_ms);
+
+        if (k1_was != 0U && k1->stable == 0U) {
+            emit_release_event(
+                k1,
+                FML_KEY_EVENT_KEY1_SHORT,
+                now_ms,
+                events,
+                max,
+                &count);
+            k1->long_sent = 0U;
+            k1->suppressed = 0U;
+        }
+        if (k2_was != 0U && k2->stable == 0U) {
+            emit_release_event(
+                k2,
+                FML_KEY_EVENT_KEY2_SHORT,
+                now_ms,
+                events,
+                max,
+                &count);
+            k2->long_sent = 0U;
+            k2->suppressed = 0U;
+        }
+
+        /* 双键组合优先：两键都按住时先压掉单键长按，满 5 s 只发一次组合。
+         * 任何一键松开就撤销组合候选；组合候选期间松开也不补发短按。 */
+        if (k1->stable != 0U && k2->stable != 0U) {
+            if (self->combo.active == 0U) {
+                self->combo.active = 1U;
+                self->combo.emitted = 0U;
+                self->combo.start_ms = now_ms;
+                k1->suppressed = 1U;
+                k2->suppressed = 1U;
+            }
+            if (self->combo.emitted == 0U &&
+                (uint32_t)(now_ms - self->combo.start_ms) >= FML_KEY_COMBO_MS) {
+                count = push_event(events, max, count, FML_KEY_EVENT_COMBO);
+                self->combo.emitted = 1U;
+            }
+        } else {
+            self->combo.active = 0U;
+            self->combo.emitted = 0U;
+        }
+
+        if (k1->stable != 0U && k1->suppressed == 0U && k1->long_sent == 0U &&
+            (uint32_t)(now_ms - k1->pressed_ms) >= FML_KEY_LONG_MS) {
+            count = push_event(events, max, count, FML_KEY_EVENT_KEY1_LONG);
+            k1->long_sent = 1U;
+        }
+        if (k2->stable != 0U && k2->suppressed == 0U && k2->long_sent == 0U &&
+            (uint32_t)(now_ms - k2->pressed_ms) >= FML_KEY_LONG_MS) {
+            count = push_event(events, max, count, FML_KEY_EVENT_KEY2_LONG);
+            k2->long_sent = 1U;
+        }
+    }
+
+    return (int)count;
+}
+
+static fml_node_t s_fml_key_node = {
+    "key",
+    &s_fml_key_ops,
+    &s_fml_key_dev,
+    0,
+};
+
+static void __attribute__((constructor)) fml_key_register_node_ctor(void)
+{
+    fml_key_register_node();
+}
+
+fml_key_handle_t fml_key_open(void)
+{
+    const fml_node_t *node;
+
+    fml_key_register_node();
+    node = fml_core_find_node("key");
+    if (node == 0 || node->data == 0) {
+        return 0;
+    }
+    return (fml_key_handle_t)node->data;
+}
+
+int fml_key_handle_init(fml_key_handle_t self)
+{
+    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    return self->ops->init(self);
+}
+
+int fml_key_handle_poll(fml_key_handle_t self,
+                        uint32_t now_ms,
+                        fml_key_event_t *events,
+                        unsigned max)
+{
+    if (self == 0 || self->ops == 0 || self->ops->poll == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    return self->ops->poll(self, now_ms, events, max);
+}
+
+void fml_key_register_node(void)
+{
+    (void)fml_core_register_node(&s_fml_key_node);
+}

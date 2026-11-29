@@ -16,7 +16,7 @@
  * 函数体却一行都不碰 LED，读名字的人会以为播报里含 LED 逻辑，按键模块为了一行调用
  * 还得 include 整个 LED 头。名字与处所都改掉之后，“为什么停机”这条设计判断
  * 才有一个说得通的家。（fml_led.c / app_sample.c 的演示行为已随骨架重构删除；
- * 当前只有 LED 一个 app 任务。）
+ * 当前 LED 与 key 两个 app 任务。）
  *
  * code 的取值见 osl_panic_code_t（唯一一份码表）：
  *   1 调度器启动失败 / 2 FreeRTOS 堆不足或原 malloc 失败 / 3 configASSERT /

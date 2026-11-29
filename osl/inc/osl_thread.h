@@ -10,7 +10,7 @@ typedef uint32_t osl_tick_t;
 #define OSL_THREAD_STACK_WORDS_DEFAULT 256U
 
 /* app 任务静态槽位数；idle 的栈/TCB 单独静态分配，不占这 2 槽。
- * 当前被 LED + mon 两个 app 任务占满。 */
+ * 当前被 LED + key 两个 app 任务占满。 */
 #define OSL_THREAD_MAX 2U
 
 /* 创建静态 app 任务；当前调用契约是**调度器启动前、单线程**调用。

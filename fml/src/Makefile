@@ -22,6 +22,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/src/fml_core.d
+-include $(BUILD_DIR)/fml/src/fml_key.d
 -include $(BUILD_DIR)/fml/src/fml_led.d
 -include $(BUILD_DIR)/fml/src/fml_log.d
 -include $(BUILD_DIR)/fml/src/fml_panic.d
@@ -36,6 +37,19 @@ $(BUILD_DIR)/fml/src/fml_core.o: $(PROJECT_ROOT)/fml/src/fml_core.c $(FLAG_DEPS)
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/src/fml_core.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/src/fml_core.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_FML_KEY),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/src/fml_key.o
+$(BUILD_DIR)/fml/src/fml_key.o: $(PROJECT_ROOT)/fml/src/fml_key.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/src/fml_key.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/src/fml_key.d
 endif
 endif
 endif
