@@ -1,0 +1,33 @@
+#ifndef OSL_THREAD_H
+#define OSL_THREAD_H
+
+#include <stdint.h>
+
+typedef void (*osl_thread_fn_t)(void *argument);
+typedef uint32_t osl_tick_t;
+
+/* 与 configMINIMAL_STACK_SIZE(128) ×2 对齐，供 app 任务入口使用。 */
+#define OSL_THREAD_STACK_WORDS_DEFAULT 256U
+
+/* app 任务静态槽位数；idle 的栈/TCB 单独静态分配，不占这 2 槽。
+ * 当前被 LED + mon 两个 app 任务占满。 */
+#define OSL_THREAD_MAX 2U
+
+/* 创建静态 app 任务；当前调用契约是**调度器启动前、单线程**调用。
+ * 运行期多任务并发调用会竞争 s_task_used，需先加临界区或改成启动期专用接口。 */
+int osl_thread_create(
+    osl_thread_fn_t fn,
+    const char *name,
+    uint32_t stack_words,
+    void *arg,
+    unsigned priority);
+void osl_thread_delay_until(osl_tick_t *previous_wake, uint32_t period_ms);
+void osl_thread_delay_ms(uint32_t ms);
+osl_tick_t osl_tick_now(void);
+void osl_scheduler_start(void);
+
+/* 当前任务栈剩余高水位（word），须在任务上下文调用。
+ * 调度器未启动时返回 0xFFFFFFFF（未采样），不会解引用空 pxCurrentTCB。 */
+uint32_t osl_thread_stack_high_watermark(void);
+
+#endif

@@ -1,0 +1,130 @@
+/* fml 核心节点链表 + 核心初始化实体：fml_core.c
+ *
+ * 公共接口只维护一条静态侵入式节点链表；core 节点由本文件注册，led 等功能
+ * 节点由各自的 fml_*.c 在构造函数里注册。fml_core_init() 从链表里取 "core"
+ * 节点，缓存 bsl core 句柄（板级实体）后完成 HAL_Init + DTB 校验。
+ */
+
+#include "fml_core.h"
+
+#include "bsl_core.h"
+
+/* 与 osl_boot.h 的 g_boot_stage 口径一致，供 apl/main 原样落盘。 */
+#define FML_CORE_STAGE_BSL        1
+#define FML_CORE_STAGE_PERIPHERAL 3
+
+struct fml_core_dev {
+    bsl_core_handle_t bsl;
+};
+
+static fml_node_t *s_node_head;
+static fml_node_t *s_node_tail;
+
+static struct fml_core_dev s_fml_core_dev;
+
+static int fml_name_eq(const char *a, const char *b)
+{
+    if (a == 0 || b == 0) {
+        return 0;
+    }
+    while (*a != '\0' && *a == *b) {
+        a++;
+        b++;
+    }
+    return (*a == '\0') && (*b == '\0');
+}
+
+int fml_core_register_node(fml_node_t *node)
+{
+    const fml_node_t *p;
+
+    if (node == 0 || node->name == 0 || node->ops == 0) {
+        return 1;
+    }
+    for (p = s_node_head; p != 0; p = p->next) {
+        if (p == node || fml_name_eq(p->name, node->name)) {
+            return 1;
+        }
+    }
+    node->next = 0;
+    if (s_node_tail == 0) {
+        s_node_head = node;
+    } else {
+        s_node_tail->next = node;
+    }
+    s_node_tail = node;
+    return 0;
+}
+
+const fml_node_t *fml_core_find_node(const char *name)
+{
+    const fml_node_t *p;
+
+    if (name == 0) {
+        return 0;
+    }
+    for (p = s_node_head; p != 0; p = p->next) {
+        if (fml_name_eq(p->name, name)) {
+            return p;
+        }
+    }
+    return 0;
+}
+
+static int fml_core_dev_init(struct fml_core_dev *self)
+{
+    if (self == 0) {
+        return FML_CORE_STAGE_BSL;
+    }
+    if (self->bsl == 0) {
+        self->bsl = bsl_core_open();
+    }
+    if (self->bsl == 0) {
+        return FML_CORE_STAGE_BSL;
+    }
+    if (bsl_core_handle_init(self->bsl) != 0) {
+        return FML_CORE_STAGE_BSL;
+    }
+    if (bsl_core_handle_peripheral_init(self->bsl) != BSL_OK) {
+        return FML_CORE_STAGE_PERIPHERAL;
+    }
+    return 0;
+}
+
+static const fml_core_ops_t s_fml_core_ops = {
+    fml_core_dev_init,
+};
+
+static fml_node_t s_fml_core_node = {
+    "core",
+    &s_fml_core_ops,
+    &s_fml_core_dev,
+    0,
+};
+
+void fml_core_register_self(void)
+{
+    (void)fml_core_register_node(&s_fml_core_node);
+}
+
+static void __attribute__((constructor)) fml_core_register_self_ctor(void)
+{
+    fml_core_register_self();
+}
+
+int fml_core_init(void)
+{
+    const fml_core_ops_t *ops;
+    const fml_node_t *node;
+
+    fml_core_register_self();
+    node = fml_core_find_node("core");
+    if (node == 0 || node->ops == 0 || node->data == 0) {
+        return 1;
+    }
+    ops = (const fml_core_ops_t *)node->ops;
+    if (ops->init == 0) {
+        return 1;
+    }
+    return ops->init((struct fml_core_dev *)node->data);
+}

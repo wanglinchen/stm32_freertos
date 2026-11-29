@@ -1,0 +1,117 @@
+# 工程导览与文档索引
+
+STM32F429IGT6（野火 F429 挑战者 V2）+ FreeRTOS 的五层固件工程。本文件是仓库的文档总入口，先给出实际目录结构，再列各文档分工。
+
+## 工程目录结构
+
+```text
+stm32-freertos/
+├── apl/                        # 应用层 → libapl.a
+│   ├── inc/                    #   （空）
+│   └── src/                    #   main.c（初始化与调度器入口）
+├── fml/                        # 功能层 → libfml.a（fml_panic + fml_log 日志门面）
+│   ├── inc/                    #   fml_panic.h、fml_log.h
+│   └── src/                    #   fml_panic.c、fml_log.c
+├── bsl/                        # 板级支持层 → libbsl.a
+│   ├── inc/                    #   bsl_*.h：FDT、serial、err 等
+│   └── src/                    #   bsl_*.c（core / fdt / serial / led）
+├── osl/                        # OS 抽象层 → libosl.a
+│   ├── inc/                    #   FreeRTOSConfig.h、osl_boot/health/panic*.h、freertos/
+│   └── src/                    #   osl_boot.c、osl_panic.c、osl_health.c、osl_thread.c、
+│                               #   freertos/（内核源文件 + port_m4.c）
+├── hal/                        # 芯片与外设支持层 → libhal.a
+│   ├── arch/                   #   CMSIS 头（cmsis_gcc.h 等）
+│   ├── chip/                   #   register/（寄存器定义）、startup/（启动汇编）、linker/（.ld）
+│   └── periph/                 #   STM32F4 HAL 驱动（gpio/uart/i2c/spi/tim/…）
+├── project/                    # 工程描述与配置真源
+│   ├── project-info.json       #   芯片型号、Flash/RAM、工程名
+│   ├── config/                 #   defconfig：common + userdebug + user 三份
+│   ├── dts/                    #   两份生成的 dtsi + fire_dtb.s（内嵌 DTB）+ README（源，入库）
+│   └── generate.py             #   生成 Makefile/Kconfig/toolchain.make，update()/sync_dts()
+├── scripts/                    # 按用途分的入口脚本
+│   ├── common/                 #   toolchain_env.py（工具链/环境）+ build_version.py（固件版本号，零构建依赖）
+│   ├── build/                  #   build.py（build/update/clean/check/release）、refcheck.py
+│   ├── flash/                  #   flash.py（OpenOCD 刷机 / GDB + `cube` 子命令调 CubeProgrammer）
+│   ├── test/                   #   test.py、test_case.md（host 侧回归与验收清单）
+│   └── debug/                  #   capture.py、README.md（现场快照）
+├── docs/                       # 文档与硬件资料
+│   ├── design/                 #   读者文档（系统设计、搭建、用户指南、上板验证、本索引）
+│   ├── hardware/               #   pinmap/（两张 xlsx + gen_dts.py）、datasheet/（mcu、board）、sch/
+│   └── reference/              #   器件/库手册 PDF（Git LFS）
+├── release/                    # 入库归档：<YYYY-MM-DD>/<档位>/ 四件套 + RELEASE.txt
+├── tool/                       # 工程内工具（大部分入库）
+│   ├── build/                  #   Arm 交叉工具链：win_x86_64/、linux_x86_64/
+│   └── flash/                  #   <平台>/openocd（OpenOCD）+ <平台>/STM32CubeProgrammer（本地）
+├── workspace/                  # VS Code 工作区（*.code-workspace）
+├── .skills/                    # Agent 规格与维护真源（工程规格/架构缺陷/文档维护/SKILL）
+├── out/                        # 本地产物，整目录不入库
+│   ├── userdebug/  user/       #   .config、objects/、release/<时间戳>/
+│   └── dts/  logs/  tests/  tmp/
+├── Kconfig                     # 根入口（update 生成，入库）
+├── Makefile                    # 根入口（update 生成，入库）
+├── toolchain.make              # 工具链配置（update 生成，入库）
+└── .gitattributes  .gitignore
+```
+
+### 顶层目录职责
+
+| 目录/文件 | 放什么 | 是否入库 |
+|---|---|---|
+| `apl/` `fml/` `bsl/` `osl/` `hal/` | 五层固件源码，每层各编一个 `lib<层>.a`，再链接成单镜像 | 入库 |
+| `project/` | 工程描述、defconfig、DTS 源、生成器 `generate.py` | 入库 |
+| `scripts/` | 构建/刷机/测试/调试四类入口脚本，一类一个子目录 | 入库 |
+| `docs/` | 读者文档、pinmap 真源、芯片与板卡 PDF | 入库（PDF 走 Git LFS） |
+| `release/` | 发版归档的四件套（`.elf/.hex/.bin/.map`） | 入库 |
+| `tool/build/` | 工程内 Arm 工具链（两平台） | 入库 |
+| `tool/flash/` | 按平台分的刷机工具：`<平台>/openocd/`（OpenOCD 安装树，入库）、`<平台>/STM32CubeProgrammer/`（本地解压体，`.gitignore` 忽略） | 混合 |
+| `workspace/` `.skills/` | VS Code 工作区；Agent 规格与维护文档 | 入库 |
+| `out/` | 编译对象、镜像、DTB、日志、临时文件、host 测试报告 | **不入库**（`.gitignore` 忽略整目录） |
+| `Kconfig` `Makefile` `toolchain.make` | 根构建入口与工具链配置，由 `update` 生成 | 入库（生成物也提交，便于直接 `make`） |
+
+### 源与生成物的边界
+
+- **源**：五层 `src/`、`inc/`，`project/config/`、`project/dts/*.dtsi`、`scripts/`、`docs/hardware/pinmap/*.xlsx`。
+- **生成物**：`project/dts/*.dtsi` 由 xlsx 生成但**入库**，作为可 diff 的源；`out/dts/`、`out/<档位>/` 是构建中间产物；`release/` 按发版流程归档入库。
+- 顶层不再有 `build/`、`tests/`；CI workflow 已于 2026-11-29 删除，`.github/` 无跟踪内容。
+
+## 读者文档（`docs/design/`）
+
+| 文档 | 说明 |
+|------|------|
+| [系统设计.md](./系统设计.md) | **工程搭建与生成链** + 五层、7 条边、自检现状（门禁已删）、启动时序、运行期稳态、**故障码表**、现态 size |
+| [用户指南.md](./用户指南.md) | **按顺序上手**：系统构建（真源/生成物）→ 编译（两档与告警即错误）→ 刷机 → 上板首次验证 → 调试（串口/GDB/`capture.py`/panic 现场）→ 排障与提交前检查 |
+| [搭建环境.md](./搭建环境.md) | 工具链/OpenOCD/ST-Link/野火 DAP、刷机（含 **刷机连接示意**）；`scripts/common/toolchain_env.py`（工具链环境）/ `scripts/build/build.py`（编译）/ `scripts/flash/flash.py`（含 `cube` 子命令） |
+| [上板验证.md](./上板验证.md) | 无 QEMU 时的 HIL 勾选项（上电短鸣、运行灯、双键、串口、IWDG、`.noinit` 现场） |
+| [参考工程_emXGUI综合桌面_软件架构分析.md](./参考工程_emXGUI综合桌面_软件架构分析.md) | 参考工程（99-FreeRTOS+emXGUI 综合桌面）的架构与目录分析，只作设计参考 |
+
+架构机制与历史记录：[.skills/架构缺陷.md](../../.skills/架构缺陷.md)（**勿**在 `docs/archive/` 下新建归档文档；历史用 git）。
+
+`USE_FULL_ASSERT`：见 [.skills/工程规格.md](../../.skills/工程规格.md)「HAL 配置」· **USE_FULL_ASSERT**。
+
+## 参考资料（Git LFS）
+
+| 目录 | 内容 |
+|------|------|
+| `docs/reference/` | 器件/库手册 PDF |
+| `docs/hardware/datasheet/mcu/` | MCU 参考手册、Cortex-M4 编程手册 |
+| `docs/hardware/datasheet/board/` | 板载器件规格书（SDRAM/NOR/PHY/音频/以太网等） |
+| `docs/hardware/sch/` | 野火 F429 挑战者 V2 原理图与元件位号 PDF |
+| `docs/hardware/pinmap/` | 两张 GPIO pinmap xlsx + `gen_dts.py`（DTS 唯一真源） |
+
+克隆前执行 `git lfs install`；指针文件约 132 B。补拉：`git lfs pull` / `git lfs checkout`。详见下文命令块。
+
+```text
+git lfs install
+git clone <repo>
+git lfs pull
+git lfs checkout
+```
+
+## Agent / 维护（`.skills/`）
+
+| 文档 | 说明 |
+|------|------|
+| [工程规格.md](../../.skills/工程规格.md) | 与代码一致（**冲突时以此为准**；含搭建手稿、框架图；门禁章节已标注为历史） |
+| [架构缺陷.md](../../.skills/架构缺陷.md) | 架构机制与历史记录 |
+| [SKILL.md](../../.skills/SKILL.md) | Agent 流程 |
+| [文档维护.md](../../.skills/文档维护.md) | 改代码后必须更新哪些文档 |

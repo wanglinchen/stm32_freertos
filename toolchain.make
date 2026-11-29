@@ -1,0 +1,53 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+# 工具链：优先 STM32_TOOLCHAIN_ROOT，否则 tool/build/<平台>；include 由各层 Makefile 管。
+ifdef STM32_TOOLCHAIN_ROOT
+TOOLCHAIN_ROOT := $(STM32_TOOLCHAIN_ROOT)
+else ifeq ($(OS),Windows_NT)
+TOOLCHAIN_ROOT := $(firstword $(wildcard $(PROJECT_ROOT)/tool/build/win_x86_64) $(wildcard $(PROJECT_ROOT)/tool/arm-gnu-toolchain-*))
+else
+TOOLCHAIN_ROOT := $(firstword $(wildcard $(PROJECT_ROOT)/tool/build/linux_x86_64) $(wildcard $(PROJECT_ROOT)/tool/arm-gnu-toolchain-*))
+endif
+ifeq ($(OS),Windows_NT)
+ifeq ($(wildcard $(TOOLCHAIN_ROOT)/bin/arm-none-eabi-gcc.exe),)
+PREFIX := arm-none-eabi-
+else
+PREFIX := $(TOOLCHAIN_ROOT)/bin/arm-none-eabi-
+endif
+else
+ifeq ($(wildcard $(TOOLCHAIN_ROOT)/bin/arm-none-eabi-gcc),)
+PREFIX := arm-none-eabi-
+else
+PREFIX := $(TOOLCHAIN_ROOT)/bin/arm-none-eabi-
+endif
+endif
+CC := $(PREFIX)gcc
+CXX := $(PREFIX)g++
+AS := $(PREFIX)gcc -x assembler-with-cpp
+AR := $(PREFIX)ar
+OBJCOPY := $(PREFIX)objcopy
+GDB := $(PREFIX)gdb
+SIZE := $(PREFIX)size
+ifeq ($(OS),Windows_NT)
+PYTHON := python
+else
+PYTHON := python3
+endif
+# 本机 Windows 工具链自带的 rm.exe 实测会返回 0 但不删文件；清理走带重试的脚本。
+PYTHON_RM := "$(PYTHON)" "$(PROJECT_ROOT)/scripts/build/rm_paths.py"
+# 默认对齐 userdebug（-Og/-g3）；user 用 make user 或 build.py build（-Os/-g0）。?= 可被命令行覆盖。
+OPT ?= -Og
+DEBUG ?= -g3
+REPRO := -ffile-prefix-map=$(PROJECT_ROOT)=.
+ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/inc/osl_alloc_guard.h
+VERSION_INCLUDE := -I$(PROJECT_ROOT)/out/version
+CPU_FLAGS := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+CHIP_DEFS = $(foreach config,$(filter CONFIG_STM32%,$(.VARIABLES)),$(if $(filter y,$($(config))),-D$(subst XX,xx,$(patsubst CONFIG_%,%,$(config)))))
+CFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c11 -ffunction-sections -fdata-sections -fno-common -Wall -Wextra -Werror -fstack-usage -Wmissing-prototypes -Wstrict-prototypes $(INCLUDES) $(VERSION_INCLUDE)
+CXXFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c++17 -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra -Werror -fstack-usage $(INCLUDES) $(VERSION_INCLUDE)
+ASFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(INCLUDES)
+LDSCRIPT := $(PROJECT_ROOT)/hal/chip/linker/stm32f429igx_flash.ld
+# 链接强制引用 _sbrk / __malloc_lock / _write，避免 --gc-sections 与 libc 空桩抢先。
+# API_KEEP 是公开 API 的链接根；没有调用方的骨架入口也要在镜像里留下符号。
+API_KEEP := -Wl,-u,apl_led_init -Wl,-u,apl_led_set -Wl,-u,apl_led_set_level -Wl,-u,bsl_fdt_by_phandle -Wl,-u,bsl_fdt_child -Wl,-u,bsl_fdt_child_count -Wl,-u,bsl_fdt_find -Wl,-u,bsl_fdt_prop_cells -Wl,-u,bsl_fdt_prop_flag -Wl,-u,bsl_fdt_prop_string -Wl,-u,bsl_fdt_prop_u32 -Wl,-u,bsl_core_init -Wl,-u,bsl_core_peripheral_init -Wl,-u,bsl_led_init -Wl,-u,bsl_led_set -Wl,-u,bsl_led_set_level -Wl,-u,bsl_serial_write -Wl,-u,fml_log_mod_puts -Wl,-u,fml_log_put_dec -Wl,-u,fml_log_puts -Wl,-u,fml_log_startup_banner -Wl,-u,fml_led_init -Wl,-u,fml_led_set -Wl,-u,fml_led_set_level -Wl,-u,osl_debug_uart_write -Wl,-u,osl_health_stack_mark -Wl,-u,osl_thread_create -Wl,-u,osl_thread_delay_ms -Wl,-u,osl_thread_delay_until -Wl,-u,osl_thread_stack_high_watermark -Wl,-u,osl_tick_now
+LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET_DIR)/$(PROJECT_NAME).map -Wl,-u,_sbrk -Wl,-u,__malloc_lock -Wl,-u,_write $(API_KEEP) --specs=nano.specs --specs=nosys.specs
+LDLIBS := -lc -lm -lgcc

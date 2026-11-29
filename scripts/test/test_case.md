@@ -1,0 +1,140 @@
+# scripts/test/ 功能测试用例
+
+当前骨架的验收条目清单。能自动判定的稳定性部分由 `scripts/test/test.py` 承载，其余 B/M 类按表人工打勾。门禁（`verify` / `gate-selftest`）已于 2026-11-22 删除；本文件不参与交叉编译。
+
+- DTS 链判据：`python scripts\build\build.py update` 必须零 dtc 诊断，产出 `out/dts/fire.dtb`（当前 79007 B）
+- 构建判据：`python scripts\build\build.py build` 两档 exit 0、`-Werror` 零告警
+- 只读盘查：`python scripts\build\build.py check` 报层边/无环/DTB/关键符号/API 面；它**不是门禁**，但输出应与当前树一致
+
+## 判据分级
+
+| 标记 | 含义 | 判定方式 |
+|------|------|----------|
+| **H** | host 自动 | 命令 exit code / 断言文本，无需硬件 |
+| **B** | 板上自动 | ST-Link 或野火 FireDAP（CMSIS-DAP）+ OpenOCD（`python scripts/debug/capture.py <问题> --probe dap`）读寄存器与 `.noinit`，或串口抓日志 |
+| **M** | 人工目视/听感 | 灯态、蜂鸣、按键手感，需操作员按表判定 |
+
+「现状」列：`已覆盖` = 已有自动断言；`手工` = 目前只能按本文步骤人工验证；`待补` = 建议补自动断言但尚未实现。
+
+## A. 构建与生成链
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-B01 | 生成链幂等 | 干净工作区 | `build.py update` 连跑两次 | 两次 exit 0，末行为 `已生成 out/dts/fire.dts → fire.dtb（79007 字节）`；内容未变时 defconfig 不重写 | H | 已覆盖（人工比对哈希） |
+| TC-B02 | 未知参数拒绝 | — | `build.py update --artifact`（少一个 s） | exit **2** 并打印 usage，不执行生成 | H | 已覆盖（argparse） |
+| TC-B03 | 子命令 flag 白名单 | — | `build.py update --fast`、`build.py clean --variant user` | 均 exit **2** | H | 已覆盖 |
+| TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
+| TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
+| TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
+| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 85 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
+
+## B. 启动、时钟、复位原因、看门狗
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32-freertos: USART1 115200 debug ready\r\n`（45 字节，逐字节稳定），随后 `[fw] version <YYYY_MM_DD_ID>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
+| TC-S02 | 启动阶段哨兵 | 同上 | `capture.py boot-stage` 读 `g_boot_stage` | `0xFFFFFFFF` = main 第一行早期哨兵；`1` = `HAL_Init` 失败（含 VOSRDY 超时/HSE/PLL）；`2` 保留；`3` = DTB 校验失败；`4` = LED app 任务创建失败（随后 `fml_panic(4U)`，三灯后每秒短鸣）或 LED 初始化/设色失败（不 panic、不响）；`5` = LED 任务进行中；`0` = LED app 任务完成初始化与设色 | B | 手工 |
+| TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/inc/osl_boot.h:16-24`） | B | 手工 |
+| TC-S04 | 系统时钟 168 MHz + 48 MHz | — | `capture.py --probe dap` 读 `RCC->PLLCFGR`/`SystemCoreClock`/`PWR->CR` | 168 MHz（HSE 25 MHz、PLLM=25、PLLN=336、PLLP=2）、APB1 42 MHz、APB2 84 MHz；PLLQ=7 → 48 MHz，供 USB OTG FS/SDIO/RNG；`PWR->CR` 为 VOS=scale1（168 MHz 不需要 over-drive），`PWR->CSR` 的 VOSRDY 置位 | B | 已覆盖（启动快照） |
+| TC-S05 | IWDG 非阻塞启动 | — | 上电后连续看 `capture.py` 两次采样 | 正常运行不触发 IWDG 复位；`g_iwdg_sync_fail` 保持 0；PR/RLR 在几个 tick 内落地，tick 不被几十毫秒阻塞 | B | 手工 |
+| TC-S06 | IWDG 放行 | panic 后不复位 | 读 `g_panic_record.wd_sync_fail` | `osl_watchdog_relax()` 把超时拉到 ≈32.7 s 并启动计数器；`wd_sync_fail=0` 才说明 PR/RLR 真进了 LSI 域 | B | 手工 |
+| TC-S07 | VOSRDY 超时返回错误 | 人为制造 VOSRDY 不就绪 | 上板 | 前置：`PWR->CR` 的 VOS 必须回读为 scale1，否则 `HAL_SystemClock_Config()` 直接返回 `HAL_ERROR`；切 168 MHz 后再严格等 VOSRDY，超时同样返回错误，`g_boot_stage=1`、panic 码 4，不静默继续 | B | 手工（本板 VOSRDY 在切频后才置位，实测 `PWR->CSR=0x00004000`） |
+
+## C. LED
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-L01 | 按节点名映射 | 板子运行 | 读 `out/dts/fire.dts` 的 `leds` 节点 + 目视 | `led-r`/`led-g`/`led-b` 三个子节点各命中一次；顺序无关，`led-r@...` 的 unit address 允许；未知/重复名称返回 `BSL_ERR_LED_NODE (-11)` | B/M | 手工 |
+| TC-L02 | 启动成功呼吸渐变 | 同上 | 目视 + 读 `TIM5->CCR1..3` | `apl_core_init` 成功后 `apl_core_start_tasks()` 遍历任务链表创建 LED 一个 app 任务（自注册）；LED 入口先 `apl_led_open()` 取 fml 句柄，再 `apl_led_handle_init()` 并清空三通道，随后循环播放红呼吸 → 绿呼吸 → 蓝呼吸 → 彩灯渐变；TIM5 CEN=1、`ARR=4199`、CCR1..3 在 0..4200 内随动画变化 | B/M | 手工+自动 |
+| TC-L03 | 引脚错误细分 | 人为把 DTS 一个 led 的 gpios 指向不存在的端口 | `update` + `build` + 上板 | 不 panic：`g_boot_stage=4`、`g_bsl_last_error=BSL_ERR_LED_GPIO (-12)`，串口 banner 仍可能已打出 | B | 手工 |
+| TC-L04 | 未初始化设色 | — | 直接调 `bsl_led_set()`（host 侧或临时任务） | 返回 `BSL_ERR_LED_NOT_READY (-13)`，不写寄存器 | H | 手工 |
+| TC-L05 | PWM DTB 契约 | 改 `project/generate.py` 的 `leds`/`tim5` 节点 | `update` 后读 `out/dts/fire.dts` | `timer=<&tim5>`、`pwm-frequency=<20000>`、三个子节点各带 `pwm-channel=<1/2/3>` 且与 PH10/11/12 一一对应；缺失/重复/错配返回 `BSL_ERR_LED_PWM (-14)` | B | 手工 |
+| TC-L06 | PWM 寄存器契约 | 板子运行 | `test.py --only all` | `led-pwm` PASS：`TIM5_CR1.CEN=1`、`ARR=4199`、`CCR=4200/4200/0`、`GPIOH MODER=0x2a`、`AFRH=0x222`，频率 20 kHz | B | 自动 |
+
+## C2. 故障提醒（panic 蜂鸣器）
+
+| ID | 用例 | 前置 | 步骤 | 预期 | 级 | 状态 |
+|---|---|---|---|---|---|---|
+| TC-FB01 | 正常启动静音 | 板子正常 | 上电，耳听 PI11 | 全程不响；`g_boot_stage=0`、`g_bsl_last_error=0` | M | 手工 |
+| TC-FB02 | panic 后每秒短鸣 | 板子运行 | 触发任一 panic 码（如 `fml_panic(4U)` 或让 LED 任务创建失败） | 三灯播报约 1.2–1.5 s 后全亮，随后 PI11 每 1 s 拉高 100 ms；约 32.7 s 后 IWDG 复位，复位后停止 | M/B | 手工 |
+| TC-FB03 | 非 panic 故障不响 | 临时把 DTB 的 LED gpios 改坏 | `update` + `build` + 上板 | `g_boot_stage=4`、`g_bsl_last_error=-12`；不 panic、不短鸣 | B | 手工 |
+
+## D. 调试串口与日志
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | 收到 banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 手工 |
+| TC-U02 | 日志等级 | — | 临时把 `FML_LOG_LEVEL` 改 `ERR` 后编译 | `FML_LOG_INF` 编译成 `(void)0`，不再打印 banner（`fml/inc/fml_log.h` 宏分支） | H+M | 手工 |
+| TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | 256 B 环形缓冲保留最近字节，panic 前倒出；不阻塞等 UART | B | 手工 |
+| TC-U04 | label 截断 | — | 读 `bsl_serial_label()` | DTB label `USART1_CH340` 截到 `_` 前，输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
+
+## E. FreeRTOS 线程与健康统计
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-T01 | 当前任务集 | — | `capture.py`/GDB 看任务列表 | 1 个 app 任务：`"led"`（256 词、优先级 1）+ idle；任务池第二个槽位保留未用；没有 `"mon"`/`led_blink`/`button` 等其它应用任务 | B | 手工 |
+| TC-T02 | 静态栈对齐 | — | `arm-none-eabi-nm` 看 `s_task_stack` 地址 + 读 `osl_thread.c` | `s_task_stack`/`s_idle_stack` 地址按 `portBYTE_ALIGNMENT`（8 B）对齐；`_Static_assert` 编译期校验尺寸是 8 的整数倍 | H | 已覆盖（编译期） |
+| TC-T03 | 任务 API 边界 | — | host 侧调用 `osl_thread_create()` 传 `fn=NULL`/`name=NULL`/priority≥2/stack_words=0 | 全部返回 `-1`，不落到 FreeRTOS 的 `configASSERT`；合法参数返回 0 | H | 手工 |
+| TC-T04 | 栈水位未启动保护 | 调度器启动前 | 调 `osl_thread_stack_high_watermark()` | 返回 `0xFFFFFFFF`（UNSET），不解引用空 `pxCurrentTCB` | H | 手工 |
+| TC-T05 | 堆最小剩余语义 | 运行 ≥10 s | 读 `g_heap_free_min` | 未用堆时为 `0xFFFFFFFF`（UNSET）；见过非 0 采样后才记录下界；已用堆后真耗尽保留 0，不误映射成 UNSET | B | 手工 |
+| TC-T06 | 槽号越界 | 人为把健康统计槽号写越界 | 上板 | `g_stack_slot_err` 递增，不越界写数组 | B | 手工 |
+| TC-T07 | app 栈水位 | 上板运行 ≥1.2 s | 读 `g_stack_free_min[0..1]` | 槽 0 为非 `0xFFFFFFFF` 且在 `1..256` word 内；槽 1 为保留槽，正常保持 UNSET | B | 自动（并入 reset-不变量/soak） |
+
+## F. panic 播报与记录
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-P01 | 码 1 调度器失败 | 人为让 IDLE 创建失败 | 上板 | PH10/11/12 三灯二进制播报 **001** ×4 轮 → 全亮 → 关中断 → 每秒短鸣 100 ms，约 32.7 s 后 IWDG 复位 | M | 手工 |
+| TC-P02 | 码 4 时钟失败 | 拔掉/短接 HSE 使起振失败，或制造 VOSRDY 超时 | 上板 | 播报 **100**；`g_boot_stage == 1`；`g_bsl_last_error == -1`（BSL_ERR_IO）；三灯后每秒短鸣 | M/B | 手工 |
+| TC-P03 | 播报轮次与收尾 | 任意 panic | 计时 | 4 轮逐位 + 末段全亮，此后灯不再变化；蜂鸣器每 1 s 响 100 ms，直到 IWDG 复位 | M | 手工 |
+| TC-P04 | 记录可读 | panic 后不复位（halt） | `capture.py` 读 `g_panic_record` | `fault_kind`/`assert_file`/`task_name` 三项与触发原因一致；记录在 `.noinit` 跨复位保留 | B | 手工 |
+| TC-P05 | 码值域与钳位 | — | 人工核对 | 每处 `osl_panic_report`/`fml_panic` 实参都是 `OSL_PANIC_*` 名或 0..7 字面量；播报值钳到上界、原始值留在 `g_panic_record.code` | H | 待重建判据 |
+
+## G. 设备树 / bsl 契约
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-D01 | 单根 dts + dtc 零诊断 | — | `build.py update` | 合成 `fire.dts` 只有一个 `/ { }`；dtc 无任何 Warning/Error，退出码 0 | H | 已覆盖（`sync_dts` 的 dtc 口径） |
+| TC-D02 | 9 个 GPIO 控制器 | — | 同上 | `gpioa..gpioi` 各带 `gpio-controller`、`#gpio-cells=<2>`、`brd,port`、`reg` | H | 已覆盖 |
+| TC-D03 | pinmap 140 脚 | — | 同上 | `parse_pinmap_index` 140 条，`gpio_p*` label 与索引键一一对应 | H | 已覆盖 |
+| TC-D04 | 板级 overlay 覆盖 | — | 同上 | 140 个 `&gpio_p*` 覆盖 A–I 九端口，文件无根 | H | 已覆盖 |
+| TC-D05 | FDT 边界校验 | — | 改坏 DTB 头/结构块/字符串块后上板 | 返回细分错误：`SHORT -4`/`MAGIC -5`/`TOTAL -6`/`VERSION -7`/`STRUCT -8`/`STRINGS -9`/`LAYOUT -10`；不越界读、不回绕绕过 | H/B | 手工 |
+| TC-D06 | 属性读取加固 | — | 构造字符串属性无 NUL / cells 长度非 4 倍数 | `bsl_fdt_prop_string()` 返回失败；`bsl_fdt_prop_cells()` 返回 0 不静默截断 | H | 手工 |
+
+## H. 双档构建、体积与发布快照
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=99184 / data=140 / bss=6328`（2026-11-30 含固件版本基线），出 elf/hex/bin/map | H | 已覆盖 |
+| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=102488 / data=140 / bss=6336`，含断言与日志 | H | 已覆盖 |
+| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32-freertos.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
+| TC-R04 | 发布快照四件套 | 构建成功 | 列 `out/<档>/release/<时间戳>/` | elf/hex/bin/map 四份齐全且大小非零 | H | 已覆盖 |
+| TC-R05 | 产物强符号 | — | `arm-none-eabi-nm <elf>` | `main`、`vTaskStartScheduler` 为强符号；四个 fault handler 为 `T` 且不等于 `Default_Handler` | H | 手工 |
+
+## I. 刷机与调试工具
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32-freertos.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
+| TC-F02 | 现场快照可生成 | 同上 | `python scripts\debug\capture.py <问题>` | 生成 `scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md`，含 PC/LR 符号、`g_boot_stage`、`g_bsl_last_error`、panic、RCC/PWR/GPIOH | B | 手工 |
+
+## J. 稳定性回归（`scripts/test/test.py`）
+
+`--only dtb|reset|soak` 可单跑；报告落 `out/tests/stability_<时间戳>.json`；退出码 0 = 无 FAIL。无串口时 reset/soak 明确 FAIL，不再用 SKIP 伪装通过。
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-S01 | 镜像 DTB 不陈旧 | 已 `update` + `build` | `--only dtb` | ELF `.dtb` 段与 `out/dts/fire.dtb` 逐字节一致（尾部对齐填充全零、`totalsize` 与文件等长） | H | 已覆盖（反证：改 dtb 一字节 → 偏移报红） |
+| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 45 字节同内容；其后运行日志必须 `[模块] ` 开头、`\r\n` 收尾 | B | 已覆盖 |
+| TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同 | B | 已覆盖 |
+| TC-S04 | 启动不变量 | 同上 | 同上 | `g_boot_stage=0`、`g_bsl_last_error=0`、`g_iwdg_sync_fail=0`、`g_stack_slot_err=0`；`g_heap_free_min` 为 UNSET 或 0 或 ≤1 KB | B | 已覆盖 |
+| TC-S05 | tick 不漂移 | 同上 | `--only soak --soak T` | `Δg_tick_ms / Δ墙钟` ∈ [0.97, 1.03]；tick 不回落 | B | 已覆盖（30 s 实测） |
+| TC-S06 | 长跑无意外重启 | 同上 | 同上 | 期间串口不出现 banner 片段 | B | 已覆盖 |
+| TC-S07 | 时钟契约 168 MHz + 48 MHz | 探针在位 | `--only all` 内含 `check_clock` | `RCC->PLLCFGR` 的源=HSE、M/N/P/Q=25/336/2/7；`CFGR` SWS=2；`PWR->CR` VOS 位=1 | B | 已覆盖 |
+
+## 使用约定
+
+1. 每次改代码 → `update` → `build`，再按本表 H 类逐条对表；B/M 类在板子上按需抽测。
+2. 跑失败或出现非预期现象时，按 `.skills/工程规格.md`「问题分析记录（scripts/debug/）」在 `scripts/debug/<问题>_时间/analyze.md` 留痕，再改代码。
+3. 新增用例：在对应小节追加 `TC-*` 行，写清「可判定期望 + 判据来源」；能脚本化的优先落到 `update` 的 dtc 零诊断或 `build` 的退出码，或追加进 `scripts/test/test.py` 的检查项（新增符号只改 `SYMS` 与一条不变量即可）。
+4. 本文件只描述**验收条目**，不重复静态判据细节（见 `.skills/工程规格.md`）。

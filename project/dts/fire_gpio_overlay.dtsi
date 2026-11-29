@@ -1,0 +1,1008 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * fire_gpio_overlay.dtsi - 野火 F429 挑战者 V2 板级 GPIO 占用（自动生成，勿手改）
+ *
+ * 数据源：fire_stm32f429_alternate_gpio_pinmap.xlsx（野火 F429 挑战者 V2 IO 引脚表）。
+ * 走片上复用的脚在 pinmux 里写实际 AF；纯 GPIO/按键/LED/晶振/模拟/软件模拟
+ * SPI 脚保持默认输入态，网络名与连接说明写进 brd 属性留档。
+ * pinmux = <port pin mode af>; mode: 0 input, 2 alternate；af: 0..15。
+ */
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	soc {
+
+		/* ---- CAN ---- */
+		can_rx_pb8: can_rx_pb8 {
+			pinmux = <2 8 2 9>;
+			brd,gpio = "PB8";
+			brd,board-net = "CAN_RX / 液晶LTDC_B6 / RS485-RE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、CAN_RX；2、液晶LTDC_B6；3、RS485-RE（同一引脚复用 3 路，程序同一时刻只能选一路）";
+		};
+
+		/* ---- DCMI ---- */
+		dcmi_hs_pa4: dcmi_hs_pa4 {
+			pinmux = <1 4 2 13>;
+			brd,gpio = "PA4";
+			brd,board-net = "摄像头DCMI_HS";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DCMI_HS";
+		};
+
+		/* ---- ETH ---- */
+		rmii_tx_en_pb11: rmii_tx_en_pb11 {
+			pinmux = <2 11 2 11>;
+			brd,gpio = "PB11";
+			brd,board-net = "以太网RMII_TX_EN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、以太网RMII_TX_EN";
+		};
+
+		/* ---- LTDC ---- */
+		ltdc_b5_pa3: ltdc_b5_pa3 {
+			pinmux = <1 3 2 14>;
+			brd,gpio = "PA3";
+			brd,board-net = "液晶屏LTDC_B5";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶屏LTDC_B5";
+		};
+		ltdc_b7_pb9: ltdc_b7_pb9 {
+			pinmux = <2 9 2 14>;
+			brd,gpio = "PB9";
+			brd,board-net = "LTDC_B7 / CAN_TX / RGB转LVDS_TX17/B7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、LTDC_B7；2、CAN_TX；3、RGB转LVDS_TX17/B7（同一引脚复用 3 路，程序同一时刻只能选一路）";
+		};
+		ltdc_b2_pd6: ltdc_b2_pd6 {
+			pinmux = <4 6 2 14>;
+			brd,gpio = "PD6";
+			brd,board-net = "液晶LTDC_B2 / 转LVDS TX19/B2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶LTDC_B2；2、转LVDS TX19/B2（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		ltdc_de_pf10: ltdc_de_pf10 {
+			pinmux = <6 10 2 14>;
+			brd,gpio = "PF10";
+			brd,board-net = "液晶LTDC_DE / 转lvds TX26/DE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶LTDC_DE；2、转lvds TX26/DE（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+
+		/* ---- 纯 GPIO / 按键 / LED / 晶振 / 模拟 / 软件模拟 SPI（保持输入态）---- */
+		key1_wifi_wl_host_wake_pa0: key1_wifi_wl_host_wake_pa0 {
+			pinmux = <1 0 0 0>;
+			brd,gpio = "PA0";
+			brd,board-net = "key1 / wifi WL_HOST_WAKE";
+			brd,independent = "N";
+			brd,notes = "核心板引出、底板引出，不使用板载功能时可额外使用；板载功能：1、key1；2、wifi WL_HOST_WAKE（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		gpio_pa1: gpio_pa1 {
+			pinmux = <1 1 0 0>;
+			brd,gpio = "PA1";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出";
+		};
+		gpio_pa2: gpio_pa2 {
+			pinmux = <1 2 0 0>;
+			brd,gpio = "PA2";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用，核心板引出，底板引出，不使用板载功能时可额外使用［源表仅给 V1 连接说明］［源表仅给 V1 板载功能：以太网口的MDIO / 以太网口的MDIO，V2 未列］";
+		};
+		j78_pa5: j78_pa5 {
+			pinmux = <1 5 0 0>;
+			brd,gpio = "PA5";
+			brd,board-net = "电容按键，J78";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、电容按键，J78";
+		};
+		pclk_pa6: pclk_pa6 {
+			pinmux = <1 6 0 0>;
+			brd,gpio = "PA6";
+			brd,board-net = "摄像头pclk";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头pclk";
+		};
+		csr_dv_mode2_pa7: csr_dv_mode2_pa7 {
+			pinmux = <1 7 0 0>;
+			brd,gpio = "PA7";
+			brd,board-net = "以太网CSR_DV/MODE2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、以太网CSR_DV/MODE2";
+		};
+		clkin_pa8: clkin_pa8 {
+			pinmux = <1 8 0 0>;
+			brd,gpio = "PA8";
+			brd,board-net = "摄像头CLKIN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头CLKIN";
+		};
+		ch340_rx_j80_pa9: ch340_rx_j80_pa9 {
+			pinmux = <1 9 0 0>;
+			brd,gpio = "PA9";
+			brd,board-net = "CH340 RX跳帽J80";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、CH340 RX跳帽J80";
+		};
+		ch340_tx_j81_pa10: ch340_tx_j81_pa10 {
+			pinmux = <1 10 0 0>;
+			brd,gpio = "PA10";
+			brd,board-net = "CH340 TX跳帽J81";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、CH340 TX跳帽J81";
+		};
+		r4_pa11: r4_pa11 {
+			pinmux = <1 11 0 0>;
+			brd,gpio = "PA11";
+			brd,board-net = "液晶屏R4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶屏R4";
+		};
+		r4_rgb_lvds_tx6_r5_pa12: r4_rgb_lvds_tx6_r5_pa12 {
+			pinmux = <1 12 0 0>;
+			brd,gpio = "PA12";
+			brd,board-net = "液晶屏R4 / rgb转lvds TX6/R5";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶屏R4；2、rgb转lvds TX6/R5（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		tms_swdio_pa13: tms_swdio_pa13 {
+			pinmux = <1 13 0 0>;
+			brd,gpio = "PA13";
+			brd,board-net = "下载口TMS_SWDIO";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、下载口TMS_SWDIO";
+		};
+		tck_swclk_pa14: tck_swclk_pa14 {
+			pinmux = <1 14 0 0>;
+			brd,gpio = "PA14";
+			brd,board-net = "下载口TCK_SWCLK";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、下载口TCK_SWCLK";
+		};
+		jtdi_pa15: jtdi_pa15 {
+			pinmux = <1 15 0 0>;
+			brd,gpio = "PA15";
+			brd,board-net = "下载口JTDI";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、下载口JTDI";
+		};
+		r3_rgb_lvds_tx3_r3_pb0: r3_rgb_lvds_tx3_r3_pb0 {
+			pinmux = <2 0 0 0>;
+			brd,gpio = "PB0";
+			brd,board-net = "液晶屏R3 / RGB转lvds的TX3/R3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶屏R3；2、RGB转lvds的TX3/R3（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		r6_rgb_lvds_tx27_r6_pb1: r6_rgb_lvds_tx27_r6_pb1 {
+			pinmux = <2 1 0 0>;
+			brd,gpio = "PB1";
+			brd,board-net = "液晶屏R6 / RGB转lvds的TX27/R6";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶屏R6；2、RGB转lvds的TX27/R6（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		gpio_pb2: gpio_pb2 {
+			pinmux = <2 2 0 0>;
+			brd,gpio = "PB2";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用";
+		};
+		tdo_swo_pb3: tdo_swo_pb3 {
+			pinmux = <2 3 0 0>;
+			brd,gpio = "PB3";
+			brd,board-net = "下载口TDO_SWO";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、下载口TDO_SWO";
+		};
+		jtrst_pb4: jtrst_pb4 {
+			pinmux = <2 4 0 0>;
+			brd,gpio = "PB4";
+			brd,board-net = "下载口JTRST";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、下载口JTRST";
+		};
+		rst_pb5: rst_pb5 {
+			pinmux = <2 5 0 0>;
+			brd,gpio = "PB5";
+			brd,board-net = "摄像头RST";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头RST";
+		};
+		eeprom_i2c1_scl_scl_mpu6050_scl_pb6: eeprom_i2c1_scl_scl_mpu6050_scl_pb6 {
+			pinmux = <2 6 0 0>;
+			brd,gpio = "PB6";
+			brd,board-net = "板载eeprom I2C1_SCL / 摄像头SCL / mpu6050 SCL";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、板载eeprom I2C1_SCL；2、摄像头SCL；3、mpu6050 SCL（同一引脚复用 3 路，程序同一时刻只能选一路）";
+		};
+		eeprom_i2c1_sda_sda_sda_pb7: eeprom_i2c1_sda_sda_sda_pb7 {
+			pinmux = <2 7 0 0>;
+			brd,gpio = "PB7";
+			brd,board-net = "板载eeprom I2C1_SDA / 摄像头sda / 六轴传感器SDA";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、板载eeprom I2C1_SDA；2、摄像头sda；3、六轴传感器SDA（同一引脚复用 3 路，程序同一时刻只能选一路）";
+		};
+		gpio_pb10: gpio_pb10 {
+			pinmux = <2 10 0 0>;
+			brd,gpio = "PB10";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出";
+		};
+		usb_device_id_lrc_pb12: usb_device_id_lrc_pb12 {
+			pinmux = <2 12 0 0>;
+			brd,gpio = "PB12";
+			brd,board-net = "USB DEVICE ID / 音频LRC";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、USB DEVICE ID；2、音频LRC（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		nand_flash_r_b_wifi_en_pb13: nand_flash_r_b_wifi_en_pb13 {
+			pinmux = <2 13 0 0>;
+			brd,gpio = "PB13";
+			brd,board-net = "NAND FLASH R/B / WIFI_EN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND FLASH R/B；2、WIFI_EN（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		otg1_dn_host_dn_pb14: otg1_dn_host_dn_pb14 {
+			pinmux = <2 14 0 0>;
+			brd,gpio = "PB14";
+			brd,board-net = "OTG1_DN HOST_DN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、OTG1_DN HOST_DN";
+		};
+		otg_hs_d_otg1_dp_host_dp_pb15: otg_hs_d_otg1_dp_host_dp_pb15 {
+			pinmux = <2 15 0 0>;
+			brd,gpio = "PB15";
+			brd,board-net = "OTG_HS_D+ / OTG1_DP / HOST_DP";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、OTG_HS_D+；2、OTG1_DP；3、HOST_DP（同一引脚复用 3 路，程序同一时刻只能选一路）";
+		};
+		sdram_we_pc0: sdram_we_pc0 {
+			pinmux = <3 0 0 0>;
+			brd,gpio = "PC0";
+			brd,board-net = "SDRAM WE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM WE";
+		};
+		mdc_pc1: mdc_pc1 {
+			pinmux = <3 1 0 0>;
+			brd,gpio = "PC1";
+			brd,board-net = "以太网MDC";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、以太网MDC";
+		};
+		adcdat_ebf_module_pc2: adcdat_ebf_module_pc2 {
+			pinmux = <3 2 0 0>;
+			brd,gpio = "PC2";
+			brd,board-net = "音频ADCDAT / 预留口EBF-Module";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、音频ADCDAT；2、预留口EBF-Module（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		gpio_pc3: gpio_pc3 {
+			pinmux = <3 3 0 0>;
+			brd,gpio = "PC3";
+			brd,board-net = "跳帽电位器";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、跳帽电位器";
+		};
+		rxd0_mode0_pc4: rxd0_mode0_pc4 {
+			pinmux = <3 4 0 0>;
+			brd,gpio = "PC4";
+			brd,board-net = "以太网RXD0/MODE0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、以太网RXD0/MODE0";
+		};
+		rxd1_mode1_pc5: rxd1_mode1_pc5 {
+			pinmux = <3 5 0 0>;
+			brd,gpio = "PC5";
+			brd,board-net = "以太网RXD1/MODE1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、以太网RXD1/MODE1";
+		};
+		mclk_ebf_module_pc6: mclk_ebf_module_pc6 {
+			pinmux = <3 6 0 0>;
+			brd,gpio = "PC6";
+			brd,board-net = "音频MCLK / 预留口EBF-Module";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、音频MCLK；2、预留口EBF-Module（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		lvds_tx10_g6_ebf_module_pc7: lvds_tx10_g6_ebf_module_pc7 {
+			pinmux = <3 7 0 0>;
+			brd,gpio = "PC7";
+			brd,board-net = "转LVDS TX10/G6 / 预留口EBF-Module";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、转LVDS TX10/G6；2、预留口EBF-Module（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_data0_ap6181_sd_d1_pc8: sd_data0_ap6181_sd_d1_pc8 {
+			pinmux = <3 8 0 0>;
+			brd,gpio = "PC8";
+			brd,board-net = "sd卡槽DATA0 / AP6181 SD_D1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、sd卡槽DATA0；2、AP6181 SD_D1（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_data1_ap6181_sd_d1_pc9: sd_data1_ap6181_sd_d1_pc9 {
+			pinmux = <3 9 0 0>;
+			brd,gpio = "PC9";
+			brd,board-net = "sd卡槽DATA1 / AP6181 SD_D1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、sd卡槽DATA1；2、AP6181 SD_D1（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_data2_ap6181_sd_d2_pc10: sd_data2_ap6181_sd_d2_pc10 {
+			pinmux = <3 10 0 0>;
+			brd,gpio = "PC10";
+			brd,board-net = "sd卡槽DATA2 / AP6181 SD_D2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、sd卡槽DATA2；2、AP6181 SD_D2（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_cm_data3_ap6181_sd_d3_pc11: sd_cm_data3_ap6181_sd_d3_pc11 {
+			pinmux = <3 11 0 0>;
+			brd,gpio = "PC11";
+			brd,board-net = "SD卡槽CM/DATA3 / AP6181 SD_D3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SD卡槽CM/DATA3；2、AP6181 SD_D3（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_clk_pc12: sd_clk_pc12 {
+			pinmux = <3 12 0 0>;
+			brd,gpio = "PC12";
+			brd,board-net = "SD卡槽CLK";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SD卡槽CLK";
+		};
+		gpio_pc13: gpio_pc13 {
+			pinmux = <3 13 0 0>;
+			brd,gpio = "PC13";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用［源表仅给 V1 板载功能：KEY2 / KEY2，V2 未列］";
+		};
+		gpio_pc14: gpio_pc14 {
+			pinmux = <3 14 0 0>;
+			brd,gpio = "PC14";
+			brd,board-net = "(未连接)";
+			brd,independent = "N";
+			brd,notes = "晶振接脚没引出";
+		};
+		gpio_pc15: gpio_pc15 {
+			pinmux = <3 15 0 0>;
+			brd,gpio = "PC15";
+			brd,board-net = "(未连接)";
+			brd,independent = "N";
+			brd,notes = "晶振接脚没引出";
+		};
+		sdram_dq2_nand_flash_io2_pd0: sdram_dq2_nand_flash_io2_pd0 {
+			pinmux = <4 0 0 0>;
+			brd,gpio = "PD0";
+			brd,board-net = "SDRAM DQ2 / NAND_FLASH IO2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ2；2、NAND_FLASH IO2（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq3_nand_flash_io3_pd1: sdram_dq3_nand_flash_io3_pd1 {
+			pinmux = <4 1 0 0>;
+			brd,gpio = "PD1";
+			brd,board-net = "SDRAM DQ3 / NAND_FLASH IO3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ3；2、NAND_FLASH IO3（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sd_cmd_ap6181_sd_cmd_pd2: sd_cmd_ap6181_sd_cmd_pd2 {
+			pinmux = <4 2 0 0>;
+			brd,gpio = "PD2";
+			brd,board-net = "SD卡槽CMD / AP6181 SD_CMD";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SD卡槽CMD；2、AP6181 SD_CMD（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		d5_bclk_pd3: d5_bclk_pd3 {
+			pinmux = <4 3 0 0>;
+			brd,gpio = "PD3";
+			brd,board-net = "摄像头D5 / 音频BCLK";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头D5；2、音频BCLK（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		nand_flash_re_pd4: nand_flash_re_pd4 {
+			pinmux = <4 4 0 0>;
+			brd,gpio = "PD4";
+			brd,board-net = "NAND_FLASH RE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND_FLASH RE";
+		};
+		nand_flash_we_pd5: nand_flash_we_pd5 {
+			pinmux = <4 5 0 0>;
+			brd,gpio = "PD5";
+			brd,board-net = "NAND_FLASH WE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND_FLASH WE";
+		};
+		lvds_nc22_pd7: lvds_nc22_pd7 {
+			pinmux = <4 7 0 0>;
+			brd,gpio = "PD7";
+			brd,board-net = "LVDS NC22";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、LVDS NC22";
+		};
+		sdram_dq13_pd8: sdram_dq13_pd8 {
+			pinmux = <4 8 0 0>;
+			brd,gpio = "PD8";
+			brd,board-net = "SDRAM DQ13";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ13";
+		};
+		sdram_dq14_pd9: sdram_dq14_pd9 {
+			pinmux = <4 9 0 0>;
+			brd,gpio = "PD9";
+			brd,board-net = "SDRAM DQ14";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ14";
+		};
+		sdram_dq15_pd10: sdram_dq15_pd10 {
+			pinmux = <4 10 0 0>;
+			brd,gpio = "PD10";
+			brd,board-net = "SDRAM DQ15";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ15";
+		};
+		nand_falsh_cle_pd11: nand_falsh_cle_pd11 {
+			pinmux = <4 11 0 0>;
+			brd,gpio = "PD11";
+			brd,board-net = "NAND_FALSH CLE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND_FALSH CLE";
+		};
+		nand_falsh_ale_pd12: nand_falsh_ale_pd12 {
+			pinmux = <4 12 0 0>;
+			brd,gpio = "PD12";
+			brd,board-net = "NAND_FALSH ALE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND_FALSH ALE";
+		};
+		int_lvds_int_pd13: int_lvds_int_pd13 {
+			pinmux = <4 13 0 0>;
+			brd,gpio = "PD13";
+			brd,board-net = "液晶INT / 转LVDS INT";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶INT；2、转LVDS INT（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq0_nand_falsh_io0_pd14: sdram_dq0_nand_falsh_io0_pd14 {
+			pinmux = <4 14 0 0>;
+			brd,gpio = "PD14";
+			brd,board-net = "SDRAM DQ0 / NAND_FALSH IO0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ0；2、NAND_FALSH IO0（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq1_nand_falsh_io1_pd15: sdram_dq1_nand_falsh_io1_pd15 {
+			pinmux = <4 15 0 0>;
+			brd,gpio = "PD15";
+			brd,board-net = "SDRAM DQ1 / NAND_FALSH IO1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ1；2、NAND_FALSH IO1（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_ldqm_pe0: sdram_ldqm_pe0 {
+			pinmux = <5 0 0 0>;
+			brd,gpio = "PE0";
+			brd,board-net = "SDRAM LDQM";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM LDQM";
+		};
+		sdram_udqm_pe1: sdram_udqm_pe1 {
+			pinmux = <5 1 0 0>;
+			brd,gpio = "PE1";
+			brd,board-net = "SDRAM UDQM";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM UDQM";
+		};
+		gpio_pe2: gpio_pe2 {
+			pinmux = <5 2 0 0>;
+			brd,gpio = "PE2";
+			brd,board-net = "底板温湿度接口";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、底板温湿度接口";
+		};
+		gpio_pe3: gpio_pe3 {
+			pinmux = <5 3 0 0>;
+			brd,gpio = "PE3";
+			brd,board-net = "红外 / 三合一";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、红外；2、三合一（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		b0_lvds_tx15_b0_pe4: b0_lvds_tx15_b0_pe4 {
+			pinmux = <5 4 0 0>;
+			brd,gpio = "PE4";
+			brd,board-net = "液晶B0 / 转lvds TX15/B0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶B0；2、转lvds TX15/B0（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		g0_lvds_tx7_g0_pe5: g0_lvds_tx7_g0_pe5 {
+			pinmux = <5 5 0 0>;
+			brd,gpio = "PE5";
+			brd,board-net = "液晶G0 / 转lvds TX7/G0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶G0；2、转lvds TX7/G0（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		g1_lvds_tx8_g1_pe6: g1_lvds_tx8_g1_pe6 {
+			pinmux = <5 6 0 0>;
+			brd,gpio = "PE6";
+			brd,board-net = "液晶G1 / 转lvds TX8/G1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶G1；2、转lvds TX8/G1（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq4_nand_flash_io4_pe7: sdram_dq4_nand_flash_io4_pe7 {
+			pinmux = <5 7 0 0>;
+			brd,gpio = "PE7";
+			brd,board-net = "SDRAM DQ4 / NAND_FLASH IO4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ4；2、NAND_FLASH IO4（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq5_nand_falsh_io5_pe8: sdram_dq5_nand_falsh_io5_pe8 {
+			pinmux = <5 8 0 0>;
+			brd,gpio = "PE8";
+			brd,board-net = "SDRAM DQ5 / NAND_FALSH IO5";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ5；2、NAND_FALSH IO5（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq6_nand_flash_io6_pe9: sdram_dq6_nand_flash_io6_pe9 {
+			pinmux = <5 9 0 0>;
+			brd,gpio = "PE9";
+			brd,board-net = "SDRAM DQ6 / NAND_FLASH IO6";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ6；2、NAND_FLASH IO6（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq7_nand_flash_io7_pe10: sdram_dq7_nand_flash_io7_pe10 {
+			pinmux = <5 10 0 0>;
+			brd,gpio = "PE10";
+			brd,board-net = "SDRAM DQ7 / NAND_FLASH IO7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ7；2、NAND_FLASH IO7（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_dq8_pe11: sdram_dq8_pe11 {
+			pinmux = <5 11 0 0>;
+			brd,gpio = "PE11";
+			brd,board-net = "SDRAM DQ8";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ8";
+		};
+		sdram_dq9_pe12: sdram_dq9_pe12 {
+			pinmux = <5 12 0 0>;
+			brd,gpio = "PE12";
+			brd,board-net = "SDRAM DQ9";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ9";
+		};
+		sdram_dq10_pe13: sdram_dq10_pe13 {
+			pinmux = <5 13 0 0>;
+			brd,gpio = "PE13";
+			brd,board-net = "SDRAM DQ10";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ10";
+		};
+		sdram_dq11_pe14: sdram_dq11_pe14 {
+			pinmux = <5 14 0 0>;
+			brd,gpio = "PE14";
+			brd,board-net = "SDRAM DQ11";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ11";
+		};
+		sdram_dq12_pe15: sdram_dq12_pe15 {
+			pinmux = <5 15 0 0>;
+			brd,gpio = "PE15";
+			brd,board-net = "SDRAM DQ12";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM DQ12";
+		};
+		sdram_a0_pf0: sdram_a0_pf0 {
+			pinmux = <6 0 0 0>;
+			brd,gpio = "PF0";
+			brd,board-net = "SDRAM A0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A0";
+		};
+		sdram_a1_pf1: sdram_a1_pf1 {
+			pinmux = <6 1 0 0>;
+			brd,gpio = "PF1";
+			brd,board-net = "SDRAM A1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A1";
+		};
+		sdram_a2_pf2: sdram_a2_pf2 {
+			pinmux = <6 2 0 0>;
+			brd,gpio = "PF2";
+			brd,board-net = "SDRAM A2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A2";
+		};
+		sdram_a3_pf3: sdram_a3_pf3 {
+			pinmux = <6 3 0 0>;
+			brd,gpio = "PF3";
+			brd,board-net = "SDRAM A3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A3";
+		};
+		sdram_a4_pf4: sdram_a4_pf4 {
+			pinmux = <6 4 0 0>;
+			brd,gpio = "PF4";
+			brd,board-net = "SDRAM A4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A4";
+		};
+		sdram_a5_pf5: sdram_a5_pf5 {
+			pinmux = <6 5 0 0>;
+			brd,gpio = "PF5";
+			brd,board-net = "SDRAM A5";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A5";
+		};
+		spi_flash_ce_pf6: spi_flash_ce_pf6 {
+			pinmux = <6 6 0 0>;
+			brd,gpio = "PF6";
+			brd,board-net = "SPI_FLASH CE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SPI_FLASH CE";
+		};
+		spi_flash_sck_pf7: spi_flash_sck_pf7 {
+			pinmux = <6 7 0 0>;
+			brd,gpio = "PF7";
+			brd,board-net = "SPI_FLASH SCK";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SPI_FLASH SCK";
+		};
+		spi_flash_so_io1_pf8: spi_flash_so_io1_pf8 {
+			pinmux = <6 8 0 0>;
+			brd,gpio = "PF8";
+			brd,board-net = "SPI_FLASH SO_IO1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SPI_FLASH SO_IO1";
+		};
+		spi_flash_si_io0_pf9: spi_flash_si_io0_pf9 {
+			pinmux = <6 9 0 0>;
+			brd,gpio = "PF9";
+			brd,board-net = "SPI_FLASH SI_IO0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SPI_FLASH SI_IO0";
+		};
+		sdram_ras_pf11: sdram_ras_pf11 {
+			pinmux = <6 11 0 0>;
+			brd,gpio = "PF11";
+			brd,board-net = "SDRAM RAS";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM RAS";
+		};
+		sdram_a6_pf12: sdram_a6_pf12 {
+			pinmux = <6 12 0 0>;
+			brd,gpio = "PF12";
+			brd,board-net = "SDRAM A6";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A6";
+		};
+		sdram_a7_pf13: sdram_a7_pf13 {
+			pinmux = <6 13 0 0>;
+			brd,gpio = "PF13";
+			brd,board-net = "SDRAM A7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A7";
+		};
+		sdram_a8_pf14: sdram_a8_pf14 {
+			pinmux = <6 14 0 0>;
+			brd,gpio = "PF14";
+			brd,board-net = "SDRAM A8";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A8";
+		};
+		sdram_a9_pf15: sdram_a9_pf15 {
+			pinmux = <6 15 0 0>;
+			brd,gpio = "PF15";
+			brd,board-net = "SDRAM A9";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A9";
+		};
+		sdram_a10_pg0: sdram_a10_pg0 {
+			pinmux = <7 0 0 0>;
+			brd,gpio = "PG0";
+			brd,board-net = "SDRAM A10";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A10";
+		};
+		sdram_a11_pg1: sdram_a11_pg1 {
+			pinmux = <7 1 0 0>;
+			brd,gpio = "PG1";
+			brd,board-net = "SDRAM A11";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A11";
+		};
+		sdram_a12_pg2: sdram_a12_pg2 {
+			pinmux = <7 2 0 0>;
+			brd,gpio = "PG2";
+			brd,board-net = "SDRAM A12";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM A12";
+		};
+		pwdn_pg3: pwdn_pg3 {
+			pinmux = <7 3 0 0>;
+			brd,gpio = "PG3";
+			brd,board-net = "摄像头PWDN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头PWDN";
+		};
+		sdram_ba0_pg4: sdram_ba0_pg4 {
+			pinmux = <7 4 0 0>;
+			brd,gpio = "PG4";
+			brd,board-net = "SDRAM BA0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM BA0";
+		};
+		sdram_ba1_pg5: sdram_ba1_pg5 {
+			pinmux = <7 5 0 0>;
+			brd,gpio = "PG5";
+			brd,board-net = "SDRAM BA1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM BA1";
+		};
+		r7_lvds_tx5_r7_pg6: r7_lvds_tx5_r7_pg6 {
+			pinmux = <7 6 0 0>;
+			brd,gpio = "PG6";
+			brd,board-net = "液晶R7 / 转LVDS TX5/R7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶R7；2、转LVDS TX5/R7（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		clk_lvds_txclkin_pg7: clk_lvds_txclkin_pg7 {
+			pinmux = <7 7 0 0>;
+			brd,gpio = "PG7";
+			brd,board-net = "液晶CLK / 转lvds TXCLKIN";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶CLK；2、转lvds TXCLKIN（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_clk_pg8: sdram_clk_pg8 {
+			pinmux = <7 8 0 0>;
+			brd,gpio = "PG8";
+			brd,board-net = "SDRAM CLK";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM CLK";
+		};
+		nand_falsh_ce_pg9: nand_falsh_ce_pg9 {
+			pinmux = <7 9 0 0>;
+			brd,gpio = "PG9";
+			brd,board-net = "NAND_FALSH CE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、NAND_FALSH CE";
+		};
+		g3_lvds_tx12_g3_pg10: g3_lvds_tx12_g3_pg10 {
+			pinmux = <7 10 0 0>;
+			brd,gpio = "PG10";
+			brd,board-net = "液晶G3 / 转LVDS TX12/G3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶G3；2、转LVDS TX12/G3（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		b3_lvds_tx20_b3_pg11: b3_lvds_tx20_b3_pg11 {
+			pinmux = <7 11 0 0>;
+			brd,gpio = "PG11";
+			brd,board-net = "液晶B3 / 转LVDS TX20/B3";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶B3；2、转LVDS TX20/B3（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		lvds_tx18_b1_pg12: lvds_tx18_b1_pg12 {
+			pinmux = <7 12 0 0>;
+			brd,gpio = "PG12";
+			brd,board-net = "转LVDS TX18/B1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、转LVDS TX18/B1";
+		};
+		txd0_pg13: txd0_pg13 {
+			pinmux = <7 13 0 0>;
+			brd,gpio = "PG13";
+			brd,board-net = "网口TXD0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、网口TXD0";
+		};
+		txd1_pg14: txd1_pg14 {
+			pinmux = <7 14 0 0>;
+			brd,gpio = "PG14";
+			brd,board-net = "网口TXD1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、网口TXD1";
+		};
+		gpio_pg15: gpio_pg15 {
+			pinmux = <7 15 0 0>;
+			brd,gpio = "PG15";
+			brd,board-net = "(未连接)";
+			brd,independent = "Y";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用［源表仅给 V1 板载功能：SDRAM CAS，V2 未列］";
+		};
+		gpio_ph0: gpio_ph0 {
+			pinmux = <8 0 0 0>;
+			brd,gpio = "PH0";
+			brd,board-net = "(未连接)";
+			brd,independent = "N";
+			brd,notes = "晶振脚";
+		};
+		gpio_ph1: gpio_ph1 {
+			pinmux = <8 1 0 0>;
+			brd,gpio = "PH1";
+			brd,board-net = "(未连接)";
+			brd,independent = "N";
+			brd,notes = "晶振脚";
+		};
+		ro_lvds_tx0_r0_ph2: ro_lvds_tx0_r0_ph2 {
+			pinmux = <8 2 0 0>;
+			brd,gpio = "PH2";
+			brd,board-net = "液晶RO / 转LVDS TX0/R0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶RO；2、转LVDS TX0/R0（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		r1_lvds_tx1_r1_ph3: r1_lvds_tx1_r1_ph3 {
+			pinmux = <8 3 0 0>;
+			brd,gpio = "PH3";
+			brd,board-net = "液晶R1 / 转LVDS TX1/R1";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶R1；2、转LVDS TX1/R1（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		scl_lvds_scl_ph4: scl_lvds_scl_ph4 {
+			pinmux = <8 4 0 0>;
+			brd,gpio = "PH4";
+			brd,board-net = "液晶SCL / 转LVDS SCL";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶SCL；2、转LVDS SCL（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sda_lvds_sda_ph5: sda_lvds_sda_ph5 {
+			pinmux = <8 5 0 0>;
+			brd,gpio = "PH5";
+			brd,board-net = "液晶SDA / 转LVDS SDA";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶SDA；2、转LVDS SDA（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		sdram_cs_ph6: sdram_cs_ph6 {
+			pinmux = <8 6 0 0>;
+			brd,gpio = "PH6";
+			brd,board-net = "SDRAM CS";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM CS";
+		};
+		sdram_cke_ph7: sdram_cke_ph7 {
+			pinmux = <8 7 0 0>;
+			brd,gpio = "PH7";
+			brd,board-net = "SDRAM CKE";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、SDRAM CKE";
+		};
+		r2_lvds_tx2_r2_ph8: r2_lvds_tx2_r2_ph8 {
+			pinmux = <8 8 0 0>;
+			brd,gpio = "PH8";
+			brd,board-net = "液晶R2 / 转LVDS TX2/R2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶R2；2、转LVDS TX2/R2（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		do0_ph9: do0_ph9 {
+			pinmux = <8 9 0 0>;
+			brd,gpio = "PH9";
+			brd,board-net = "摄像头DO0";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO0";
+		};
+		do1_led_r_ph10: do1_led_r_ph10 {
+			pinmux = <8 10 0 0>;
+			brd,gpio = "PH10";
+			brd,board-net = "摄像头DO1 / LED-R";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO1；2、LED-R（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		do2_led_g_ph11: do2_led_g_ph11 {
+			pinmux = <8 11 0 0>;
+			brd,gpio = "PH11";
+			brd,board-net = "摄像头DO2 / LED-G";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO2；2、LED-G（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		do3_led_b_ph12: do3_led_b_ph12 {
+			pinmux = <8 12 0 0>;
+			brd,gpio = "PH12";
+			brd,board-net = "摄像头DO3 / LED-B";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO3；2、LED-B（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		g2_lvds_tx9_g2_ph13: g2_lvds_tx9_g2_ph13 {
+			pinmux = <8 13 0 0>;
+			brd,gpio = "PH13";
+			brd,board-net = "液晶G2 / 转LVDS TX9/G2";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶G2；2、转LVDS TX9/G2（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		do4_ph14: do4_ph14 {
+			pinmux = <8 14 0 0>;
+			brd,gpio = "PH14";
+			brd,board-net = "摄像头DO4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO4";
+		};
+		g4_lvds_tx13_g4_ph15: g4_lvds_tx13_g4_ph15 {
+			pinmux = <8 15 0 0>;
+			brd,gpio = "PH15";
+			brd,board-net = "液晶G4 / 转LVDS TX13/G4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶G4；2、转LVDS TX13/G4（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		lvds_tx14_g5_pi0: lvds_tx14_g5_pi0 {
+			pinmux = <9 0 0 0>;
+			brd,gpio = "PI0";
+			brd,board-net = "转LVDS TX14/G5";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、转LVDS TX14/G5";
+		};
+		mpu6050_int_pi1: mpu6050_int_pi1 {
+			pinmux = <9 1 0 0>;
+			brd,gpio = "PI1";
+			brd,board-net = "MPU6050 INT";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、MPU6050 INT";
+		};
+		lvds_tx11_g7_pi2: lvds_tx11_g7_pi2 {
+			pinmux = <9 2 0 0>;
+			brd,gpio = "PI2";
+			brd,board-net = "转LVDS TX11/G7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、转LVDS TX11/G7";
+		};
+		ebf_module_pi3: ebf_module_pi3 {
+			pinmux = <9 3 0 0>;
+			brd,gpio = "PI3";
+			brd,board-net = "预留口EBF-Module";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、预留口EBF-Module";
+		};
+		b4_lvds_tx21_b4_pi4: b4_lvds_tx21_b4_pi4 {
+			pinmux = <9 4 0 0>;
+			brd,gpio = "PI4";
+			brd,board-net = "液晶B4 / 转LVDS TX21/B4";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶B4；2、转LVDS TX21/B4（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		vsvnc_pi5: vsvnc_pi5 {
+			pinmux = <9 5 0 0>;
+			brd,gpio = "PI5";
+			brd,board-net = "摄像头VSVNC";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头VSVNC";
+		};
+		do6_pi6: do6_pi6 {
+			pinmux = <9 6 0 0>;
+			brd,gpio = "PI6";
+			brd,board-net = "摄像头DO6";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO6";
+		};
+		do7_pi7: do7_pi7 {
+			pinmux = <9 7 0 0>;
+			brd,gpio = "PI7";
+			brd,board-net = "摄像头DO7";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头DO7";
+		};
+		rst_lvds_rst_pi8: rst_lvds_rst_pi8 {
+			pinmux = <9 8 0 0>;
+			brd,gpio = "PI8";
+			brd,board-net = "液晶RST / 转lvds RST";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶RST；2、转lvds RST（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		vsync_lvds_tx25_vs_pi9: vsync_lvds_tx25_vs_pi9 {
+			pinmux = <9 9 0 0>;
+			brd,gpio = "PI9";
+			brd,board-net = "摄像头VSYNC / 转lvds TX25/VS";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、摄像头VSYNC；2、转lvds TX25/VS（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		hsync_lvds_tx24_hs_pi10: hsync_lvds_tx24_hs_pi10 {
+			pinmux = <9 10 0 0>;
+			brd,gpio = "PI10";
+			brd,board-net = "液晶HSYNC / 转lvds TX24/HS";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、液晶HSYNC；2、转lvds TX24/HS（同一引脚复用 2 路，程序同一时刻只能选一路）";
+		};
+		gpio_pi11: gpio_pi11 {
+			pinmux = <9 11 0 0>;
+			brd,gpio = "PI11";
+			brd,board-net = "蜂鸣器";
+			brd,independent = "N";
+			brd,notes = "核心板引出，底板引出，不使用板载功能时可额外使用；板载功能：1、蜂鸣器";
+		};
+
+	};
+};

@@ -1,0 +1,4 @@
+{
+    "cmake.sourceDirectory": "D:/Users/Local/stm32-freertos/osl/inc/freertos",
+    "stm32.selectedChip": "STM32F429XX"
+}
