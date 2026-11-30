@@ -2,8 +2,9 @@
 #define FML_LOG_H
 
 /*
- * 功能层日志门面：日志级别、模块前缀、十进制格式化与启动 banner 都在这里，
- * 底层只调 bsl_serial_write()。bsl 不依赖 fml，因此板级传输仍留在 bsl。
+ * 功能层日志门面：日志级别、模块前缀、十进制格式化、启动 banner 与
+ * panic 环形缓冲都在这里。底层字节出口是 bsl_serial_write / _bytes；
+ * newlib 的 weak 出口由 fml 在 banner 时注册给 osl，bsl 不实现 osl 符号。
  */
 
 #define FML_LOG_LEVEL_ERR 1U
@@ -18,7 +19,7 @@ void fml_log_puts(const char *s);
 void fml_log_put_dec(int value);
 void fml_log_mod_puts(const char *mod, const char *s);
 
-/* 把 bsl 环形里保留的最后若干行日志倒到 UART（只给 panic 路径用）。 */
+/* 把 fml 环形里保留的最后 256 B 日志倒到 UART（只给 panic 路径用）。 */
 void fml_log_dump_ring(void);
 
 /*

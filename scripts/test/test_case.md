@@ -26,7 +26,7 @@
 | TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
-| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 110 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
+| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 111 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
 
 ## B. 启动、时钟、复位原因、看门狗
 
@@ -65,8 +65,8 @@
 |----|----------|------|------|------|------|------|
 | TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | 收到 banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 手工 |
 | TC-U02 | 日志等级 | — | 临时把 `FML_LOG_LEVEL` 改 `ERR` 后编译 | `FML_LOG_INF` 编译成 `(void)0`，不再打印 banner（`fml/inc/fml_log.h` 宏分支） | H+M | 手工 |
-| TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | 256 B 环形缓冲保留最近字节，panic 前倒出；不阻塞等 UART | B | 手工 |
-| TC-U04 | label 截断 | — | 读 `bsl_serial_label()` | DTB label `USART1_CH340` 截到 `_` 前，输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
+| TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | `fml_log` 的 256 B 环形缓冲保留最近字节，panic 前倒出；UART 未就绪时保留不丢，不阻塞等 UART | B | 手工 |
+| TC-U04 | label 展示裁剪 | — | 读启动 banner | DTB label `USART1_CH340` 原样保存在 `bsl_serial_label()`，banner 由 `fml_log` 截到 `_` 前输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
 
 ## E. FreeRTOS 线程与健康统计
 

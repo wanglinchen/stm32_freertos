@@ -664,14 +664,23 @@ void __malloc_unlock(struct _reent *ptr)
 }
 
 /*
- * bsl 可实现强符号 osl_debug_uart_write，把字节送到 USART1（CH340）。
- * 本层不 include bsl；未接 UART 时 weak 默认不写外设。
+ * 调试出口：weak 默认不写外设；fml_log 启动时通过
+ * osl_debug_uart_set_writer() 把 bsl_serial_write_bytes 注册进来。
+ * 本层不 include bsl，注册方向由上层（fml）完成，bsl 不再实现 osl 符号。
  */
+static int (*s_debug_uart_writer)(const char *buf, int len);
+
+void osl_debug_uart_set_writer(int (*writer)(const char *buf, int len))
+{
+    s_debug_uart_writer = writer;
+}
+
 __attribute__((weak)) int osl_debug_uart_write(const char *buf, int len)
 {
-    (void)buf;
-    (void)len;
-    return 0;
+    if (s_debug_uart_writer == 0) {
+        return 0;
+    }
+    return s_debug_uart_writer(buf, len);
 }
 
 /*

@@ -1,12 +1,53 @@
-/* fml 日志门面：级别/模块前缀/十进制格式化/启动 banner。
- * 真正的字节传输在 bsl_serial，本层不碰 HAL 或 DTB。 */
+/* fml 日志门面：级别/模块前缀/十进制格式化/启动 banner/panic 环形缓冲。
+ * 字节传输在 bsl_serial；newlib 出口注册给 osl 的 weak 钩子。本层不碰 HAL/DTB。 */
 
 #include "fml_log.h"
 #include "fml_version.h"
 #include "bsl_serial.h"
+#include "osl_boot.h"
+
+#define FML_LOG_RING_SIZE 256U
+
+static char s_ring[FML_LOG_RING_SIZE];
+static unsigned s_ring_head;
+static unsigned s_ring_count;
+
+static void ring_put(char c)
+{
+    s_ring[s_ring_head] = c;
+    s_ring_head = (s_ring_head + 1U) % FML_LOG_RING_SIZE;
+    if (s_ring_count < FML_LOG_RING_SIZE) {
+        s_ring_count++;
+    }
+}
+
+static void put_serial_name(const char *label)
+{
+    char buf[16];
+    unsigned i = 0U;
+
+    if (label == NULL || label[0] == '\0') {
+        fml_log_puts("USART1");
+        return;
+    }
+    while (label[i] != '\0' && label[i] != '_' && i + 1U < sizeof(buf)) {
+        buf[i] = label[i];
+        i++;
+    }
+    buf[i] = '\0';
+    fml_log_puts(buf);
+}
 
 void fml_log_puts(const char *s)
 {
+    const char *p;
+
+    if (s == NULL) {
+        return;
+    }
+    for (p = s; *p != '\0'; p++) {
+        ring_put(*p);
+    }
     bsl_serial_write(s);
 }
 
@@ -29,7 +70,7 @@ void fml_log_put_dec(int value)
     if (value < 0) {
         *--p = '-';
     }
-    bsl_serial_write(p);
+    fml_log_puts(p);
 }
 
 void fml_log_mod_puts(const char *mod, const char *s)
@@ -42,7 +83,27 @@ void fml_log_mod_puts(const char *mod, const char *s)
 
 void fml_log_dump_ring(void)
 {
-    bsl_serial_dump_ring();
+    unsigned start;
+    unsigned first;
+
+    if (s_ring_count == 0U) {
+        return;
+    }
+    start = (s_ring_head + FML_LOG_RING_SIZE - s_ring_count) % FML_LOG_RING_SIZE;
+    first = FML_LOG_RING_SIZE - start;
+    if (first > s_ring_count) {
+        first = s_ring_count;
+    }
+    if (bsl_serial_write_bytes(&s_ring[start], (int)first) != (int)first) {
+        return; /* UART 未就绪：保留 ring，等下一次可用的出口。 */
+    }
+    if (s_ring_count > first) {
+        if (bsl_serial_write_bytes(&s_ring[0], (int)(s_ring_count - first)) !=
+            (int)(s_ring_count - first)) {
+            return;
+        }
+    }
+    s_ring_count = 0U;
 }
 
 void fml_log_startup_banner(void)
@@ -51,10 +112,12 @@ void fml_log_startup_banner(void)
     if (bsl_serial_init() != BSL_OK) {
         return;
     }
+    /* newlib `_write` 的出口在 osl，真正的板级写口由 fml 接到 bsl。 */
+    osl_debug_uart_set_writer(bsl_serial_write_bytes);
     fml_log_puts("\r\n");
     fml_log_puts(g_fml_version.project);
     fml_log_puts(": ");
-    fml_log_puts(bsl_serial_label());
+    put_serial_name(bsl_serial_label());
     fml_log_puts(" ");
     fml_log_put_dec((int)bsl_serial_baud());
     fml_log_puts(" debug ready\r\n");

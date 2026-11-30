@@ -1,7 +1,7 @@
-/* bsl 板级串口：bsl_serial.c
+/* 板级串口：bsl_serial.c
  * 目标板：野火 F429 挑战者 V2，USART1 (PA9/PA10, AF7, 115200 8N1)。
  *
- * 只做字节传输与 panic 用的最后若干行缓冲；日志级别/前缀/格式化在 fml_log。
+ * 只做字节传输；日志级别/前缀/格式化/banner 与 panic 环形缓冲在 fml_log。
  * 实例、波特率、TX/RX 引脚都从 DTB 的 `brd,usart-ch340` 节点取，不写第二份板级常量。
  */
 
@@ -10,15 +10,11 @@
 #include "bsl_fdt.h"
 #include "stm32f4xx_hal.h"
 
-#define SERIAL_RING_SIZE 256U
 #define SERIAL_TXE_GUARD 0xFFFFFUL
 
 static USART_TypeDef *s_uart;
-static char s_ring[SERIAL_RING_SIZE];
 static char s_label[16] = "USART1";
 static uint32_t s_baud = 115200U;
-static unsigned s_ring_head;
-static unsigned s_ring_count;
 static uint8_t s_ready;
 
 static int port_is_a(const char *name)
@@ -40,15 +36,6 @@ static void uart_putc(char c)
         }
     }
     s_uart->DR = (uint16_t)(unsigned char)c;
-}
-
-static void ring_put(char c)
-{
-    s_ring[s_ring_head] = c;
-    s_ring_head = (s_ring_head + 1U) % SERIAL_RING_SIZE;
-    if (s_ring_count < SERIAL_RING_SIZE) {
-        s_ring_count++;
-    }
 }
 
 bsl_err_t bsl_serial_init(void)
@@ -97,8 +84,8 @@ bsl_err_t bsl_serial_init(void)
     label = bsl_fdt_prop_string(node, "label");
     s_label[0] = '\0';
     if (label != NULL) {
-        /* DTB 的 label 是 `USART1_CH340`；banner 只报外设实例名，所以截到 `_`。 */
-        for (i = 0U; i + 1U < sizeof(s_label) && label[i] != '\0' && label[i] != '_'; i++) {
+        /* 保留 DTB 原始 label（如 `USART1_CH340`）；展示裁剪由 fml_log 负责。 */
+        for (i = 0U; i + 1U < sizeof(s_label) && label[i] != '\0'; i++) {
             s_label[i] = label[i];
         }
         s_label[i] = '\0';
@@ -150,34 +137,12 @@ void bsl_serial_write(const char *s)
         return;
     }
     while (*s != '\0') {
-        ring_put(*s);
         uart_putc(*s);
         s++;
     }
 }
 
-void bsl_serial_dump_ring(void)
-{
-    unsigned i;
-    unsigned idx;
-
-    if (s_ready == 0U || s_ring_count == 0U) {
-        return;
-    }
-    idx = (s_ring_head + SERIAL_RING_SIZE - s_ring_count) % SERIAL_RING_SIZE;
-    for (i = 0U; i < s_ring_count; i++) {
-        uart_putc(s_ring[idx]);
-        idx = (idx + 1U) % SERIAL_RING_SIZE;
-    }
-    s_ring_count = 0U;
-}
-
-/*
- * newlib `_write` 的强符号覆盖：`osl_boot.c` 里是 weak 空桩。放在 bsl 是因为
- * 只有这一层知道 debug UART 的寄存器地址；osl 不 include bsl。
- */
-int osl_debug_uart_write(const char *buf, int len);
-int osl_debug_uart_write(const char *buf, int len)
+int bsl_serial_write_bytes(const char *buf, int len)
 {
     int i;
 

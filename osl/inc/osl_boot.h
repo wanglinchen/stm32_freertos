@@ -142,12 +142,11 @@ void __malloc_unlock(struct _reent *ptr);
 int _write(int file, char *ptr, int len);
 
 /*
- * 调试出口：weak 定义在 osl_boot.c（默认不写外设），bsl 的
- * bsl_serial.c 用强符号覆盖成"写 USART1"。
- *
- * 签名以本行为准 —— bsl 不能 include osl 头（层边 bsl→osl 不在允许集合里），
- * 所以 bsl_serial.c 里保留了同一签名的手写 extern，改这里必须同步改那里。
+ * 调试出口：weak 定义在 osl_boot.c（默认不写外设）。fml_log 在启动 banner 时
+ * 通过 osl_debug_uart_set_writer() 注册 bsl_serial_write_bytes；注册方向是
+ * fml → osl + fml → bsl，bsl 不实现 osl 符号，也不 include 本头。
  */
 int osl_debug_uart_write(const char *buf, int len);
+void osl_debug_uart_set_writer(int (*writer)(const char *buf, int len));
 
 #endif

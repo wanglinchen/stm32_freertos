@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 /*
- * 板级串口传输：只负责“怎么把字节送到板子的 debug UART”，以及 panic 时
- * 倒出最后若干行。日志级别、模块前缀、十进制格式化、启动 banner 都在
- * fml_log，本层不 include fml 头，也不替上层决定日志策略。
+ * 板级串口传输：只负责“怎么把字节送到板子的 debug UART”。
+ * 日志级别、模块前缀、十进制格式化、启动 banner 与 panic 环形缓冲都在
+ * fml_log，本层不 include fml 头，也不解释日志语义。
  *
  * 实现从 DTB 的 debug_serial 节点取 reg/baud/tx/rx；当前板为 USART1
  * (PA9/PA10, AF7, 115200 8N1)。init 失败时两个写接口保持静默，不返回错误码，
@@ -16,11 +16,11 @@
  */
 bsl_err_t bsl_serial_init(void);
 
-/* DTB 里的实例名（`USART1_CH340` 去掉厂商后缀）与波特率，供 banner 使用。 */
+/* DTB 里的原始实例名（如 `USART1_CH340`）与波特率；展示裁剪由 fml_log 决定。 */
 const char *bsl_serial_label(void);
 uint32_t bsl_serial_baud(void);
 
 void bsl_serial_write(const char *s);
-void bsl_serial_dump_ring(void);
+int bsl_serial_write_bytes(const char *buf, int len);
 
 #endif
