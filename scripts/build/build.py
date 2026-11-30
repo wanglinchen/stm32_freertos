@@ -1,5 +1,5 @@
 """`build` / `update` / `clean` / `check` / `release`：驱动 make、生成构建描述与 DTS/DTB、
-读体积、把四件套收进 `release/<日期>/<档位>/`。
+读体积、把四件套收进 `release/version/<日期>/`。
 
 每次 `build` 先分配并编入固件版本号 `YYYYMMDD_VNN`（见 `common/build_version.py`）：
 版本号以 `-DFML_FW_*` 直接注入编译命令行，不生成任何头文件；两个档位共用一个号，
@@ -591,7 +591,7 @@ def _latest_variant_release(variant: str) -> Path | None:
 
 
 def make_release(date: str | None = None) -> int:
-    """把最近一次构建的四件套收进 `release/<日期>/<档位>/`，返回退出码。
+    """把最近一次构建的四件套收进 `release/version/<日期>/<档位>/`，返回退出码。
 
     `release/` 的归档是**入库**的（`.gitignore` 只挡 `out/`（含 `out/logs/`）、`tool/.cache/`、`.vscode/`），
     归档后随代码一起提交并双远端推送。判据是四件套齐全且非空，任一档缺文件返回 1，
@@ -616,7 +616,7 @@ def make_release(date: str | None = None) -> int:
             problems.append(f"{variant}: {src.name} 里缺 {', '.join(missing)}")
             continue
 
-        dst = ROOT / "release" / date / variant
+        dst = ROOT / "release" / "version" / date / variant
         dst.mkdir(parents=True, exist_ok=True)
         for name in artifacts:
             shutil.copy2(src / name, dst / name)
@@ -629,7 +629,7 @@ def make_release(date: str | None = None) -> int:
                     text.replace("\r\n", "\n"), encoding="utf-8", newline="\n"
                 )
             size = (dst / name).stat().st_size
-            print(f"[release] {variant}/{name} -> release/{date}/{variant}/{name} ({size} B)")
+            print(f"[release] {variant}/{name} -> release/version/{date}/{variant}/{name} ({size} B)")
             lines.append(f"{variant}/{name}\t{size}\t{src.name}")
 
     if problems:
@@ -637,7 +637,7 @@ def make_release(date: str | None = None) -> int:
             print(f"[release] FAIL {problem}", file=sys.stderr)
         return 1
 
-    note = ROOT / "release" / date / "RELEASE.txt"
+    note = ROOT / "release" / "version" / date / "RELEASE.txt"
     version_line = ""
     last = latest_version()
     if last is not None:
@@ -650,7 +650,7 @@ def make_release(date: str | None = None) -> int:
         encoding="utf-8",
         newline="\n",
     )
-    print(f"[release] copy done -> release/{date}/（RELEASE.txt 已写）")
+    print(f"[release] copy done -> release/version/{date}/（RELEASE.txt 已写）")
     return 0
 def build_env() -> dict[str, str]:
     return apply(os.environ)
@@ -839,8 +839,8 @@ def main(argv: list[str] | None = None) -> None:
   build   默认先 update，再编译 userdebug + user；可加 --fast / --variant
   clean   删除 out/；并移除空的 tool/**/tmp（MSYS 副作用，正式临时目录为 out/tmp）
   check   只读盘查：层边与环、DTB 与 elf .dtb 段一致性、关键符号是否在位（不改任何文件）
-  release 把最近一次 out/<档位>/release/<时间戳>/ 的四件套拷进 release/<日期>/<档位>/，
-          并写 release/<日期>/RELEASE.txt（.hex/.map 转 LF；可加 --date YYYY-MM-DD）
+  release 把最近一次 out/<档位>/release/<时间戳>/ 的四件套拷进 release/version/<日期>/<档位>/，
+          并写 release/version/<日期>/RELEASE.txt（.hex/.map 转 LF；可加 --date YYYY-MM-DD）
 
 示例:
   python3 scripts/build/build.py update

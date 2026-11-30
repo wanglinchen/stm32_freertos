@@ -38,7 +38,7 @@ stm32f429/
 │   ├── design/                 #   读者文档（系统设计、搭建、用户指南、上板验证、本索引）
 │   ├── hardware/               #   pinmap/（两张 xlsx + gen_dts.py）、datasheet/（mcu、board）、sch/
 │   └── reference/              #   器件/库手册 PDF（Git LFS）
-├── release/                    # 入库归档：<YYYY-MM-DD>/<档位>/ 四件套 + RELEASE.txt
+├── release/                    # 入库归档：version/<YYYY-MM-DD>/<档位>/ 四件套 + RELEASE.txt
 ├── tool/                       # 工程内工具（大部分入库）
 │   ├── build/                  #   Arm 交叉工具链：win_x86_64/、linux_x86_64/
 │   └── flash/                  #   <平台>/openocd（OpenOCD）+ <平台>/STM32CubeProgrammer（本地）

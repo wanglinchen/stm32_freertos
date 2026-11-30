@@ -39,7 +39,7 @@ python scripts/build/build.py <子命令>
 | `build` | 先清掉 `out/` 下的编译产物（保留 `out/logs`、`out/tests`），再 `update`、编译 `userdebug` + `user` | 是 |
 | `clean` | 调用 `make clean`，删除 `out/`，清掉 `tool/**` 下空的 `tmp/` | 是（删除产物） |
 | `check` | 只读盘查层引用、环、DTB/ELF 一致性、关键符号等 | 否 |
-| `release` | 把最近一次双档四件套归档到 `release/<日期>/` | 是（写 release） |
+| `release` | 把最近一次双档四件套归档到 `release/version/<日期>/` | 是（写 release） |
 
 ## 3. `update`：生成构建描述
 
@@ -207,8 +207,8 @@ python scripts/build/build.py release --date 2026-11-30
 规则：
 
 - 从 `out/userdebug/release/<最新时间戳>/` 和 `out/user/release/<最新时间戳>/` 各取四件套；
-- 复制到 `release/<日期>/userdebug/` 与 `release/<日期>/user/`；
-- 写 `release/<日期>/RELEASE.txt`，记录每个文件的来源目录、大小，以及最近一次固件版本 `version: <项目名>_<YYYYMMDD_VNN>`；
+- 复制到 `release/version/<日期>/userdebug/` 与 `release/version/<日期>/user/`；
+- 写 `release/version/<日期>/RELEASE.txt`，记录每个文件的来源目录、大小，以及最近一次固件版本 `version: <项目名>_<YYYYMMDD_VNN>`；
 - `.hex` / `.map` 统一转 LF，避免 Windows CRLF 造成每次归档都显示改动。
 
 **两档都齐全才会成功**。只编了 `userdebug` 就执行 `release`，会因 `user` 缺文件返回 `1`。先完整 `build` 再归档。
