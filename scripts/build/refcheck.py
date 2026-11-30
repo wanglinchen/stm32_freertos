@@ -11,9 +11,10 @@
      vendored（`osl/**/freertos/**`）内部引用不计入 —— 那是上游代码，改了会破坏整块升级。
   C. 产物：`out/dts/fire.dtb` 的 FDT magic、文件大小与 elf 里 `.dtb` 段跨度的 4 字节对齐、
      以及几个必须存在的公开符号。
-  D. DTS 派生链：把 `gen_dts.py` 重跑到临时目录，与 `project/dts/` 的两份 dtsi 逐字节比；
-     再用 `generate.build_dts_text()` 复算 `out/dts/fire.dts` 全文。抓的是「改了 pinmap
-     表 / 改了脚本却没跑 update」——此时 dtsi、dts、dtb、elf 会一起停在旧坐标上，编译不报错。
+  D. DTS 派生链：把 `gen_dts.py` 重跑到临时目录，与 `project/dts/` 的两份生成 dtsi 逐字节比；
+     再用 `generate.build_dts_text()` 复算 `out/dts/fire.dts` 全文（含手写的
+     `project/dts/fire_board.dtsi`）。抓的是「改了 pinmap 表 / 改了脚本或板级设备
+     却没跑 update」——此时 dtsi、dts、dtb、elf 会一起停在旧坐标上，编译不报错。
   E. 头守卫：自研头（vendored 除外）必须有配对的 `#ifndef/#define`、末尾 `#endif`，且守卫名不重名。
      guard 重名时两个头互相屏蔽，症状是「明明 include 了却 undeclared」，且只在特定编译顺序下复现。
   F. 忽略规则双向：：`out/` 整目录（含 `out/<variant>/.config`）必须被
@@ -308,6 +309,7 @@ def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
     here_dtsi = _ROOT / "project" / "dts"
     default_name = generate.PINMAP_DEFAULT_DTSI
     overlay_name = generate.PINMAP_OVERLAY_DTSI
+    board_name = generate.BOARD_DTSI
     script = _ROOT / generate.PINMAP_SCRIPT
 
     if not here_dtsi.is_dir():
@@ -342,7 +344,7 @@ def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
                     + "（改了 xlsx 或 gen_dts.py 后没跑 python scripts/build/build.py update）"
                 )
             else:
-                notes.append(f"两份 dtsi 与 pinmap 表逐字节一致（{len(fresh)} 个）")
+                notes.append(f"两份生成 dtsi 与 pinmap 表逐字节一致（{len(fresh)} 个）")
 
     dts = _ROOT / "out" / "dts" / "fire.dts"
     if not dts.is_file():
@@ -351,14 +353,15 @@ def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
         want = generate.build_dts_text(
             (here_dtsi / default_name).read_text(encoding="utf-8"),
             (here_dtsi / overlay_name).read_text(encoding="utf-8"),
+            (here_dtsi / board_name).read_text(encoding="utf-8"),
         )
     except Exception as exc:  # noqa: BLE001
         notes.append(f"跳过 fire.dts 复算（{exc}）")
         return
     if want != dts.read_text(encoding="utf-8"):
-        problems.append("out/dts/fire.dts 过期：与当前两份 dtsi 复算的结果不同（重跑 update）")
+        problems.append("out/dts/fire.dts 过期：与当前三份 dtsi 复算的结果不同（重跑 update）")
     else:
-        notes.append("out/dts/fire.dts 由当前两份 dtsi 精确派生")
+        notes.append("out/dts/fire.dts 由当前三份 dtsi（含 fire_board.dtsi）精确派生")
 
 
 _GUARD_IFNDEF_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)

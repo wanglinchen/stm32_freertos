@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * fire_board.dtsi - 野火 F429 挑战者 V2 板级设备节点（手写源，随板变更）
+ *
+ * 本文件只描述「哪几个脚组成一个设备」，不描述芯片引脚复用；后者由
+ * stm32f429_gpio_default.dtsi / fire_gpio_overlay.dtsi 覆盖。
+ * 这里是根节点下的设备节点片段，由 project/generate.py 的 sync_dts() 原样注入
+ * out/dts/fire.dts，不要再写 /dts-v1/ 或外层根花括号。
+ *
+ * LED-R/G/B = PH10/PH11/PH12（共阳、低有效，TIM5_CH1/2/3 的 AF2 PWM，20 kHz），
+ * KEY1 = PA0 / KEY2 = PC13（按下为高），
+ * EEPROM I2C1 = PB6/PB7，蜂鸣器 = PI11（高有效），
+ * 调试串口 = USART1 PA9/PA10（CH340，115200）。
+ * 换板须按 fire_stm32f429_alternate_gpio_pinmap.xlsx 重写并上板校准极性。
+ */
+
+    clocks {
+        compatible = "brd,board-clocks";
+        hse-frequency = <25000000>;
+        lse-frequency = <32768>;
+    };
+
+    tim5: tim5@40000c00 {
+        compatible = "st,stm32-tim5";
+        reg = <0x40000C00 0x400>;
+    };
+
+    leds {
+        compatible = "brd,gpio-leds";
+        active-low;
+        timer = <&tim5>;
+        pwm-frequency = <20000>;
+        led-names = "R", "G", "B";
+        led_r: led-r {
+            compatible = "brd,gpio-led";
+            gpios = <&gpioh 10 1>;
+            pwm-channel = <1>;
+            label = "LED_R";
+        };
+        led_g: led-g {
+            compatible = "brd,gpio-led";
+            gpios = <&gpioh 11 1>;
+            pwm-channel = <2>;
+            label = "LED_G";
+        };
+        led_b: led-b {
+            compatible = "brd,gpio-led";
+            gpios = <&gpioh 12 1>;
+            pwm-channel = <3>;
+            label = "LED_B";
+        };
+    };
+
+    keys {
+        compatible = "brd,gpio-keys";
+        key-names = "KEY1", "KEY2";
+        key1: key-key1 {
+            compatible = "brd,gpio-key";
+            gpios = <&gpioa 0 0>;
+            pressed-high;
+            bias-disable; /* 板上有外部下拉，PA0 不再开内部上/下拉 */
+            label = "KEY1";
+            key-id = "KEY1";
+        };
+        key2: key-key2 {
+            compatible = "brd,gpio-key";
+            gpios = <&gpioc 13 0>;
+            pressed-high;
+            bias-disable; /* PC13 属后备域，禁止内部上下拉；靠板上外部下拉 */
+            label = "KEY2";
+            key-id = "KEY2";
+        };
+    };
+
+    fire_i2c1: i2c {
+        compatible = "brd,i2c-gpio";
+        #address-cells = <1>;
+        #size-cells = <0>;
+        scl-gpios = <&gpiob 6 0>;
+        sda-gpios = <&gpiob 7 0>;
+
+        eeprom: at24c02@50 {
+            compatible = "atmel,24c02";
+            reg = <80>;
+        };
+    };
+
+    beep {
+        compatible = "brd,gpio-beep";
+        gpios = <&gpioi 11 0>;
+        label = "BEEP_PI11";
+    };
+
+    debug_serial: debug_serial@40011000 {
+        compatible = "brd,usart-ch340";
+        status = "okay";
+        reg = <0x40011000 0x400>;
+        baud = <115200>;
+        tx-port = "A";
+        tx-pin = <9>;
+        rx-port = "A";
+        rx-pin = <10>;
+        label = "USART1_CH340";
+    };

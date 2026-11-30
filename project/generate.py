@@ -1,6 +1,7 @@
 """`update`：扫描源码树并写出 Kconfig / Makefile / toolchain / defconfig，
 并由 ``docs/hardware/pinmap/gen_dts.py``（源自 stm32-lrtos）生成 default / overlay
-两份 dtsi 落在 ``project/dts/``，合成 ``out/dts/fire.dts`` 并编成 ``out/dts/fire.dtb``。
+两份 dtsi 落在 ``project/dts/``；同目录的手写 ``fire_board.dtsi`` 提供板级设备节点。
+三者合成 ``out/dts/fire.dts`` 并编成 ``out/dts/fire.dtb``。
 
 DTS 是运行期唯一真源：固件经 ``.incbin`` 内嵌 ``.dtb``，启动时由 ``bsl_fdt`` 解析。
 本文件不生成任何 C 头，也不再用正则解析 DTS 文本。
@@ -1253,104 +1254,10 @@ def read_text(path: Path) -> str:
 PINMAP_SCRIPT = Path("docs") / "hardware" / "pinmap" / "gen_dts.py"
 PINMAP_DEFAULT_DTSI = "stm32f429_gpio_default.dtsi"
 PINMAP_OVERLAY_DTSI = "fire_gpio_overlay.dtsi"
+BOARD_DTSI = "fire_board.dtsi"
 
-# 板载设备节点：pinmap 表只描述「某一脚在板上的复用/连接」，不描述
-# 「哪几个脚组成一个 LED / 按键组」。这份节点定义随 update 写进 out/dts/fire.dts，
-# 保证 DTS 仍是运行期唯一真源（bsl_fdt 按 compatible 找节点、读 gpios/极性）。
-# 注意：下面 LED/KEY/I2C/BEEP 四组已按野火 F429 挑战者 V2 的板上接线重写：
-# LED-R/G/B = PH10/PH11/PH12（共阳、低有效，TIM5_CH1/2/3 的 AF2 PWM，20 kHz），
-# KEY1 = PA0 / KEY2 = PC13（按下为高），
-# EEPROM I2C1 = PB6/PB7，蜂鸣器 = PI11（高有效）。换板须按
-# fire_stm32f429_alternate_gpio_pinmap.xlsx 重写并上板校准极性。
-_BOARD_NODES = """\
-    clocks {
-        compatible = "brd,board-clocks";
-        hse-frequency = <25000000>;
-        lse-frequency = <32768>;
-    };
-
-    tim5: tim5@40000c00 {
-        compatible = "st,stm32-tim5";
-        reg = <0x40000C00 0x400>;
-    };
-
-    leds {
-        compatible = "brd,gpio-leds";
-        active-low;
-        timer = <&tim5>;
-        pwm-frequency = <20000>;
-        led-names = "R", "G", "B";
-        led_r: led-r {
-            compatible = "brd,gpio-led";
-            gpios = <&gpioh 10 1>;
-            pwm-channel = <1>;
-            label = "LED_R";
-        };
-        led_g: led-g {
-            compatible = "brd,gpio-led";
-            gpios = <&gpioh 11 1>;
-            pwm-channel = <2>;
-            label = "LED_G";
-        };
-        led_b: led-b {
-            compatible = "brd,gpio-led";
-            gpios = <&gpioh 12 1>;
-            pwm-channel = <3>;
-            label = "LED_B";
-        };
-    };
-
-    keys {
-        compatible = "brd,gpio-keys";
-        key-names = "KEY1", "KEY2";
-        key1: key-key1 {
-            compatible = "brd,gpio-key";
-            gpios = <&gpioa 0 0>;
-            pressed-high;
-            bias-disable; /* 板上有外部下拉，PA0 不再开内部上/下拉 */
-            label = "KEY1";
-            key-id = "KEY1";
-        };
-        key2: key-key2 {
-            compatible = "brd,gpio-key";
-            gpios = <&gpioc 13 0>;
-            pressed-high;
-            bias-disable; /* PC13 属后备域，禁止内部上下拉；靠板上外部下拉 */
-            label = "KEY2";
-            key-id = "KEY2";
-        };
-    };
-
-    fire_i2c1: i2c {
-        compatible = "brd,i2c-gpio";
-        #address-cells = <1>;
-        #size-cells = <0>;
-        scl-gpios = <&gpiob 6 0>;
-        sda-gpios = <&gpiob 7 0>;
-
-        eeprom: at24c02@50 {
-            compatible = "atmel,24c02";
-            reg = <80>;
-        };
-    };
-
-    beep {
-        compatible = "brd,gpio-beep";
-        gpios = <&gpioi 11 0>;
-        label = "BEEP_PI11";
-    };
-
-    debug_serial: debug_serial@40011000 {
-        compatible = "brd,usart-ch340";
-        status = "okay";
-        reg = <0x40011000 0x400>;
-        baud = <115200>;
-        tx-port = "A";
-        tx-pin = <9>;
-        rx-port = "A";
-        rx-pin = <10>;
-        label = "USART1_CH340";
-    };"""
+# 板载设备节点：`project/dts/fire_board.dtsi` 是手写源（随板变更），
+# 由 `sync_dts()` 注入 out/dts/fire.dts 根节点；本文件不再内嵌设备节点字符串。
 
 
 def _soc_inner(text: str) -> str:
@@ -1412,25 +1319,28 @@ def _find_dtc() -> Path:
     raise SystemExit("找不到 dtc：PATH 里没有 dtc，也没有可回退的 tool/build/win_x86_64/bin/dtc.exe")
 
 
-def build_dts_text(default_src: str, overlay_src: str) -> str:
-    """两份 dtsi 的文本 → 合成后的 fire.dts 全文。
+def build_dts_text(default_src: str, overlay_src: str, board_src: str) -> str:
+    """三份 dtsi 的文本 → 合成后的 fire.dts 全文。
 
     纯函数、不碰盘：`sync_dts()` 拿它写文件，`refcheck.py` 拿它复算现存
     out/dts/fire.dts 是否还等于「当前 dtsi 应该生成的样子」。模板只留这一份，
     不会出现「写盘的模板」和「校验的模板」各写一遍然后漂移。
+    `board_src` 是根节点下的板级设备片段，不再内嵌在 Python 字符串里。
     """
     soc_body = _soc_inner(default_src)
     pinctrl_body = _soc_inner(overlay_src)
+    board_body = board_src.strip()
     return (
         "// 自动生成，勿手改：python scripts/build/build.py update\n"
-        "/* 源：docs/hardware/pinmap/*.xlsx → gen_dts.py（default/overlay）→ 本文件 */\n"
+        "/* 源：docs/hardware/pinmap/*.xlsx → gen_dts.py（default/overlay）"
+        " + project/dts/fire_board.dtsi → 本文件 */\n"
         "/dts-v1/;\n\n"
         "/ {\n"
         '    model = "Fire F429 Challenger V2 (STM32F429IGT6)";\n'
         '    compatible = "fire,fire-stm32f429", "st,stm32f429";\n'
         "    #address-cells = <1>;\n"
         "    #size-cells = <1>;\n\n"
-        + _BOARD_NODES
+        + board_body
         + "\n    soc {\n"
         + soc_body
         + "    };\n\n    pinctrl {\n"
@@ -1440,11 +1350,11 @@ def build_dts_text(default_src: str, overlay_src: str) -> str:
 
 
 def sync_dts(info: dict) -> None:
-    """pinmap 表 → 两份 dts → 合成 fire.dts → dtc → fire.dtb。"""
+    """pinmap 表 + 板级设备文件 → 合成 fire.dts → dtc → fire.dtb。"""
     script = ROOT / PINMAP_SCRIPT
     if not script.is_file():
         raise SystemExit(f"缺少 pinmap 脚本：{script}")
-    # 两份 dtsi 是「源」（入库、可 diff），落在 project/dts/ 平铺；
+    # 三份 dtsi 是「源」（入库、可 diff），落在 project/dts/ 平铺；
     # 合成树与 dtb 是「构建中间产物」（不入库），落在 out/dts/。
     dtsi_dir = ROOT / "project" / "dts"
     dtsi_dir.mkdir(parents=True, exist_ok=True)
@@ -1454,12 +1364,14 @@ def sync_dts(info: dict) -> None:
     subprocess.run([sys.executable, str(script), "--out", str(dtsi_dir)], check=True)
     default_dts = dtsi_dir / PINMAP_DEFAULT_DTSI
     overlay_dts = dtsi_dir / PINMAP_OVERLAY_DTSI
-    for path in (default_dts, overlay_dts):
+    board_dts = dtsi_dir / BOARD_DTSI
+    for path in (default_dts, overlay_dts, board_dts):
         if not path.is_file():
-            raise SystemExit(f"pinmap 脚本没有产出 {path}")
+            raise SystemExit(f"缺少 DTS 源：{path}")
     dts_text = build_dts_text(
         default_dts.read_text(encoding="utf-8"),
         overlay_dts.read_text(encoding="utf-8"),
+        board_dts.read_text(encoding="utf-8"),
     )
     dts_path = out_dir / "fire.dts"
     dts_path.write_text(dts_text, encoding="utf-8", newline="\n")

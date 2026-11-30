@@ -55,9 +55,10 @@ python scripts/build/build.py update
 - 调 `docs/hardware/pinmap/gen_dts.py` 从 pinmap 表生成：
   - `project/dts/stm32f429_gpio_default.dtsi`
   - `project/dts/fire_gpio_overlay.dtsi`
+- 读取手写 `project/dts/fire_board.dtsi`（leds / keys / i2c / beep / 调试串口）；
 - 合成 `out/dts/fire.dts`，再由 `dtc` 编成 `out/dts/fire.dtb`。
 
-**不要手改生成物**：`project/dts/*.dtsi`、各层自动生成的 `Makefile`、`out/**` 都会被下一次 `update` 覆盖。要改配置改 `project/config/*_defconfig_*`，要改引脚改 pinmap 表。
+**不要手改生成物**：`stm32f429_gpio_default.dtsi`、`fire_gpio_overlay.dtsi`、各层自动生成的 `Makefile`、`out/**` 都会被下一次 `update` 覆盖。要改配置改 `project/config/*_defconfig_*`，要改引脚改 pinmap 表，要改板级设备节点改 `project/dts/fire_board.dtsi`。
 
 ## 4. `build`：编译
 
