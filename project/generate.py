@@ -12,6 +12,7 @@ import dataclasses
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -1352,16 +1353,45 @@ def _soc_inner(text: str) -> str:
     raise SystemExit("pinmap 产物的 soc 节点括号不配对")
 
 
+def _is_wsl() -> bool:
+    try:
+        return "microsoft" in Path("/proc/sys/kernel/osrelease").read_text().strip().lower()
+    except OSError:
+        return False
+
+
+def _to_windows_path(path: Path) -> str:
+    result = subprocess.run(
+        ["wslpath", "-w", str(path)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"wslpath 转换失败：{result.stderr.strip()}")
+    return result.stdout.strip()
+
+
 def _find_dtc() -> Path:
     exe = ROOT / "tool" / "build" / "win_x86_64" / "bin" / "dtc.exe"
-    if exe.is_file():
-        return exe
-    import shutil
+    if sys.platform == "win32":
+        if exe.is_file():
+            return exe
+        found = shutil.which("dtc")
+        if found is None:
+            raise SystemExit("找不到 dtc：既没有 tool/build/win_x86_64/bin/dtc.exe，PATH 里也没有 dtc")
+        return Path(found)
+
+    # Linux 优先用工具链自带的 dtc；没有再退回系统 dtc / Windows dtc.exe。
+    linux_exe = ROOT / "tool" / "build" / "linux_x86_64" / "bin" / "dtc"
+    if linux_exe.is_file():
+        return linux_exe
 
     found = shutil.which("dtc")
-    if found is None:
-        raise SystemExit("找不到 dtc：既没有 tool/build/win_x86_64/bin/dtc.exe，PATH 里也没有 dtc")
-    return Path(found)
+    if found is not None:
+        return Path(found)
+    if exe.is_file():
+        return exe
+    raise SystemExit("找不到 dtc：PATH 里没有 dtc，也没有可回退的 tool/build/win_x86_64/bin/dtc.exe")
 
 
 def build_dts_text(default_src: str, overlay_src: str) -> str:
@@ -1417,8 +1447,13 @@ def sync_dts(info: dict) -> None:
     dts_path.write_text(dts_text, encoding="utf-8", newline="\n")
     dtc = _find_dtc()
     dtb_path = out_dir / "fire.dtb"
+    dts_arg = str(dts_path)
+    dtb_arg = str(dtb_path)
+    if dtc.suffix.lower() == ".exe" and _is_wsl():
+        dts_arg = _to_windows_path(dts_path)
+        dtb_arg = _to_windows_path(dtb_path)
     result = subprocess.run(
-        [str(dtc), "-I", "dts", "-O", "dtb", "-o", str(dtb_path), str(dts_path)],
+        [str(dtc), "-I", "dts", "-O", "dtb", "-o", dtb_arg, dts_arg],
         capture_output=True,
         text=True,
     )
