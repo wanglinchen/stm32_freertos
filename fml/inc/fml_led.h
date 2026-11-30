@@ -1,8 +1,6 @@
 #ifndef FML_LED_H
 #define FML_LED_H
 
-#include "bsl_led.h"
-
 #include <stdint.h>
 
 /*

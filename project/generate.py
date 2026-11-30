@@ -169,7 +169,6 @@ API_KEEP_SYMBOLS = (
     "bsl_core_init",
     "bsl_core_peripheral_init",
     "bsl_led_init",
-    "bsl_led_set",
     "bsl_led_set_level",
     "bsl_serial_write",
     "fml_log_mod_puts",

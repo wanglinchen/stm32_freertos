@@ -1,7 +1,8 @@
 /* 板级 LED（RGB 三色）驱动：bsl_led.c
  * 目标板：野火 F429 挑战者 V2，RGB 三色接 PH10/PH11/PH12，共阳低电平点亮。
  * 三路都走 TIM5_CH1/2/3 的 AF2 PWM（20 kHz），支持 0–100% 亮度；
- * 接口与 DTB 契约见 bsl/inc/bsl_led.h；本层不 include fml。
+ * 接口与 DTB 契约见 bsl/inc/bsl_led.h；本层只接收通道级亮度，不解释颜色名；
+ * 本层不 include fml。
  */
 
 #include "bsl_led.h"
@@ -451,27 +452,6 @@ static bsl_err_t bsl_led_dev_set_level(uint8_t red, uint8_t green, uint8_t blue)
     return BSL_OK;
 }
 
-static bsl_err_t bsl_led_dev_set(unsigned mask)
-{
-    uint8_t red;
-    uint8_t green;
-    uint8_t blue;
-
-    if (s_ready == 0U) {
-        g_bsl_last_error = BSL_ERR_LED_NOT_READY;
-        return BSL_ERR_LED_NOT_READY;
-    }
-    if ((mask & ~(unsigned)BSL_LED_MASK_ALL) != 0U) {
-        g_bsl_last_error = BSL_ERR_INVAL;
-        return BSL_ERR_INVAL;
-    }
-
-    red = (mask & BSL_LED_RED) != 0U ? 100U : 0U;
-    green = (mask & BSL_LED_GREEN) != 0U ? 100U : 0U;
-    blue = (mask & BSL_LED_BLUE) != 0U ? 100U : 0U;
-    return bsl_led_dev_set_level(red, green, blue);
-}
-
 struct bsl_led_dev {
     uint8_t present; /* 不透明句柄的占位字段；状态仍在文件级单实例里。 */
 };
@@ -512,15 +492,6 @@ bsl_err_t bsl_led_handle_init(bsl_led_handle_t self)
     return bsl_led_dev_init();
 }
 
-bsl_err_t bsl_led_handle_set(bsl_led_handle_t self, unsigned mask)
-{
-    if (self == 0) {
-        g_bsl_last_error = BSL_ERR_INVAL;
-        return BSL_ERR_INVAL;
-    }
-    return bsl_led_dev_set(mask);
-}
-
 bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
                                    uint8_t red, uint8_t green, uint8_t blue)
 {
@@ -534,11 +505,6 @@ bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
 bsl_err_t bsl_led_init(void)
 {
     return bsl_led_handle_init(bsl_led_open());
-}
-
-bsl_err_t bsl_led_set(unsigned mask)
-{
-    return bsl_led_handle_set(bsl_led_open(), mask);
 }
 
 bsl_err_t bsl_led_set_level(uint8_t red, uint8_t green, uint8_t blue)

@@ -16,14 +16,9 @@
  * 通道按子节点名 `led-r`/`led-g`/`led-b` 映射，不按子节点顺序；每个名字必须
  * 恰好出现一次。`led-names` 只是生成侧的辅助描述，当前不参与匹配。
  *
- * `bsl_led_set()` 仍按位掩码表达 8 种组合色（等价于对应通道 0/100%）；
- * 需要亮度/渐变时用 `bsl_led_set_level()`，三路各 0–100%。
+ * 本层只暴露通道级 0–100% 亮度接口，不解释颜色名；
+ * 颜色/组合色语义由上层功能层映射成 red/green/blue 后传入本层。
  */
-
-#define BSL_LED_RED   (1U << 0)
-#define BSL_LED_GREEN (1U << 1)
-#define BSL_LED_BLUE  (1U << 2)
-#define BSL_LED_MASK_ALL (BSL_LED_RED | BSL_LED_GREEN | BSL_LED_BLUE)
 
 /* 板级 LED 句柄：指向 bsl_core 节点链表里的静态设备对象。
  * 句柄由 bsl_led_open() 从 bsl_core 的节点链表取出，上层只保存句柄，不直接碰 bsl_led.c 的
@@ -40,15 +35,13 @@ bsl_led_handle_t bsl_led_open(void);
 /* 由 bsl_led.c 的构造函数调用，向 bsl_core 链表登记 "led" 节点。 */
 void bsl_led_register_node(void);
 
-/* 通过句柄初始化/设色；空句柄返回 BSL_ERR_INVAL。 */
+/* 通过句柄初始化/设亮度；空句柄返回 BSL_ERR_INVAL。 */
 bsl_err_t bsl_led_handle_init(bsl_led_handle_t self);
-bsl_err_t bsl_led_handle_set(bsl_led_handle_t self, unsigned mask);
 bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
                                    uint8_t red, uint8_t green, uint8_t blue);
 
 /* 兼容旧调用点：等价于 bsl_led_handle_* (bsl_led_open())。 */
 bsl_err_t bsl_led_init(void);
-bsl_err_t bsl_led_set(unsigned mask);
 bsl_err_t bsl_led_set_level(uint8_t red, uint8_t green, uint8_t blue);
 
 #endif
