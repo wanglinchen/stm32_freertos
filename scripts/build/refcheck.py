@@ -70,7 +70,8 @@ _REQUIRED_SYMBOLS = (
     "fml_core_init",         # fml 核心节点链表入口，串 bsl core
     "fml_led_init",          # fml 颜色控制入口
     "apl_core_init",         # apl 核心节点链表入口，串 fml
-    "apl_led_init",          # apl LED 具体功能入口
+    "apl_led_register_task", # apl LED 组合入口：只注册任务，能力在 fml
+    "fml_beep_init",         # fml 蜂鸣器能力入口
     "g_panic_record",        # panic 记录在 .noinit
     "g_fml_version_record",  # 版本回读记录在 .fw_version（回读命名靠它）
     "osl_panic_report",      # 故障播报唯一入口

@@ -37,11 +37,11 @@ _spec.loader.exec_module(flash_mod)
 PANIC_MAGIC = 0x50414E43
 BOOT_STAGE_MEANING = {
     0xFFFFFFFF: "启动早期哨兵：main 尚未完成第一阶段",
-    0: "apl_core_init 成功；LED app 任务已跑 apl_led_open → fml_led_open → bsl_led_open 并完成初始化/设色",
+    0: "apl_core_init 成功；LED app 任务已跑 fml_led_open → bsl_led_open 并完成初始化/设色",
     1: "HAL_Init 失败（含其内部时钟配置）",
     2: "保留值（旧独立时钟阶段已并入 HAL_Init）",
     3: "bsl_core 外设阶段失败（DTB 头部/结构/字符串块校验）",
-    4: "app 任务创建失败，或 LED app 任务里的 apl_led_open / apl_led_handle_init / apl_led_handle_set 失败（LED DTB/引脚/未就绪；4 为粘滞态）",
+    4: "app 任务创建失败，或 LED app 任务里的 fml_led_open / fml_led_handle_init / fml_led_handle_set_level 失败（LED DTB/引脚/未就绪；4 为粘滞态）",
     5: "apl_core_init 成功、LED app 任务尚未完成初始化",
 }
 BSL_ERR_MEANING = {

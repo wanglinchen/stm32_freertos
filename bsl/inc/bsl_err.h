@@ -25,6 +25,10 @@ typedef enum {
     BSL_ERR_KEY_NODE = -15,     /* keys 节点/子节点名/数量不符合契约 */
     BSL_ERR_KEY_GPIO = -16,     /* gpios/phandle/端口/引脚/极性解析失败 */
     BSL_ERR_KEY_NOT_READY = -17,/* 未初始化就调用 bsl_key_read */
+
+    BSL_ERR_BEEP_NODE = -18,    /* beep 节点缺失/重复 */
+    BSL_ERR_BEEP_GPIO = -19,    /* gpios/phandle/端口/引脚解析失败 */
+    BSL_ERR_BEEP_NOT_READY = -20,/* 未初始化就调用 bsl_beep_set */
 } bsl_err_t;
 
 #endif

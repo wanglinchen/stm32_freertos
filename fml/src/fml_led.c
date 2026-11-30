@@ -1,16 +1,30 @@
 /* 功能层 LED 控制：fml_led.c
- * 只做颜色/亮度语义到 bsl 的映射；引脚、极性、端口、TIM5 都在 bsl_led.c。
+ * 颜色/亮度映射、呼吸/渐变效果都在本层；引脚、极性、端口、TIM5 都在 bsl_led.c。
  *
  * 句柄链：
  *   apl_led -> fml_led_handle_t（本文件静态 dev）
  *          -> bsl_led_handle_t（init 时缓存，后续直接复用）
  *          -> bsl_led.c 的私有 TIM5 状态
+ *
+ * 效果函数只接受 delay 回调，不直接依赖 osl_thread_delay_ms；任务节拍由 apl 注入。
  */
 
 #include "fml_core.h"
 #include "fml_led.h"
 
 #include "bsl_led.h"
+
+#define FML_LED_LEVEL_MAX 100U
+#define FML_LED_BREATH_STEP 5U
+#define FML_LED_BREATH_DELAY_MS 20U
+#define FML_LED_GRADIENT_STEPS 20U
+#define FML_LED_GRADIENT_DELAY_MS 30U
+
+typedef struct {
+    uint8_t red;
+    uint8_t green;
+    uint8_t blue;
+} fml_led_level_t;
 
 struct fml_led_dev {
     bsl_led_handle_t bsl;
@@ -115,6 +129,91 @@ int fml_led_set(fml_led_color_t color)
 int fml_led_set_level(uint8_t red, uint8_t green, uint8_t blue)
 {
     return fml_led_handle_set_level(fml_led_open(), red, green, blue);
+}
+
+/* 单色呼吸：0 -> 100% -> 0，只点亮一个通道。 */
+void fml_led_handle_breathe(fml_led_handle_t self, unsigned channel,
+                            fml_led_delay_fn delay)
+{
+    uint8_t level;
+    fml_led_level_t color;
+
+    if (self == 0 || delay == 0 || channel > 2U) {
+        return;
+    }
+
+    for (level = 0U; level <= FML_LED_LEVEL_MAX; level += FML_LED_BREATH_STEP) {
+        color.red = (channel == 0U) ? level : 0U;
+        color.green = (channel == 1U) ? level : 0U;
+        color.blue = (channel == 2U) ? level : 0U;
+        (void)fml_led_handle_set_level(
+            self, color.red, color.green, color.blue);
+        delay(FML_LED_BREATH_DELAY_MS);
+    }
+    for (level = FML_LED_LEVEL_MAX; level > 0U; level -= FML_LED_BREATH_STEP) {
+        uint8_t fade = (uint8_t)(level - FML_LED_BREATH_STEP);
+
+        color.red = (channel == 0U) ? fade : 0U;
+        color.green = (channel == 1U) ? fade : 0U;
+        color.blue = (channel == 2U) ? fade : 0U;
+        (void)fml_led_handle_set_level(
+            self, color.red, color.green, color.blue);
+        delay(FML_LED_BREATH_DELAY_MS);
+    }
+}
+
+/* 彩灯渐变：红 -> 黄 -> 绿 -> 青 -> 蓝 -> 品红 -> 红，整数线性插值。 */
+void fml_led_handle_gradient(fml_led_handle_t self, fml_led_delay_fn delay)
+{
+    static const fml_led_level_t anchors[] = {
+        {100U, 0U, 0U},
+        {100U, 100U, 0U},
+        {0U, 100U, 0U},
+        {0U, 100U, 100U},
+        {0U, 0U, 100U},
+        {100U, 0U, 100U},
+        {100U, 0U, 0U},
+    };
+    unsigned i;
+    unsigned step;
+
+    if (self == 0 || delay == 0) {
+        return;
+    }
+
+    for (i = 0U; i + 1U < (sizeof(anchors) / sizeof(anchors[0])); i++) {
+        const fml_led_level_t *from = &anchors[i];
+        const fml_led_level_t *to = &anchors[i + 1U];
+
+        for (step = 0U; step <= FML_LED_GRADIENT_STEPS; step++) {
+            int16_t t = (int16_t)step;
+            fml_led_level_t color;
+
+            color.red = (uint8_t)((int16_t)from->red
+                + (((int16_t)to->red - (int16_t)from->red) * t)
+                    / (int16_t)FML_LED_GRADIENT_STEPS);
+            color.green = (uint8_t)((int16_t)from->green
+                + (((int16_t)to->green - (int16_t)from->green) * t)
+                    / (int16_t)FML_LED_GRADIENT_STEPS);
+            color.blue = (uint8_t)((int16_t)from->blue
+                + (((int16_t)to->blue - (int16_t)from->blue) * t)
+                    / (int16_t)FML_LED_GRADIENT_STEPS);
+            (void)fml_led_handle_set_level(
+                self, color.red, color.green, color.blue);
+            delay(FML_LED_GRADIENT_DELAY_MS);
+        }
+    }
+}
+
+/* 上电表演：红呼吸 -> 绿呼吸 -> 蓝呼吸 -> 彩灯渐变，循环。 */
+void fml_led_handle_play(fml_led_handle_t self, fml_led_delay_fn delay)
+{
+    for (;;) {
+        fml_led_handle_breathe(self, 0U, delay);
+        fml_led_handle_breathe(self, 1U, delay);
+        fml_led_handle_breathe(self, 2U, delay);
+        fml_led_handle_gradient(self, delay);
+    }
 }
 
 void fml_led_register_node(void)

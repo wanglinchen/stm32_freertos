@@ -22,7 +22,7 @@
 
 typedef struct apl_task {
     const char *name;                 /* FreeRTOS 任务名 */
-    void (*entry)(void *arg);         /* 任务入口；内部调 apl_led_handle_init/set 等 */
+    void (*entry)(void *arg);         /* 任务入口；内部调 fml_led_handle_init/set_level 等 */
     uint32_t stack_words;             /* 静态栈字数，须在 [min, default] */
     unsigned priority;                /* 0..configMAX_PRIORITIES-1 */
     struct apl_task *next;

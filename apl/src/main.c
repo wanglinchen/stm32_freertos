@@ -29,7 +29,7 @@ int main(void)
     }
 
     /* apl_core_init 成功后先标“LED 任务进行中”。任务本身在调度器启动后才跑，
-     * 任务入口里调 apl_led_handle_init()/apl_led_handle_set() 并写 0/4；在此之前读到 5 表示 LED 链
+     * 任务入口里调 fml_led_handle_init()/fml_led_handle_set_level() 并写 0/4；在此之前读到 5 表示 LED 链
      * 还没走完，不会误读成“启动成功”。 */
     if (rc == 0) {
         osl_boot_stage_note(OSL_BOOT_STAGE_LED_BUSY);

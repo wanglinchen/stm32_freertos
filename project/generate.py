@@ -155,9 +155,7 @@ NORMAL_LINK_LIBS = ("apl", "fml", "bsl", "osl", "hal")
 # 丢掉；`-u` 让链接器把它们当成根符号，和头文件里的声明保持一一对应。
 # 新增公开 API 时同步这里；`scripts/build/refcheck.py` 的 API 面会兜底检查。
 API_KEEP_SYMBOLS = (
-    "apl_led_init",
-    "apl_led_set",
-    "apl_led_set_level",
+    "apl_led_register_task",
     "apl_key_register_task",
     "bsl_fdt_by_phandle",
     "bsl_fdt_child",
@@ -182,6 +180,11 @@ API_KEEP_SYMBOLS = (
     "fml_led_init",
     "fml_led_set",
     "fml_led_set_level",
+    "fml_beep_init",
+    "fml_beep_set",
+    "fml_beep_on",
+    "fml_beep_off",
+    "fml_beep_beep",
     "osl_debug_uart_write",
     "osl_health_stack_mark",
     "osl_thread_create",

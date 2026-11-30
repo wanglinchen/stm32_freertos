@@ -28,10 +28,10 @@ volatile uint32_t g_iwdg_sync_fail;
  *   1 = HAL_Init() 失败（含其内部的 HAL_SystemClock_Config）；
  *   2 = 保留（旧独立 SystemClock_Config 阶段已并入 HAL_Init，当前不再产生）；
  *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/结构/字符串块校验不通过）；
- *   4 = app 任务创建失败，或 LED app 任务里的 apl_led_handle_init()/apl_led_handle_set() 失败
+ *   4 = app 任务创建失败，或 LED app 任务里的 fml_led_handle_init()/fml_led_handle_set_level() 失败
  *       （不 panic；4 为粘滞失败态，不允许后续任何其它 stage 覆盖）；
  *   5 = apl_core_init() 成功、app 任务尚未完成初始化；
- *   0 = apl_core_init() 与 LED app 任务的 apl_led_handle_init()/set 全程成功。
+ *   0 = apl_core_init() 与 LED app 任务的 fml_led_handle_init()/set_level 全程成功。
  *
  * main 第一行写 0xFFFFFFFF，apl_core_init 成功后再写 5，LED 成功后才写 0；否则 LED
  * 窗口内 fault 会和“启动成功”混在一起。细分错误码见 g_bsl_last_error。

@@ -20,6 +20,13 @@ LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_BEEP),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_beep.o
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
 ifeq ($(CONFIG_BSL_SRC_BSL_CORE),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_core.o
 endif

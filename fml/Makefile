@@ -24,6 +24,13 @@ LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_FML_BEEP),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_beep.o
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
 ifeq ($(CONFIG_FML_SRC_FML_CORE),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_core.o
 endif
