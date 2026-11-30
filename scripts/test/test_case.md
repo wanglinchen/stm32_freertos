@@ -32,7 +32,7 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32-freertos: USART1 115200 debug ready\r\n`（45 字节，逐字节稳定），随后 `[fw] version <YYYY_MM_DD_ID>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
+| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32f429: USART1 115200 debug ready\r\n`（40 字节，逐字节稳定），随后 `[fw] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
 | TC-S02 | 启动阶段哨兵 | 同上 | `capture.py boot-stage` 读 `g_boot_stage` | `0xFFFFFFFF` = main 第一行早期哨兵；`1` = `HAL_Init` 失败（含 VOSRDY 超时/HSE/PLL）；`2` 保留；`3` = DTB 校验失败；`4` = LED app 任务创建失败（随后 `fml_panic(4U)`，三灯后每秒短鸣）或 LED 初始化/设色失败（不 panic、不响）；`5` = LED 任务进行中；`0` = LED app 任务完成初始化与设色 | B | 手工 |
 | TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/inc/osl_boot.h:16-24`） | B | 手工 |
 | TC-S04 | 系统时钟 168 MHz + 48 MHz | — | `capture.py --probe dap` 读 `RCC->PLLCFGR`/`SystemCoreClock`/`PWR->CR` | 168 MHz（HSE 25 MHz、PLLM=25、PLLN=336、PLLP=2）、APB1 42 MHz、APB2 84 MHz；PLLQ=7 → 48 MHz，供 USB OTG FS/SDIO/RNG；`PWR->CR` 为 VOS=scale1（168 MHz 不需要 over-drive），`PWR->CSR` 的 VOSRDY 置位 | B | 已覆盖（启动快照） |
@@ -115,7 +115,7 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32-freertos.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
+| TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32f429_20261130_V15.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
 | TC-F02 | 现场快照可生成 | 同上 | `python scripts\debug\capture.py <问题>` | 生成 `scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md`，含 PC/LR 符号、`g_boot_stage`、`g_bsl_last_error`、panic、RCC/PWR/GPIOH | B | 手工 |
 
 ## J. 稳定性回归（`scripts/test/test.py`）
@@ -125,7 +125,7 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-S01 | 镜像 DTB 不陈旧 | 已 `update` + `build` | `--only dtb` | ELF `.dtb` 段与 `out/dts/fire.dtb` 逐字节一致（尾部对齐填充全零、`totalsize` 与文件等长） | H | 已覆盖（反证：改 dtb 一字节 → 偏移报红） |
-| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 45 字节同内容；其后运行日志必须 `[模块] ` 开头、`\r\n` 收尾 | B | 已覆盖 |
+| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须 `[模块] ` 开头、`\r\n` 收尾 | B | 已覆盖 |
 | TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同 | B | 已覆盖 |
 | TC-S04 | 启动不变量 | 同上 | 同上 | `g_boot_stage=0`、`g_bsl_last_error=0`、`g_iwdg_sync_fail=0`、`g_stack_slot_err=0`；`g_heap_free_min` 为 UNSET 或 0 或 ≤1 KB | B | 已覆盖 |
 | TC-S05 | tick 不漂移 | 同上 | `--only soak --soak T` | `Δg_tick_ms / Δ墙钟` ∈ [0.97, 1.03]；tick 不回落 | B | 已覆盖（30 s 实测） |

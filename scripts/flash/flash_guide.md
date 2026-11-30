@@ -40,25 +40,25 @@ python scripts/flash/flash.py flash --probe dap
 指定 ELF：
 
 ```powershell
-python scripts/flash/flash.py flash out/userdebug/objects/target/stm32-freertos.elf --probe dap
+python scripts/flash/flash.py flash out/userdebug/objects/target/stm32f429_20261130_V18.elf --probe dap
 ```
 
 不写 `flash` 子命令、直接传 ELF 也会按刷机处理：
 
 ```powershell
-python scripts/flash/flash.py out/userdebug/objects/target/stm32-freertos.elf --probe dap
+python scripts/flash/flash.py out/userdebug/objects/target/stm32f429_20261130_V18.elf --probe dap
 ```
 
 默认镜像来自 `project/project-info.json` 的 `project_name`，当前是：
 
 ```text
-out/userdebug/objects/target/stm32-freertos.elf
+out/userdebug/objects/target/stm32f429_20261130_V18.elf
 ```
 
 注意：`flash.py` 默认取 **userdebug** 档；要刷 `user` 档必须显式传路径：
 
 ```powershell
-python scripts/flash/flash.py flash out/user/objects/target/stm32-freertos.elf --probe dap
+python scripts/flash/flash.py flash out/user/objects/target/stm32f429_20261130_V18.elf --probe dap
 ```
 
 ### 探针参数
@@ -86,7 +86,26 @@ Resetting Target
 
 任一步失败，脚本以非 0 退出。
 
-## 3. GDB 服务器
+## 3. 回读
+
+```powershell
+# 野火 DAP：读整片，按镜像内版本号自动命名
+python scripts/flash/flash.py readback --probe dap
+
+# 只读前 256 KB；地址/长度也可用位置参数
+python scripts/flash/flash.py readback --probe dap --size 0x40000
+python scripts/flash/flash.py readback release/readback/2026-12-01/stm32f429_20261130_V18.bin --probe dap
+```
+
+省略输出路径时：
+
+1. 先写 `out/tmp/readback_<时间戳>.bin`
+2. 扫描镜像里的 `.fw_version` 段：`FMLVER:<项目名>|<YYYYMMDD_VNN>|<日期>`
+3. 改名为 `release/readback/<回读日期>/<项目名>_<版本号>.bin`
+
+因此文件名取的是**板上实际运行的固件**版本，不是本地构建记录。镜像里没有 `FMLVER` 记录时，自动命名会报错；显式给出输出路径则保留原名并提示。`--dry-run` 只打印 OpenOCD 命令。
+
+## 4. GDB 服务器
 
 ```powershell
 python scripts/flash/flash.py debug-server
@@ -105,7 +124,7 @@ target extended-remote :3333
 monitor reset halt
 ```
 
-## 4. 环境与驱动
+## 5. 环境与驱动
 
 ```powershell
 # 查看工具链 + OpenOCD 环境，可直接注入当前 PowerShell
@@ -120,12 +139,13 @@ python scripts/flash/flash.py install-stlink-driver
 
 Windows 下 `install-stlink-driver` 安装 WinUSB（`Drivers/stsw-link009_v3`）；Linux 下安装 udev 规则（`Drivers/stlink_udev` 与 `contrib/60-openocd.rules`）。
 
-## 5. STM32CubeProgrammer（`cube`）
+## 6. STM32CubeProgrammer（`cube`）
 
 只支持 ST-Link、J-Link、UART、DFU 等连接，**不支持 CMSIS-DAP / 野火 DAP**。DAP 请用：
 
 ```powershell
 python scripts/flash/flash.py flash --probe dap
+python scripts/flash/flash.py readback --probe dap
 ```
 
 常用子命令：
@@ -145,10 +165,10 @@ python scripts/flash/flash.py cube flash app.bin 0x08000000
 python scripts/flash/flash.py cube flash app.elf --no-reset
 
 # 读回，默认 0x08000000 起 0x100000 字节
-# 省略输出路径时自动写 release/readback/<YYYY-MM-DD>/<项目名>_<版本号>.bin
+# 省略输出路径时先读回临时文件，再按镜像内版本号命名
 python scripts/flash/flash.py cube readback
-python scripts/flash/flash.py cube readback release/readback/2026-11-30/stm32-freertos_2026_11_30_1.bin
-python scripts/flash/flash.py cube readback release/readback/2026-11-30/stm32-freertos_2026_11_30_1.bin 0x08000000 0x80000
+python scripts/flash/flash.py cube readback release/readback/2026-11-30/stm32f429_20261130_V17.bin
+python scripts/flash/flash.py cube readback release/readback/2026-11-30/stm32f429_20261130_V17.bin 0x08000000 0x80000
 
 # 擦除（不可逆）
 python scripts/flash/flash.py cube erase --all --yes
@@ -168,16 +188,20 @@ python scripts/flash/flash.py cube erase --all --dry-run
 
 CubeProgrammer 不在工程目录时，可通过 `STM32_CUBEPROG_ROOT` 或 `STM32_PROGRAMMER_CLI` 指定。
 
-`cube readback` 省略输出路径时，文件名取最近一次成功 `build` 的版本：
+`cube readback` 省略输出路径时，版本号**从回读出来的镜像里读**，不看构建记录：
 
 ```text
-release/readback/<回读日期>/<项目名>_<YYYY_MM_DD_ID>.bin
-例: release/readback/2026-11-30/stm32-freertos_2026_11_30_1.bin
+1. 先写到 out/tmp/readback_<时间戳>.bin
+2. 扫描镜像里的 `.fw_version` 段：`FMLVER:<项目名>|<YYYYMMDD_VNN>|<日期>`
+3. 改名为 release/readback/<回读日期>/<项目名>_<版本号>.bin
+例: release/readback/2026-11-30/stm32f429_20261130_V17.bin
 ```
 
-版本号来自 `project/.build-version.json`；没有构建记录时会要求显式给出输出路径，不猜版本。
+因此回读文件的名字与目标上实际运行的固件一致（哪怕本地已经重新 build 过）。
+镜像里没有 `FMLVER` 记录（旧固件）时，自动命名会报错；显式给出输出路径则保留原名并提示。
+回读记录由 `scripts/common/fw_image.py` 解析，表述固定，改字段要同步改 `fml/src/fml_version.c`。
 
-## 6. 常见问题
+## 7. 常见问题
 
 | 现象 | 处理 |
 |---|---|
@@ -189,7 +213,7 @@ release/readback/<回读日期>/<项目名>_<YYYY_MM_DD_ID>.bin
 | `CubeProgrammer 找不到 CLI` | 安装 CubeProgrammer，或设置 `STM32_CUBEPROG_ROOT` |
 | 想同时看串口输出 | `flash.py` 不读串口；串口验证用 `scripts/test/test.py` 或串口终端（当前板载 CH340 为 COM3，115200 8N1） |
 
-## 7. 与其他脚本的分工
+## 8. 与其他脚本的分工
 
 | 脚本 | 职责 |
 |---|---|

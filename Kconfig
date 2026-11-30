@@ -1,5 +1,5 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-mainmenu "stm32-freertos"
+mainmenu "stm32f429"
 
 config APL
 	bool "apl"

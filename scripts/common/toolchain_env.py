@@ -219,7 +219,7 @@ def download(url: str, dest: Path) -> None:
     tmp = dest.with_suffix(dest.suffix + ".part")
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "stm32-freertos-build/1.0"},
+        headers={"User-Agent": "stm32f429-build/1.0"},
     )
     with urllib.request.urlopen(req, timeout=300) as response:
         total = int(response.headers.get("Content-Length", 0))

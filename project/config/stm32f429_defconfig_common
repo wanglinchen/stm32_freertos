@@ -1,6 +1,6 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 # 工程信息
-CONFIG_PROJECT_NAME=stm32-freertos
+CONFIG_PROJECT_NAME=stm32f429
 CONFIG_CPU_MODEL=STM32F429IGT6
 CONFIG_CPU_ARCH=cortex-m4
 CONFIG_STM32F429XX=y

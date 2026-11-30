@@ -176,6 +176,8 @@ API_KEEP_SYMBOLS = (
     "fml_log_put_dec",
     "fml_log_puts",
     "fml_log_startup_banner",
+    "g_fml_version_record",
+    "fml_version_text",
     "fml_led_init",
     "fml_led_set",
     "fml_led_set_level",
@@ -580,17 +582,19 @@ def write_toolchain(info: dict) -> None:
         "DEBUG ?= -g3",
         "REPRO := -ffile-prefix-map=$(PROJECT_ROOT)=.",
         "ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/inc/osl_alloc_guard.h",
-        "VERSION_INCLUDE := -I$(PROJECT_ROOT)/out/version",
+        # 版本号不落文件：根 Makefile 把本次版本展开成 -D 注入，子目录 Makefile
+        # 从导出的 VERSION_DEFS 里拿到同一份；直接 make 时为空，固件退化为 unknown。
+        "VERSION_DEFS ?=",
         f"CPU_FLAGS := {cpu_flags(info)}",
         "CHIP_DEFS = $(foreach config,$(filter CONFIG_STM32%,$(.VARIABLES)),$(if $(filter y,$($(config))),-D$(subst XX,xx,$(patsubst CONFIG_%,%,$(config)))))",
-        "CFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c11 -ffunction-sections -fdata-sections -fno-common -Wall -Wextra -Werror -fstack-usage -Wmissing-prototypes -Wstrict-prototypes $(INCLUDES) $(VERSION_INCLUDE)",
-        "CXXFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c++17 -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra -Werror -fstack-usage $(INCLUDES) $(VERSION_INCLUDE)",
+        "CFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c11 -ffunction-sections -fdata-sections -fno-common -Wall -Wextra -Werror -fstack-usage -Wmissing-prototypes -Wstrict-prototypes $(INCLUDES) $(VERSION_DEFS)",
+        "CXXFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(ALLOC_GUARD) -std=c++17 -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra -Werror -fstack-usage $(INCLUDES) $(VERSION_DEFS)",
         "ASFLAGS = $(CPU_FLAGS) $(CHIP_DEFS) $(OPT) $(DEBUG) $(REPRO) $(INCLUDES)",
         f"LDSCRIPT := $(PROJECT_ROOT)/{rel}",
         "# 链接强制引用 _sbrk / __malloc_lock / _write，避免 --gc-sections 与 libc 空桩抢先。",
         "# API_KEEP 是公开 API 的链接根；没有调用方的骨架入口也要在镜像里留下符号。",
         "API_KEEP := " + " ".join(f"-Wl,-u,{name}" for name in API_KEEP_SYMBOLS),
-        "LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET_DIR)/$(PROJECT_NAME).map "
+        "LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET_DIR)/$(PRODUCT_NAME).map "
         "-Wl,-u,_sbrk -Wl,-u,__malloc_lock -Wl,-u,_write $(API_KEEP) --specs=nano.specs --specs=nosys.specs",
         "LDLIBS := -lc -lm -lgcc",
         "",
@@ -889,9 +893,17 @@ def root_makefile_body() -> list[str]:
     startup_asm = startup_asm_objects()
     lines = [
         "PROJECT_NAME := $(CONFIG_PROJECT_NAME)",
-        "ELF := $(TARGET_DIR)/$(PROJECT_NAME).elf",
-        "HEX := $(TARGET_DIR)/$(PROJECT_NAME).hex",
-        "BIN := $(TARGET_DIR)/$(PROJECT_NAME).bin",
+        "FW_VERSION ?=",
+        # 版本号只做一次展开：FW_VERSION=YYYYMMDD_VNN → 四个 -D 交给编译器。
+        # 用宏 token 而不是带引号的字符串，避免 Windows sh/cmd 两套转义规则。
+        "FW_DATE := $(firstword $(subst _, ,$(FW_VERSION)))",
+        "FW_ID := $(patsubst V%,%,$(lastword $(subst _, ,$(FW_VERSION))))",
+        "VERSION_DEFS := $(if $(FW_VERSION),-DFML_FW_PROJECT=$(PROJECT_NAME) -DFML_FW_DATE=$(FW_DATE) -DFML_FW_ID=$(FW_ID) -DFML_FW_VERSION=$(FW_VERSION))",
+        "export VERSION_DEFS",
+        "PRODUCT_NAME := $(PROJECT_NAME)$(if $(FW_VERSION),_$(FW_VERSION),)",
+        "ELF := $(TARGET_DIR)/$(PRODUCT_NAME).elf",
+        "HEX := $(TARGET_DIR)/$(PRODUCT_NAME).hex",
+        "BIN := $(TARGET_DIR)/$(PRODUCT_NAME).bin",
         "",
         ".PHONY: all clean modules user userdebug release " + " ".join(modules),
         "",

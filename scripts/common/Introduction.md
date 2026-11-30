@@ -8,7 +8,8 @@
 scripts/common/
 ├─ __init__.py          # 包标记 + 包级说明
 ├─ toolchain_env.py     # 工具链定位 / 环境注入 / 下载解压
-└─ build_version.py     # 固件版本号 `YYYY_MM_DD_ID` 与自增计数器
+├─ build_version.py     # 固件版本号 `YYYYMMDD_VNN` 与自增计数器
+└─ fw_image.py          # 从镜像 `.fw_version` 段回读版本记录（回读命名用）
 ```
 
 `__init__.py` 目前只有一行文档字符串：
@@ -32,7 +33,8 @@ from common.toolchain_env import apply, resolve_gcc
 
 模块本身不实现 CLI，也不决定构建流程；它只提供“定位、注入、下载、解压”这类原子能力。
 
-`build_version.py` 同样只依赖标准库，不导入 `build.py` / `generate.py`；`build.py` 用它分配版本、`flash.py` 用它给 readback 默认文件命名。
+`build_version.py` 同样只依赖标准库，不导入 `build.py` / `generate.py`；`build.py` 用它分配版本。
+`fw_image.py` 只读字节流、不回写：`build.py` 编译后用它校验镜像里的版本，`flash.py` 用它给回读文件命名。
 
 ## 3. 主要接口
 
@@ -61,16 +63,32 @@ Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找�
 
 ### 固件版本号
 
-`build_version.py` 维护 `YYYY_MM_DD_ID`：
+`build_version.py` 维护 `YYYYMMDD_VNN`：
 
 | 接口 | 作用 |
 |---|---|
-| `BuildVersion(date, id)` | 版本值对象，`.text` 输出 `YYYY_MM_DD_ID` |
+| `BuildVersion(date, id)` | 版本值对象，`.text` 输出 `YYYYMMDD_VNN` |
 | `latest_version()` | 读 `project/.build-version.json` 返回最近一次成功编译的版本，没有记录返回 `None` |
 | `allocate_next_version()` | 分配下一次版本：无记录为 `0`，否则 `last_id + 1`；不落盘 |
 | `commit_version(version)` | 编译成功后写回 `date` / `last_id` |
 
-`ID` 是**跨日连续**的本机序号，不是每天归零；默认双档共用一个号。状态文件在 `project/.build-version.json`，不入库、不受 `out` 清理影响，删掉后从 `0` 重新开始。
+`NN` 是**跨日连续**的本机序号（至少两位，首编 `V00`），不是每天归零；默认双档共用一个号。状态文件在 `project/.build-version.json`，不入库、不受 `out` 清理影响，删掉后从 `0` 重新开始。
+
+版本号以 `-DFML_FW_PROJECT/-DFML_FW_DATE/-DFML_FW_ID/-DFML_FW_VERSION` 直接注入编译命令行（不生成头文件），
+由 `fml/src/fml_version.c` 编进镜像；同文件还在 `.fw_version` 段留一条
+`FMLVER:<项目名>|<版本号>|<日期>` 记录，供 `fw_image.py` 从镜像回读，`readback` / `cube readback` 用读出的版本命名回读文件。
+
+### 镜像版本回读
+
+`fw_image.py` 提供两个接口：
+
+| 接口 | 作用 |
+|---|---|
+| `read_version_record(path)` | 读 .bin/.elf，返回 `ImageVersion(project, version, date, offset)`；没有记录返回 `None` |
+| `find_version(data)` | 对整幅字节扫描 `FMLVER:` 前缀并校验 `YYYYMMDD_VNN` / 日期格式 |
+
+记录格式固定（`fml/src/fml_version.c` 定义、`hal/chip/linker/*.ld` 的 `.fw_version` 段 KEEP），
+改字段顺序要同步改两处。回读文件命名只认这条记录，不读 `project/.build-version.json`。
 
 ### 环境注入
 
@@ -128,8 +146,8 @@ from common.toolchain_env import apply, resolve_make
 
 | 入口 | 使用内容 |
 |---|---|
-| `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理；分配固件版本号并生成 `out/version/fw_version.h` |
-| `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 默认文件名读最近版本号 |
+| `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理；分配固件版本号并用 `-DFML_FW_*` 注入编译，不生成头文件 |
+| `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 从镜像 `.fw_version` 读版本，不读 `project/.build-version.json` |
 | `scripts/debug/capture.py` | 定位 OpenOCD/GDB 与工具链环境 |
 
 ## 5. 环境变量

@@ -51,7 +51,9 @@ void fml_log_startup_banner(void)
     if (bsl_serial_init() != BSL_OK) {
         return;
     }
-    fml_log_puts("\r\nstm32-freertos: ");
+    fml_log_puts("\r\n");
+    fml_log_puts(g_fml_version.project);
+    fml_log_puts(": ");
     fml_log_puts(bsl_serial_label());
     fml_log_puts(" ");
     fml_log_put_dec((int)bsl_serial_baud());

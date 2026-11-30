@@ -1,8 +1,10 @@
 """`build` / `update` / `clean` / `check` / `release`：驱动 make、生成构建描述与 DTS/DTB、
 读体积、把四件套收进 `release/<日期>/<档位>/`。
 
-每次 `build` 先分配并编入固件版本号 `YYYY_MM_DD_ID`（见 `common/build_version.py`），
-两个档位共用一个号；`release` 把它写进 `RELEASE.txt`，`flash.py` 用它给 readback 命名。
+每次 `build` 先分配并编入固件版本号 `YYYYMMDD_VNN`（见 `common/build_version.py`）：
+版本号以 `-DFML_FW_*` 直接注入编译命令行，不生成任何头文件；两个档位共用一个号，
+产物按版本命名。编完再从镜像 `.fw_version` 段读回版本做校验，
+`flash.py readback` / `flash.py cube readback` 用镜像里读出的版本给回读文件命名。
 
 本文件的工具链定位 / 环境注入 / 下载解压由 `scripts/common/toolchain_env.py` 提供，
 `flash`、`scripts/debug/capture` 直接复用同一模块，不再反向依赖本文件。
@@ -18,6 +20,7 @@ import argparse
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -59,11 +62,12 @@ from common.toolchain_env import (  # noqa: E402
 )
 
 from common.build_version import (  # noqa: E402
-    BuildVersion,
     allocate_next_version,
     commit_version,
     latest_version,
 )
+
+from common.fw_image import read_version_record  # noqa: E402
 
 import generate
 from generate import (  # noqa: E402,F401
@@ -527,10 +531,13 @@ def copy_outputs() -> None:
     不进 release/，避免发布目录变成工程垃圾场。
     """
     release = select_release_bucket()
+    expected = set(release_artifacts())
     artifacts = [
         path
         for path in generate.OUT_ARTIFACT_DIR.iterdir()
-        if path.is_file() and path.suffix in {".bin", ".hex", ".elf", ".map"}
+        if path.is_file()
+        and path.suffix in {".bin", ".hex", ".elf", ".map"}
+        and path.name in expected
     ]
     if not artifacts:
         raise SystemExit(
@@ -561,12 +568,12 @@ def fold_root_in_map(dest: Path) -> None:
 
 
 # --- 归档四件套（原 build/release.py，2026-11-28 合并进本文件）---
-RELEASE_ARTIFACTS = (
-    "stm32-freertos.elf",
-    "stm32-freertos.hex",
-    "stm32-freertos.bin",
-    "stm32-freertos.map",
-)
+def release_artifacts() -> tuple[str, ...]:
+    """按工程名 + 最近一次成功编译的版本号派生四件套名。"""
+    project_name = str(generate.load_info().get("project_name", ROOT.name)).strip() or ROOT.name
+    last = latest_version()
+    stem = f"{project_name}_{last.text}" if last is not None else project_name
+    return tuple(f"{stem}.{ext}" for ext in ("elf", "hex", "bin", "map"))
 
 
 def _latest_variant_release(variant: str) -> Path | None:
@@ -591,6 +598,7 @@ def make_release(date: str | None = None) -> int:
     方便直接看退出码。
     """
     date = date or datetime.now().date().isoformat()
+    artifacts = release_artifacts()
     lines: list[str] = []
     problems: list[str] = []
 
@@ -601,7 +609,7 @@ def make_release(date: str | None = None) -> int:
             continue
         missing = [
             name
-            for name in RELEASE_ARTIFACTS
+            for name in artifacts
             if not (src / name).is_file() or (src / name).stat().st_size == 0
         ]
         if missing:
@@ -610,7 +618,7 @@ def make_release(date: str | None = None) -> int:
 
         dst = ROOT / "release" / date / variant
         dst.mkdir(parents=True, exist_ok=True)
-        for name in RELEASE_ARTIFACTS:
+        for name in artifacts:
             shutil.copy2(src / name, dst / name)
             # .hex / .map 在 `.gitattributes` 里是 `text eol=lf`：objcopy 与链接器在 Windows
             # 上写出 CRLF，直接入库会让每次归档都显示"改了行尾"。这里统一改成 LF，
@@ -663,30 +671,49 @@ def require_dtb() -> None:
         )
 
 
-def version_header_path() -> Path:
-    return ROOT / "out" / "version" / "fw_version.h"
+_VERSION_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 
 
-def write_version_header(version: BuildVersion, project_name: str) -> Path:
-    """把本次编译的版本写进 C 头；`fml/src/fml_version.c` 是唯一消费者。
+def require_version_token(project_name: str) -> None:
+    """项目名会作为 `-DFML_FW_PROJECT=<token>` 直接进编译命令行。
 
-    头文件放 `out/version/` 而不是源码树：每次 build 都会重写，
-    不能把编译序号混进 git 工作区。`-MMD` 会记录这个依赖，`--fast` 下
-    只有 `fml_version.o` 会因版本变化重编，再触发库/ELF 重链。
+    字符串由 C 侧的 `#x` 展开，token 必须是字母/数字/下划线；
+    否则（例如带连字符）会被拆成多个 token，固件里读出的项目名就带空格。
     """
-    header = version_header_path()
-    header.parent.mkdir(parents=True, exist_ok=True)
-    text = (
-        "#ifndef FML_FW_VERSION_H\n"
-        "#define FML_FW_VERSION_H\n\n"
-        f"#define FML_FW_PROJECT {json.dumps(project_name, ensure_ascii=False)}\n"
-        f"#define FML_FW_DATE {json.dumps(version.date)}\n"
-        f"#define FML_FW_ID {version.id}U\n"
-        f"#define FML_FW_VERSION {json.dumps(version.text)}\n\n"
-        "#endif\n"
-    )
-    header.write_text(text, encoding="utf-8", newline="\n")
-    return header
+    if not _VERSION_TOKEN_RE.fullmatch(project_name):
+        raise SystemExit(
+            f"项目名 {project_name!r} 不能作为编译期版本宏 token："
+            "只允许字母、数字与下划线（改 project/project-info.json）"
+        )
+
+
+def drop_stale_version_objects(build_variant: str) -> None:
+    """删掉上一轮编出的版本对象，保证本次 `-DFML_FW_*` 一定重新编进镜像。
+
+    `VERSION_DEFS` 走命令行/环境变量，不在 make 的依赖图里；增量编译时
+    `fml_version.o` 不会因为版本号变化自动重编，这里显式作废旧对象。
+    """
+    obj = ROOT / "out" / build_variant / "objects" / "fml" / "src" / "fml_version.o"
+    try:
+        obj.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def require_version_in_image(image: Path, expected: str) -> None:
+    """编完立刻从 .bin 里读回 `.fw_version` 记录，版本不符就是失败构建。"""
+    record = read_version_record(image)
+    if record is None:
+        raise SystemExit(
+            f"{image} 里没有 FMLVER 版本记录：检查 fml/src/fml_version.c 的 .fw_version 段"
+            "与链接脚本 KEEP 是否还在"
+        )
+    if record.version != expected:
+        raise SystemExit(
+            f"{image} 里的版本是 {record.version}，本次分配的是 {expected}："
+            "旧对象没被重编，或链接拿错了版本宏"
+        )
+    print(f"版本校验 {record.version}（{image.name}）")
 
 
 def reset_build_outputs() -> None:
@@ -726,8 +753,8 @@ def build(
         )
     info = generate.load_info()
     project_name = str(info.get("project_name", ROOT.name))
+    require_version_token(project_name)
     version = allocate_next_version()
-    write_version_header(version, project_name)
     print(f"固件版本 {project_name}_{version.text}")
     make_cmd = "make"
     make_argv: list[str] = []
@@ -746,11 +773,13 @@ def build(
             if sh.is_file():
                 make_argv.append(f"SHELL={_path_for_env(sh)}")
         make_argv.append(f"PYTHON={Path(sys.executable).as_posix()}")
+    make_argv.append(f"FW_VERSION={version.text}")
     build_variants = list(variants) if variants else list(BUILD_VARIANTS)
     version_committed = False
     for variant in build_variants:
         opts = VARIANT_MAKE_OPTS[variant]
         print(f"编译 {variant}（OPT={opts['OPT']} DEBUG={opts['DEBUG']}）")
+        drop_stale_version_objects(variant)
         result = subprocess.run(
             [
                 make_cmd,
@@ -767,6 +796,15 @@ def build(
         )
         if result.returncode != 0:
             raise SystemExit(result.returncode)
+        require_version_in_image(
+            ROOT
+            / "out"
+            / variant
+            / "objects"
+            / "target"
+            / f"{project_name}_{version.text}.bin",
+            version.text,
+        )
         if not version_committed:
             # 版本号按“成功产出”计数：第一档编过就落盘，避免第二档失败时
             # 这次已有镜像的版本号被下一次 build 重复使用。

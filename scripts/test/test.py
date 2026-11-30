@@ -25,7 +25,7 @@
     python scripts\\test\\test.py --variant user --cycles 10 --soak 300
     python scripts\\test\\test.py --only soak --soak 120 --port COM3
     python scripts\\test\\test.py --only all --port COM3 --probe dap   # 野火 FireDAP（CMSIS-DAP）
-    python scripts\\test\\test.py --only dtb --elf out/userdebug/objects/target/stm32-freertos.elf
+    python scripts\\test\\test.py --only dtb --elf out/userdebug/objects/target/stm32f429_20261130_V15.elf
 
 退出码：0 全通过（无 FAIL）；1 有 FAIL。报告落 out/tests/stability_<时间戳>.json。
 
@@ -48,6 +48,30 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _project_name() -> str:
+    """工程名以 project/project-info.json 为真源，banner 与默认 ELF 都随之派生。"""
+    try:
+        info = json.loads((ROOT / "project" / "project-info.json").read_text(encoding="utf-8"))
+        return str(info.get("project_name") or ROOT.name)
+    except (OSError, ValueError, TypeError):
+        return ROOT.name
+
+
+PROJECT_NAME = _project_name()
+
+
+def _default_elf(variant: str) -> Path:
+    target = ROOT / "out" / variant / "objects" / "target"
+    candidates = sorted(
+        target.glob(f"{PROJECT_NAME}_*.elf"),
+        key=lambda path: path.stat().st_mtime,
+    )
+    if candidates:
+        return candidates[-1]
+    return target / f"{PROJECT_NAME}.elf"
+
 _TMP_DIR = ROOT / "out" / "tmp"
 if str(ROOT / "scripts" / "debug") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts" / "debug"))
@@ -58,7 +82,7 @@ BAUD = 115200
 
 # 启动 banner 黄金串：bsl_serial_init() 从 DTB `brd,usart-ch340` 取参数，fml_log 负责文案。
 # 改了文案/DTB label 就要改这里，否则断言失败是"提醒"，不是"缺陷"。
-BANNER = b"\r\nstm32-freertos: USART1 115200 debug ready\r\n"
+BANNER = f"\r\n{PROJECT_NAME}: USART1 115200 debug ready\r\n".encode()
 
 # 与 osl_thread.h 的 OSL_THREAD_STACK_WORDS_DEFAULT 对齐；只用于栈水位合理区间。
 STACK_WORDS_DEFAULT = 256
@@ -562,7 +586,7 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
                 add("soak-中点", "FAIL", "；".join(bad_mid))
 
         # 期间串口只要冒出 banner 片段，就是意外重启（IWDG 咬 / panic 复位）。
-        if b"stm32-freertos" in stray or b"debug ready" in stray:
+        if PROJECT_NAME.encode() in stray or b"debug ready" in stray:
             add("soak-无意外重启", "FAIL",
                 f"长跑中收到 {len(stray)} 字节串口输出，含 banner 片段（说明复位过）：{hexdump(stray)[:120]}")
         else:
@@ -592,9 +616,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", default="all", choices=["all", "dtb", "reset", "soak"])
     args = ap.parse_args(argv)
 
-    elf = Path(args.elf) if args.elf else (
-        ROOT / "out" / args.variant / "objects" / "target" / "stm32-freertos.elf"
-    )
+    elf = Path(args.elf) if args.elf else _default_elf(args.variant)
     if not elf.is_file():
         print(f"[FAIL] 找不到 ELF：{elf}，先 python build\\build.py build --variant {args.variant}")
         return 1

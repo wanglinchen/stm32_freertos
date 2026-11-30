@@ -1,4 +1,4 @@
-"""OpenOCD 刷机/GDB + STM32CubeProgrammer(`cube`) 包装。CLI：`python scripts/flash/flash.py <子命令>`。"""
+"""OpenOCD 刷机/回读/GDB + STM32CubeProgrammer(`cube`) 包装。CLI：`python scripts/flash/flash.py <子命令>`。"""
 from __future__ import annotations
 
 import argparse
@@ -38,7 +38,7 @@ from common.toolchain_env import (  # noqa: E402
     resolve_make,
 )
 
-from common.build_version import latest_version  # noqa: E402
+from common.fw_image import read_version_record  # noqa: E402
 
 ROOT = _ROOT
 FLASH_ROOT = ROOT / "tool" / "flash"
@@ -117,7 +117,13 @@ def apply_flash(env: dict[str, str] | None = None) -> dict[str, str]:
 def default_firmware_elf() -> Path:
     from generate import OUT_ARTIFACT_DIR, load_info
 
-    name = load_info().get("project_name", ROOT.name)
+    name = str(load_info().get("project_name", ROOT.name)).strip() or ROOT.name
+    candidates = sorted(
+        OUT_ARTIFACT_DIR.glob(f"{name}_*.elf"),
+        key=lambda path: path.stat().st_mtime,
+    )
+    if candidates:
+        return candidates[-1]
     return OUT_ARTIFACT_DIR / f"{name}.elf"
 
 def openocd_program_argv(
@@ -144,6 +150,45 @@ def openocd_program_argv(
         argv += ["-c", f"transport select {transport}"]
     argv += ["-f", target_cfg, "-c", cmd]
     return argv
+
+def openocd_readback_argv(
+    output: Path,
+    *,
+    address: str = "0x08000000",
+    size: str = "0x100000",
+    interface_cfg: str = "interface/stlink_swd.cfg",
+    target_cfg: str = "target/stm32f4x.cfg",
+    transport: str | None = None,
+) -> list[str]:
+    """用 OpenOCD 把目标 Flash 读回成 bin；不依赖 CubeProgrammer。"""
+    exe = resolve_openocd()
+    if exe is None:
+        raise SystemExit(
+            "未找到 OpenOCD。请先运行: python scripts/flash/flash.py install-openocd"
+        )
+    scripts = openocd_scripts_dir()
+    if not scripts.is_dir():
+        raise SystemExit(f"OpenOCD 脚本目录不存在: {scripts}")
+
+    out_posix = path_for_env(output.resolve())
+    cmd = (
+        f'init; reset halt; dump_image "{out_posix}" {address} {size}; '
+        "reset run; shutdown"
+    )
+
+    argv = [str(exe), "-s", path_for_env(scripts), "-f", interface_cfg]
+    if transport:
+        argv += ["-c", f"transport select {transport}"]
+    argv += ["-f", target_cfg, "-c", cmd]
+    return argv
+
+
+def looks_like_number(text: str) -> bool:
+    """判断位置参数是地址/长度（0x… 或十进制），而不是输出文件名。"""
+    s = str(text).strip().lower()
+    if s.startswith("0x"):
+        return bool(s[2:]) and all(ch in "0123456789abcdef" for ch in s[2:])
+    return s.isdigit()
 
 def openocd_server_argv(
     *,
@@ -597,7 +642,7 @@ def flash_main(argv: list[str] | None = None) -> None:
 示例:
   python scripts/flash/flash.py flash
   python scripts/flash/flash.py flash --probe dap
-  python scripts/flash/flash.py flash out/userdebug/objects/target/stm32-freertos.elf
+  python scripts/flash/flash.py flash out/userdebug/objects/target/stm32f429_20261130_V18.elf
   python scripts/flash/flash.py flash --interface interface/stlink-v2-1.cfg
 
 其他入口:
@@ -608,7 +653,7 @@ def flash_main(argv: list[str] | None = None) -> None:
         "elf",
         nargs="?",
         type=Path,
-        help="固件 ELF（默认 out/userdebug/objects/target/<CONFIG_PROJECT_NAME>.elf）",
+        help="固件 ELF（默认 out/userdebug/objects/target/<项目名>_<版本号>.elf）",
     )
     _interface_target_args(parser)
     args = parser.parse_args([] if argv is None else argv)
@@ -619,6 +664,83 @@ def flash_main(argv: list[str] | None = None) -> None:
         target_cfg=args.target,
         transport=transport,
     )
+
+def readback_main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description=(
+            "用 OpenOCD 读回目标 Flash，并按镜像内 FMLVER 版本记录命名。"
+            "默认 ST-Link，可选 CMSIS-DAP。"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+示例:
+  python scripts/flash/flash.py readback --probe dap
+  python scripts/flash/flash.py readback --probe dap --size 0x20000
+  python scripts/flash/flash.py readback --probe dap 0x08000000 0x20000
+  python scripts/flash/flash.py readback release/readback/2026-12-01/stm32f429_20261130_V18.bin
+""",
+    )
+    parser.add_argument(
+        "output",
+        nargs="?",
+        type=str,
+        help="输出文件（可选；第一个位置参数不是数字时按输出文件处理）",
+    )
+    parser.add_argument(
+        "address_pos", nargs="?", default=None, help="起始地址（第一个位置参数是数字时）"
+    )
+    parser.add_argument(
+        "size_pos", nargs="?", default=None, help="读取长度（第二个位置参数）"
+    )
+    parser.add_argument("--address", dest="address_opt", default=None, help="起始地址")
+    parser.add_argument("--size", dest="size_opt", default=None, help="读取长度")
+    _interface_target_args(parser)
+    parser.add_argument("--dry-run", action="store_true", help="只打印 OpenOCD 命令")
+    args = parser.parse_args([] if argv is None else argv)
+
+    # 位置参数兼容：第一个 token 是数字就当地址，否则当输出文件。
+    positionals: list[str] = []
+    if args.output is not None:
+        positionals.append(args.output)
+    if args.address_pos is not None:
+        positionals.append(args.address_pos)
+    if args.size_pos is not None:
+        positionals.append(args.size_pos)
+
+    explicit = bool(positionals) and not looks_like_number(positionals[0])
+    output: Path | None = None
+    address = args.address_opt
+    size = args.size_opt
+    if explicit:
+        output = Path(positionals.pop(0))
+    if positionals:
+        address = address or positionals.pop(0)
+    if positionals:
+        size = size or positionals.pop(0)
+    address = address or CUBE_DEFAULT_ADDRESS
+    size = size or CUBE_DEFAULT_SIZE
+
+    if output is None:
+        output = ROOT / "out" / "tmp" / datetime.now().strftime("readback_%H%M%S.bin")
+        output.parent.mkdir(parents=True, exist_ok=True)
+    interface, transport = _resolve_probe(args)
+    argv_list = openocd_readback_argv(
+        output,
+        address=address,
+        size=size,
+        interface_cfg=interface,
+        target_cfg=args.target,
+        transport=transport,
+    )
+    print("回读:", " ".join(argv_list))
+    if args.dry_run:
+        print("[readback] dry-run 不执行；正式运行会按镜像内版本号命名")
+        return 0
+    result = subprocess.run(argv_list, check=False, env=apply_flash())
+    if result.returncode != 0:
+        raise SystemExit(result.returncode)
+    finalize_readback(output, explicit=explicit)
+
 
 def debug_server_main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
@@ -780,30 +902,67 @@ def cube_cmd_flash(args: argparse.Namespace) -> int:
     return cube_run(argv, dry_run=args.dry_run)
 
 
-def default_readback_path() -> Path:
-    """`release/readback/<YYYY-MM-DD>/<项目名>_<版本号>.bin`。
+def readback_output_dir() -> Path:
+    return ROOT / "release" / "readback" / datetime.now().strftime("%Y-%m-%d")
 
-    版本号取最近一次成功 build 的 `YYYY_MM_DD_ID`；日期目录取回读当天。
-    没有构建记录时不猜版本号，要求显式传输出路径。
-    """
-    version = latest_version()
-    if version is None:
+
+def safe_file_stem(text: str) -> str:
+    stem = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in text).strip("_.-")
+    return stem or "image"
+
+
+def name_readback_image(staging: Path) -> Path:
+    """按镜像内 `.fw_version` 记录，把回读临时文件改名到 release/readback/。"""
+    record = read_version_record(staging)
+    if record is None:
         raise SystemExit(
-            "还没有固件版本记录（project/.build-version.json）："
-            "先 build，或显式给出 readback 输出路径"
+            f"{staging} 里读不到 FMLVER 版本记录：旧镜像或未按当前方案编译。"
+            "请显式给出输出路径后重试"
         )
-    from generate import load_info
+    target = readback_output_dir() / f"{safe_file_stem(record.project)}_{record.version}.bin"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        target.unlink()
+    shutil.move(str(staging), str(target))
+    return target
 
-    project_name = str(load_info().get("project_name", ROOT.name)).strip() or ROOT.name
-    safe_name = "".join(
-        ch if (ch.isalnum() or ch in "._-") else "_" for ch in project_name
-    )
-    day = datetime.now().strftime("%Y-%m-%d")
-    return ROOT / "release" / "readback" / day / f"{safe_name}_{version.text}.bin"
+
+def finalize_readback(output: Path, *, explicit: bool) -> int:
+    """解析回读文件里的 FMLVER 记录；省略输出路径时按记录改名。"""
+    record = read_version_record(output)
+    if record is None:
+        if explicit:
+            print(
+                f"[readback] {output}：读不到 FMLVER 版本记录（旧镜像？），保留原文件名",
+                file=sys.stderr,
+            )
+            return 0
+        raise SystemExit(
+            f"[readback] {output}：读不到 FMLVER 版本记录（旧镜像？），"
+            "无法按版本命名；请显式给出输出路径后重试"
+        )
+    print(f"[readback] 镜像内版本 {record.version}（{record.project} / {record.date}）")
+    if explicit:
+        print(f"[readback] {output}")
+        return 0
+    target = name_readback_image(output)
+    print(f"[readback] {target.relative_to(ROOT)}")
+    return 0
 
 
 def cube_cmd_readback(args: argparse.Namespace) -> int:
-    output = Path(args.output) if args.output is not None else default_readback_path()
+    """回读目标内存；省略输出路径时，按**镜像里读出的版本号**命名。
+
+    先写到 `out/tmp/` 下的临时文件，再用 `common/fw_image.py` 解析 `.fw_version`
+    段里的 `FMLVER:<项目名>|<版本号>|<日期>`，最后 rename 成
+    `release/readback/<回读日期>/<项目名>_<版本号>.bin`。
+    显式给了输出路径就保留该路径，只把读到的版本打印出来。
+    """
+    explicit = args.output is not None
+    if explicit:
+        output = Path(args.output)
+    else:
+        output = ROOT / "out" / "tmp" / datetime.now().strftime("readback_%Y%m%d-%H%M%S.bin")
     if not args.dry_run:
         output.parent.mkdir(parents=True, exist_ok=True)
     argv = cube_base(args) + [
@@ -812,7 +971,15 @@ def cube_cmd_readback(args: argparse.Namespace) -> int:
         cube_format_number(args.size),
         str(output),
     ]
-    return cube_run(argv, dry_run=args.dry_run)
+    rc = cube_run(argv, dry_run=args.dry_run)
+    if rc != 0:
+        return rc
+    if args.dry_run:
+        if not explicit:
+            print("[readback] dry-run 不回读；正式运行会按镜像内版本号命名")
+        return 0
+    return finalize_readback(output, explicit=explicit)
+
 
 
 def cube_cmd_erase(args: argparse.Namespace) -> int:
@@ -861,7 +1028,8 @@ Linux 首次使用:
         "output",
         nargs="?",
         default=None,
-        help="输出文件；省略时写 release/readback/<YYYY-MM-DD>/<项目名>_<版本号>.bin",
+        help="输出文件；省略时先读到 out/tmp 临时文件，再按镜像内版本号命名为 "
+        "release/readback/<YYYY-MM-DD>/<项目名>_<版本号>.bin",
     )
     p.add_argument(
         "address",
@@ -908,6 +1076,7 @@ def main(argv: list[str] | None = None) -> int:
         "set-buildenv": set_buildenv_main,
         "flash": flash_main,
         "program": flash_main,
+        "readback": readback_main,
         "debug-server": debug_server_main,
         "debug": debug_server_main,
         "cube": cube_main,

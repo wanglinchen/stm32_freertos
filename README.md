@@ -1,4 +1,4 @@
-# stm32-freertos
+# stm32f429
 
 STM32F429IGT6 + FreeRTOS 的解耦分层固件工程：`apl` / `fml` / `bsl` / `hal` / `osl` 五层，
 构建描述、DTS/DTB 与两档固件都由 `scripts/build/build.py` 驱动。
@@ -15,7 +15,7 @@ python scripts\build\build.py check
 
 ## 许可证
 
-Copyright (C) 2026 stm32-freertos contributors
+Copyright (C) 2026 stm32f429 contributors
 
 本工程按 **GNU General Public License v3.0 或更新版本**（GPL-3.0-or-later）发布。
 你可以按照自由软件基金会发布的 GNU 通用公共许可证条款重新分发和/或修改本工程，

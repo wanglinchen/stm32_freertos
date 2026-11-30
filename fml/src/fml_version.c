@@ -1,27 +1,34 @@
-/* 固件版本常量：内容来自构建期生成的 out/version/fw_version.h。
- * 直接 `make all` 而没有先跑 build.py 时，退化成 unknown，避免编译中断。 */
+/* 固件版本常量：由构建脚本在编译命令行用 -D 注入（不生成任何头文件），
+ * 直接 `make all` 而没有版本定义时退化为 unknown，避免编译中断。 */
 #include "fml_version.h"
 
-#if defined(__has_include)
-#if __has_include("fw_version.h")
-#include "fw_version.h"
-#define FML_VERSION_PRESENT 1
-#endif
-#endif
+#define FML_STR_(x) #x
+#define FML_STR(x) FML_STR_(x)
 
-#ifndef FML_VERSION_PRESENT
-#define FML_FW_PROJECT "unknown"
-#define FML_FW_DATE "unknown"
-#define FML_FW_ID 0U
-#define FML_FW_VERSION "unknown"
+#ifdef FML_FW_VERSION
+#define FML_FW_PROJECT_TEXT FML_STR(FML_FW_PROJECT)
+#define FML_FW_DATE_TEXT FML_STR(FML_FW_DATE)
+#define FML_FW_VERSION_TEXT FML_STR(FML_FW_VERSION)
+#define FML_FW_ID_VALUE ((uint32_t)FML_FW_ID)
+#else
+#define FML_FW_PROJECT_TEXT "unknown"
+#define FML_FW_DATE_TEXT "unknown"
+#define FML_FW_VERSION_TEXT "unknown"
+#define FML_FW_ID_VALUE 0U
 #endif
 
 const volatile fml_version_t g_fml_version = {
-    FML_FW_PROJECT,
-    FML_FW_DATE,
-    (uint32_t)FML_FW_ID,
-    FML_FW_VERSION,
+    FML_FW_PROJECT_TEXT,
+    FML_FW_DATE_TEXT,
+    FML_FW_ID_VALUE,
+    FML_FW_VERSION_TEXT,
 };
+
+/* 回读记录：镜像里唯一带固定前缀的版本事实，放在独立段 `.fw_version`（链接脚本 KEEP）。
+ * 布局固定为 `FMLVER:<项目名>|<YYYYMMDD_VNN>|<日期>` + NUL；
+ * host 侧 `scripts/common/fw_image.py` 按这个格式解析，改字段顺序要同步改解析。 */
+const char g_fml_version_record[] __attribute__((section(".fw_version"), used)) =
+    "FMLVER:" FML_FW_PROJECT_TEXT "|" FML_FW_VERSION_TEXT "|" FML_FW_DATE_TEXT;
 
 const char *fml_version_text(void)
 {

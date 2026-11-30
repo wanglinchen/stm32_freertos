@@ -100,29 +100,43 @@ out/ 根目录下的零散文件（含误放的 *.log）
 每次 `build`（`--fast` 也算）会先分配一个版本号，格式：
 
 ```text
-YYYY_MM_DD_ID
+YYYYMMDD_VNN
 ```
 
-- 日期取编译当天，例如 `2026_11_30`；
-- `ID` 是本机跨日连续编译序号，第一次为 `0`，此后每次成功 `build` 加 1；
+- 日期取编译当天，例如 `20261130`；
+- `NN` 是本机跨日连续编译序号，首次为 `V00`，此后每次成功 `build` 加 1；
 - 默认双档编译共用同一个版本号，不会出现 userdebug / user 版本不一致；
 - 计数器在 `project/.build-version.json`（本机文件、不入库），`out` 清理不会影响它；删掉后从 `0` 重新开始。
 
-构建脚本把它写成 `out/version/fw_version.h`，再由 `fml/src/fml_version.c` 编进镜像：
+构建脚本把版本号以编译期宏直接注入命令行，**不生成任何头文件**：
 
 ```text
-FML_FW_PROJECT / FML_FW_DATE / FML_FW_ID / FML_FW_VERSION
+-DFML_FW_PROJECT=stm32f429 -DFML_FW_DATE=20261130 -DFML_FW_ID=17
+-DFML_FW_VERSION=20261130_V17
+```
+
+`fml/src/fml_version.c` 用 `#x` 把 token 展开成字符串，得到：
+
+```text
 g_fml_version（只读结构，GDB 可读）
 fml_version_text()
+g_fml_version_record（.fw_version 段里的 `FMLVER:<项目名>|<版本号>|<日期>`）
 ```
+
+`.fw_version` 记录是给回读用的：`build` 编完会从 `.bin` 里把版本号读回来，
+和本次分配的版本比对，不符就判构建失败。产物文件名按版本号命名
+（`out/<档位>/objects/target/stm32f429_20261130_V18.{elf,hex,bin,map}`）。
+`flash.py readback --probe dap` 或 `flash.py cube readback` 也从这条记录读版本，
+并把回读文件命名成 `<项目名>_<版本号>.bin`。直接 `make all` 不传 `FW_VERSION` 时
+固件退化为 `unknown`，不会中断编译。
 
 串口启动 banner 后面会多打一行：
 
 ```text
-[fw] version 2026_11_30_1
+[fw] version 20261130_V17
 ```
 
-banner 本体仍是原来的 45 字节，`test.py reset` 的逐字节判据不变。
+banner 本体随工程名变为 40 字节，`test.py reset` 的逐字节判据不变。
 
 ### 两个档位
 
@@ -135,10 +149,10 @@ banner 本体仍是原来的 45 字节，`test.py reset` 的逐字节判据不�
 
 ```text
 out/<variant>/objects/target/
-├─ stm32-freertos.elf
-├─ stm32-freertos.hex
-├─ stm32-freertos.bin
-└─ stm32-freertos.map
+├─ stm32f429_20261130_V17.elf
+├─ stm32f429_20261130_V17.hex
+├─ stm32f429_20261130_V17.bin
+└─ stm32f429_20261130_V17.map
 ```
 
 编译成功后，四件套还会复制到：
@@ -194,7 +208,7 @@ python scripts/build/build.py release --date 2026-11-30
 
 - 从 `out/userdebug/release/<最新时间戳>/` 和 `out/user/release/<最新时间戳>/` 各取四件套；
 - 复制到 `release/<日期>/userdebug/` 与 `release/<日期>/user/`；
-- 写 `release/<日期>/RELEASE.txt`，记录每个文件的来源目录、大小，以及最近一次固件版本 `version: <项目名>_<YYYY_MM_DD_ID>`；
+- 写 `release/<日期>/RELEASE.txt`，记录每个文件的来源目录、大小，以及最近一次固件版本 `version: <项目名>_<YYYYMMDD_VNN>`；
 - `.hex` / `.map` 统一转 LF，避免 Windows CRLF 造成每次归档都显示改动。
 
 **两档都齐全才会成功**。只编了 `userdebug` 就执行 `release`，会因 `user` 缺文件返回 `1`。先完整 `build` 再归档。

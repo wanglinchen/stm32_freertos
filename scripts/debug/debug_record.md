@@ -29,7 +29,7 @@ python scripts/debug/capture.py clock-hse-fail --probe dap
 
 | 参数 | 含义 |
 |------|------|
-| `--elf PATH` | 默认 `out/userdebug/objects/target/stm32-freertos.elf` |
+| `--elf PATH` | 默认 `out/userdebug/objects/target/stm32f429_20261130_V15.elf` |
 | `--probe {stlink,dap}` | 调试探针；默认 `stlink`，野火 FireDAP 用 `dap` |
 | `--sample-gpio N` | 采样 `GPIOH->ODR` 间隔毫秒（默认 1000，0=不采样；PH10/11/12 = R/G/B，低电平点亮） |
 | `--no-halt` | 只连接读现场，不 `halt`（读值可能抖动） |

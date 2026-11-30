@@ -22,8 +22,8 @@ void fml_log_mod_puts(const char *mod, const char *s);
 void fml_log_dump_ring(void);
 
 /*
- * 启动 banner（"stm32-freertos: <实例> <波特率> debug ready"），随后追加
- * `[fw] version <YYYY_MM_DD_ID>`；banner 本体长度保持不变。
+ * 启动 banner（"<工程名>: <实例> <波特率> debug ready"），随后追加
+ * `[fw] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
  *
  * 实例名与波特率是板级事实，由 bsl 的 serial 提供；文案与调用时机
  * 属于 fml。未就绪时不消耗这次机会：UART 没起来就什么都不打，也不记账。

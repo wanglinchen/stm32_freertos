@@ -42,6 +42,21 @@ _SELF_LAYERS = ("apl", "fml", "bsl", "osl")
 _REF_LAYERS = ("apl", "fml", "bsl", "osl", "hal")
 _VENDORED = "freertos"
 
+
+def _target_elf(variant: str = "userdebug") -> Path:
+    """优先找带版本号的最新 ELF；没有时回退到无版本号的直编产物。"""
+    import generate
+
+    project_name = str(generate.load_info().get("project_name", generate.ROOT.name)).strip() or generate.ROOT.name
+    target = _ROOT / "out" / variant / "objects" / "target"
+    candidates = sorted(
+        target.glob(f"{project_name}_*.elf"),
+        key=lambda path: path.stat().st_mtime,
+    )
+    if candidates:
+        return candidates[-1]
+    return target / f"{project_name}.elf"
+
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]')
 
 _FDT_MAGIC = 0xd00dfeed
@@ -57,6 +72,7 @@ _REQUIRED_SYMBOLS = (
     "apl_core_init",         # apl 核心节点链表入口，串 fml
     "apl_led_init",          # apl LED 具体功能入口
     "g_panic_record",        # panic 记录在 .noinit
+    "g_fml_version_record",  # 版本回读记录在 .fw_version（回读命名靠它）
     "osl_panic_report",      # 故障播报唯一入口
 )
 
@@ -199,7 +215,7 @@ def _check_test_contract(problems: list[str], notes: list[str]) -> None:
     if not names:
         problems.append("test.py 的 SYMS 为空或格式无法解析")
         return
-    elf = _ROOT / "out" / "userdebug" / "objects" / "target" / "stm32-freertos.elf"
+    elf = _target_elf()
     defined = _nm_defs(elf) if elf.is_file() else None
     if defined is None:
         notes.append("跳过测试符号校验：userdebug ELF 或 arm-none-eabi-nm 不可用")
@@ -238,7 +254,7 @@ def _check_artifacts(problems: list[str]) -> list[str]:
     else:
         notes.append(f"out/dts/fire.dtb {len(data)} B，FDT magic 正确")
 
-    elf = _ROOT / "out" / "userdebug" / "objects" / "target" / "stm32-freertos.elf"
+    elf = _target_elf()
     if not elf.is_file():
         notes.append("跳过 elf 校验：还没编过 userdebug")
         return notes
@@ -509,7 +525,7 @@ def _check_api_surface(problems: list[str], notes: list[str]) -> None:
     以为能力还在（`bsl_device_get` 就是这样：声明在 `bsl_device.h:46`，镜像里没有
     任何符号，第八轮删除）。
     """
-    elf = _ROOT / "out" / "userdebug" / "objects" / "target" / "stm32-freertos.elf"
+    elf = _target_elf()
     if not elf.is_file():
         notes.append("跳过 API 面：还没编过 userdebug")
         return

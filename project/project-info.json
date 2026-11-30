@@ -1,5 +1,5 @@
 {
-  "project_name": "stm32-freertos",
+  "project_name": "stm32f429",
   "cpu": {
     "model": "STM32F429IGT6",
     "arch": "cortex-m4",

@@ -1,6 +1,6 @@
-"""固件版本号：`YYYY_MM_DD_ID`。
+"""固件版本号：`YYYYMMDD_VNN`。
 
-`ID` 是跨日连续的本机编译序号：第一次编译为 0，此后每次 `build` 调用
+`NN` 是跨日连续的本机编译序号，至少两位：首编为 `V00`，此后每次 `build` 调用
 （无论编一档还是两档）成功一次加 1。计数器存在 `project/.build-version.json`，
 不进 `out/`，所以 `build` 清理产物或 `clean` 都不会把它清掉；它也不入库，
 换机器/删文件后从 0 重新开始。
@@ -23,7 +23,7 @@ class BuildVersion:
 
     @property
     def text(self) -> str:
-        return f"{self.date}_{self.id}"
+        return f"{self.date}_V{self.id:02d}"
 
 
 def _read_state() -> dict:
@@ -47,7 +47,7 @@ def allocate_next_version(now: datetime | None = None) -> BuildVersion:
     """分配下一次编译的版本号，但不落盘；编译成功后再 `commit_version()`。"""
     now = now or datetime.now()
     last = latest_version()
-    return BuildVersion(now.strftime("%Y_%m_%d"), 0 if last is None else last.id + 1)
+    return BuildVersion(now.strftime("%Y%m%d"), 0 if last is None else last.id + 1)
 
 
 def commit_version(version: BuildVersion) -> None:

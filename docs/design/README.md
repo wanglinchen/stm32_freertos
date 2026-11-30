@@ -5,7 +5,7 @@ STM32F429IGT6（野火 F429 挑战者 V2）+ FreeRTOS 的五层固件工程。�
 ## 工程目录结构
 
 ```text
-stm32-freertos/
+stm32f429/
 ├── apl/                        # 应用层 → libapl.a
 │   ├── inc/                    #   （空）
 │   └── src/                    #   main.c（初始化与调度器入口）
@@ -29,9 +29,9 @@ stm32-freertos/
 │   ├── dts/                    #   两份生成的 dtsi + fire_dtb.s（内嵌 DTB）+ README（源，入库）
 │   └── generate.py             #   生成 Makefile/Kconfig/toolchain.make，update()/sync_dts()
 ├── scripts/                    # 按用途分的入口脚本
-│   ├── common/                 #   toolchain_env.py（工具链/环境）+ build_version.py（固件版本号，零构建依赖）
+│   ├── common/                 #   toolchain_env.py（工具链/环境）+ build_version.py（版本号）+ fw_image.py（镜像回读版本）
 │   ├── build/                  #   build.py（build/update/clean/check/release）、refcheck.py
-│   ├── flash/                  #   flash.py（OpenOCD 刷机 / GDB + `cube` 子命令调 CubeProgrammer）
+│   ├── flash/                  #   flash.py（OpenOCD 刷机/回读 / GDB + `cube` 子命令调 CubeProgrammer）
 │   ├── test/                   #   test.py、test_case.md（host 侧回归与验收清单）
 │   └── debug/                  #   capture.py、README.md（现场快照）
 ├── docs/                       # 文档与硬件资料

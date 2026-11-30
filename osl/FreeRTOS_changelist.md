@@ -101,7 +101,7 @@
 - 本工程 `configUSE_TIMERS = 0`（`osl/inc/FreeRTOSConfig.h:39`），于是 `timers.c` 既不编译也不链接。
 - 证据链：
   - `out/userdebug/objects/osl/src/freertos/` 只有 7 个 `.o`（`event_groups/heap_4/list/port_m4/queue/stream_buffer/tasks`），**无 `timers.o`**；
-  - `arm-none-eabi-nm out/userdebug/objects/target/stm32-freertos.elf` 里 `xTimer*` 零符号，`vTaskStartScheduler`、`uxTaskGetStackHighWaterMark` 在场。
+  - `arm-none-eabi-nm out/userdebug/objects/target/stm32f429_20261130_V15.elf` 里 `xTimer*` 零符号，`vTaskStartScheduler`、`uxTaskGetStackHighWaterMark` 在场。
 - `event_groups.c` / `stream_buffer.c` 走同一张表，但两个开关为 1，照常编译。
 
 > 这解释了“`timers.c` 在仓库里但镜像里没有定时器”的现象：控制点不在 Kconfig，而在 `FreeRTOSConfig.h` 的 `#define`。

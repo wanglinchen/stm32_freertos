@@ -8,9 +8,15 @@ include $(PROJECT_ROOT)/toolchain.make
 -include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
 
 PROJECT_NAME := $(CONFIG_PROJECT_NAME)
-ELF := $(TARGET_DIR)/$(PROJECT_NAME).elf
-HEX := $(TARGET_DIR)/$(PROJECT_NAME).hex
-BIN := $(TARGET_DIR)/$(PROJECT_NAME).bin
+FW_VERSION ?=
+FW_DATE := $(firstword $(subst _, ,$(FW_VERSION)))
+FW_ID := $(patsubst V%,%,$(lastword $(subst _, ,$(FW_VERSION))))
+VERSION_DEFS := $(if $(FW_VERSION),-DFML_FW_PROJECT=$(PROJECT_NAME) -DFML_FW_DATE=$(FW_DATE) -DFML_FW_ID=$(FW_ID) -DFML_FW_VERSION=$(FW_VERSION))
+export VERSION_DEFS
+PRODUCT_NAME := $(PROJECT_NAME)$(if $(FW_VERSION),_$(FW_VERSION),)
+ELF := $(TARGET_DIR)/$(PRODUCT_NAME).elf
+HEX := $(TARGET_DIR)/$(PRODUCT_NAME).hex
+BIN := $(TARGET_DIR)/$(PRODUCT_NAME).bin
 
 .PHONY: all clean modules user userdebug release osl apl fml bsl hal
 

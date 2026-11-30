@@ -61,6 +61,18 @@ SECTIONS
     . = ALIGN(4);
   } >ROM
 
+  /* 固件版本回读记录（fml/src/fml_version.c 的 .fw_version）。
+   * 紧跟向量表放在 ROM 开头附近：回读只需读一小段就能命中，不必读满整片。
+   * 内容是 ASCII：`FMLVER:<项目名>|<YYYYMMDD_VNN>|<日期>`，host 侧按 | 切分。
+   * KEEP 防 --gc-sections 丢弃；成员由 -Wl,-u,g_fml_version_record 从 libfml.a 拉出。
+   */
+  .fw_version (READONLY) :
+  {
+    . = ALIGN(4);
+    KEEP(*(.fw_version))
+    . = ALIGN(4);
+  } >ROM
+
   /* The program code and other data into "ROM" Rom type memory */
   .text :
   {
