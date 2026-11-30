@@ -23,43 +23,10 @@
 #define APL_LED_GRADIENT_DELAY_MS 30U
 
 struct apl_led_dev {
-    const apl_led_ops_t *ops;
     fml_led_handle_t fml;
 };
 
-static int apl_led_dev_init(apl_led_handle_t self)
-{
-    if (self == 0 || self->fml == 0) {
-        return APL_LED_ERR_INIT;
-    }
-    return (fml_led_handle_init(self->fml) == 0) ? APL_LED_OK : APL_LED_ERR_INIT;
-}
-
-static int apl_led_dev_set(apl_led_handle_t self, fml_led_color_t color)
-{
-    if (self == 0 || self->fml == 0) {
-        return APL_LED_ERR_ARG;
-    }
-    return fml_led_handle_set(self->fml, color);
-}
-
-static int apl_led_dev_set_level(apl_led_handle_t self,
-                                 uint8_t red, uint8_t green, uint8_t blue)
-{
-    if (self == 0 || self->fml == 0) {
-        return APL_LED_ERR_ARG;
-    }
-    return fml_led_handle_set_level(self->fml, red, green, blue);
-}
-
-static const apl_led_ops_t s_apl_led_ops = {
-    apl_led_dev_init,
-    apl_led_dev_set,
-    apl_led_dev_set_level,
-};
-
 static struct apl_led_dev s_apl_led_dev = {
-    &s_apl_led_ops,
     0,
 };
 
@@ -186,27 +153,27 @@ apl_led_handle_t apl_led_open(void)
 
 int apl_led_handle_init(apl_led_handle_t self)
 {
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0 || self->fml == 0) {
         return APL_LED_ERR_INIT;
     }
-    return self->ops->init(self);
+    return (fml_led_handle_init(self->fml) == 0) ? APL_LED_OK : APL_LED_ERR_INIT;
 }
 
 int apl_led_handle_set(apl_led_handle_t self, fml_led_color_t color)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set == 0) {
+    if (self == 0 || self->fml == 0) {
         return APL_LED_ERR_ARG;
     }
-    return self->ops->set(self, color);
+    return fml_led_handle_set(self->fml, color);
 }
 
 int apl_led_handle_set_level(apl_led_handle_t self,
                              uint8_t red, uint8_t green, uint8_t blue)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set_level == 0) {
+    if (self == 0 || self->fml == 0) {
         return APL_LED_ERR_ARG;
     }
-    return self->ops->set_level(self, red, green, blue);
+    return fml_led_handle_set_level(self->fml, red, green, blue);
 }
 
 int apl_led_init(void)

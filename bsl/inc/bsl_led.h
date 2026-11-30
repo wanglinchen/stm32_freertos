@@ -25,16 +25,11 @@
 #define BSL_LED_BLUE  (1U << 2)
 #define BSL_LED_MASK_ALL (BSL_LED_RED | BSL_LED_GREEN | BSL_LED_BLUE)
 
-typedef struct {
-    bsl_err_t (*init)(void);
-    bsl_err_t (*set)(unsigned mask);
-    bsl_err_t (*set_level)(uint8_t red, uint8_t green, uint8_t blue);
-} bsl_led_ops_t;
-
 /* 板级 LED 句柄：指向 bsl_core 节点链表里的静态设备对象。
  * 句柄由 bsl_led_open() 从 bsl_core 的节点链表取出，上层只保存句柄，不直接碰 bsl_led.c 的
  * 私有状态。句柄生命周期与固件相同，不需要 close/free。
- * 当前 s_pins/s_tim/s_ready 仍是文件级单实例状态，因此本句柄只封装 ops；
+ * 当前 s_pins/s_tim/s_ready 仍是文件级单实例状态；句柄只做不透明标识，公共入口
+ * 直接调用本文件的 bsl_led_dev_* 实现，不再经 ops 表分发。
  * 要做多路 LED/多板变体时，需把这些状态移进 struct bsl_led_dev。 */
 struct bsl_led_dev;
 typedef const struct bsl_led_dev *bsl_led_handle_t;

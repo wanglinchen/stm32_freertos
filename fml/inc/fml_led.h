@@ -10,8 +10,8 @@
  *
  * 句柄模型与 Linux 缩微版一致：
  *   - fml_led_open() 从 fml_core 节点链表取 "led" 节点，返回不透明句柄；
- *   - fml_led_handle_init() 第一次调用时通过 bsl_led_open() 缓存 BSL 句柄，
- *     之后所有设色都走这个 BSL 句柄；
+ *   - fml_led_handle_init/set/set_level() 直接调用本文件 fml_led_dev_*，不经 ops 表；
+ *   - 首次 init 通过 bsl_led_open() 缓存 BSL 句柄，之后所有设色都走这个 BSL 句柄；
  *   - apl 只持有 fml_led_handle_t，不直接碰 bsl/fml 内部状态。
  *
  * 旧的无句柄接口保留为兼容包装，内部等价于 open + handle 调用。
@@ -30,12 +30,6 @@ typedef enum {
     FML_LED_CYAN = 6,    /* G + B */
     FML_LED_WHITE = 7,   /* R + G + B */
 } fml_led_color_t;
-
-typedef struct {
-    int (*init)(fml_led_handle_t self);
-    int (*set)(fml_led_handle_t self, fml_led_color_t color);
-    int (*set_level)(fml_led_handle_t self, uint8_t red, uint8_t green, uint8_t blue);
-} fml_led_ops_t;
 
 /* 从 fml_core 节点链表取 LED 句柄；未注册返回 NULL。 */
 fml_led_handle_t fml_led_open(void);

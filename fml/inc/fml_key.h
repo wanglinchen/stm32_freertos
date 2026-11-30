@@ -28,15 +28,6 @@ typedef enum {
 
 typedef struct fml_key_dev *fml_key_handle_t;
 
-typedef struct {
-    int (*init)(fml_key_handle_t self);
-    /* 返回事件数（0..max）；读失败返回负的 bsl_err_t。 */
-    int (*poll)(fml_key_handle_t self,
-                uint32_t now_ms,
-                fml_key_event_t *events,
-                unsigned max);
-} fml_key_ops_t;
-
 fml_key_handle_t fml_key_open(void);
 int fml_key_handle_init(fml_key_handle_t self);
 int fml_key_handle_poll(fml_key_handle_t self,

@@ -252,22 +252,16 @@ static bsl_err_t bsl_key_dev_read(unsigned *mask)
     return BSL_OK;
 }
 
-static const bsl_key_ops_t s_bsl_key_ops = {
-    bsl_key_dev_init,
-    bsl_key_dev_read,
-};
-
 struct bsl_key_dev {
-    const bsl_key_ops_t *ops;
+    uint8_t present; /* 不透明句柄的占位字段；状态仍在文件级单实例里。 */
 };
 
 static struct bsl_key_dev s_bsl_key_dev = {
-    &s_bsl_key_ops,
+    0U,
 };
 
 static bsl_node_t s_bsl_key_node = {
     "key",
-    &s_bsl_key_ops,
     &s_bsl_key_dev,
     0,
 };
@@ -296,18 +290,18 @@ bsl_key_handle_t bsl_key_open(void)
 
 bsl_err_t bsl_key_handle_init(bsl_key_handle_t self)
 {
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return self->ops->init();
+    return bsl_key_dev_init();
 }
 
 bsl_err_t bsl_key_handle_read(bsl_key_handle_t self, unsigned *mask)
 {
-    if (self == 0 || self->ops == 0 || self->ops->read == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return self->ops->read(mask);
+    return bsl_key_dev_read(mask);
 }

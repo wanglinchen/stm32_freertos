@@ -20,12 +20,6 @@
 
 typedef struct bsl_key_dev *bsl_key_handle_t;
 
-typedef struct {
-    bsl_err_t (*init)(void);
-    /* 返回位掩码：bit0=KEY1、bit1=KEY2，1=按下。 */
-    bsl_err_t (*read)(unsigned *mask);
-} bsl_key_ops_t;
-
 bsl_err_t bsl_key_handle_init(bsl_key_handle_t self);
 bsl_err_t bsl_key_handle_read(bsl_key_handle_t self, unsigned *mask);
 

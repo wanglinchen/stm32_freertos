@@ -25,7 +25,6 @@ typedef struct {
 } combo_state_t;
 
 struct fml_key_dev {
-    const fml_key_ops_t *ops;
     bsl_key_handle_t bsl;
     key_state_t key[BSL_KEY_COUNT];
     combo_state_t combo;
@@ -38,13 +37,7 @@ static int fml_key_dev_poll(fml_key_handle_t self,
                             fml_key_event_t *events,
                             unsigned max);
 
-static const fml_key_ops_t s_fml_key_ops = {
-    fml_key_dev_init,
-    fml_key_dev_poll,
-};
-
 static struct fml_key_dev s_fml_key_dev = {
-    &s_fml_key_ops,
     0,
     {{0U, 0U, 0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U, 0U, 0U}},
     {0U, 0U, 0U},
@@ -242,7 +235,6 @@ static int fml_key_dev_poll(fml_key_handle_t self,
 
 static fml_node_t s_fml_key_node = {
     "key",
-    &s_fml_key_ops,
     &s_fml_key_dev,
     0,
 };
@@ -266,10 +258,10 @@ fml_key_handle_t fml_key_open(void)
 
 int fml_key_handle_init(fml_key_handle_t self)
 {
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return self->ops->init(self);
+    return fml_key_dev_init(self);
 }
 
 int fml_key_handle_poll(fml_key_handle_t self,
@@ -277,10 +269,10 @@ int fml_key_handle_poll(fml_key_handle_t self,
                         fml_key_event_t *events,
                         unsigned max)
 {
-    if (self == 0 || self->ops == 0 || self->ops->poll == 0) {
+    if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return self->ops->poll(self, now_ms, events, max);
+    return fml_key_dev_poll(self, now_ms, events, max);
 }
 
 void fml_key_register_node(void)

@@ -13,7 +13,6 @@
 #include "bsl_led.h"
 
 struct fml_led_dev {
-    const fml_led_ops_t *ops;
     bsl_led_handle_t bsl;
 };
 
@@ -51,20 +50,12 @@ static int fml_led_dev_set_level(fml_led_handle_t self,
     return (int)bsl_led_handle_set_level(self->bsl, red, green, blue);
 }
 
-static const fml_led_ops_t s_fml_led_ops = {
-    fml_led_dev_init,
-    fml_led_dev_set,
-    fml_led_dev_set_level,
-};
-
 static struct fml_led_dev s_fml_led_dev = {
-    &s_fml_led_ops,
     0,
 };
 
 static fml_node_t s_fml_led_node = {
     "led",
-    &s_fml_led_ops,
     &s_fml_led_dev,
     0,
 };
@@ -88,27 +79,27 @@ fml_led_handle_t fml_led_open(void)
 
 int fml_led_handle_init(fml_led_handle_t self)
 {
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return self->ops->init(self);
+    return fml_led_dev_init(self);
 }
 
 int fml_led_handle_set(fml_led_handle_t self, fml_led_color_t color)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set == 0) {
+    if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return self->ops->set(self, color);
+    return fml_led_dev_set(self, color);
 }
 
 int fml_led_handle_set_level(fml_led_handle_t self,
                              uint8_t red, uint8_t green, uint8_t blue)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set_level == 0) {
+    if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return self->ops->set_level(self, red, green, blue);
+    return fml_led_dev_set_level(self, red, green, blue);
 }
 
 int fml_led_init(void)

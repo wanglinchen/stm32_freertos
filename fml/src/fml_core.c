@@ -38,7 +38,7 @@ int fml_core_register_node(fml_node_t *node)
 {
     const fml_node_t *p;
 
-    if (node == 0 || node->name == 0 || node->ops == 0) {
+    if (node == 0 || node->name == 0 || node->data == 0) {
         return 1;
     }
     for (p = s_node_head; p != 0; p = p->next) {
@@ -91,13 +91,8 @@ static int fml_core_dev_init(struct fml_core_dev *self)
     return 0;
 }
 
-static const fml_core_ops_t s_fml_core_ops = {
-    fml_core_dev_init,
-};
-
 static fml_node_t s_fml_core_node = {
     "core",
-    &s_fml_core_ops,
     &s_fml_core_dev,
     0,
 };
@@ -114,17 +109,12 @@ static void __attribute__((constructor)) fml_core_register_self_ctor(void)
 
 int fml_core_init(void)
 {
-    const fml_core_ops_t *ops;
     const fml_node_t *node;
 
     fml_core_register_self();
     node = fml_core_find_node("core");
-    if (node == 0 || node->ops == 0 || node->data == 0) {
+    if (node == 0 || node->data == 0) {
         return 1;
     }
-    ops = (const fml_core_ops_t *)node->ops;
-    if (ops->init == 0) {
-        return 1;
-    }
-    return ops->init((struct fml_core_dev *)node->data);
+    return fml_core_dev_init((struct fml_core_dev *)node->data);
 }

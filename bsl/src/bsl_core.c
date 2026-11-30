@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 struct bsl_core_dev {
-    const bsl_core_ops_t *ops;
+    uint8_t present; /* 不透明句柄的占位字段；状态仍在文件级单实例里。 */
 };
 
 static bsl_node_t *s_node_head;
@@ -37,7 +37,7 @@ int bsl_core_register_node(bsl_node_t *node)
 {
     const bsl_node_t *p;
 
-    if (node == 0 || node->name == 0 || node->ops == 0) {
+    if (node == 0 || node->name == 0 || node->data == 0) {
         return 1;
     }
     for (p = s_node_head; p != 0; p = p->next) {
@@ -94,18 +94,12 @@ static bsl_err_t bsl_core_dev_peripheral_init(void)
     return BSL_OK;
 }
 
-static const bsl_core_ops_t s_bsl_core_ops = {
-    bsl_core_dev_init,
-    bsl_core_dev_peripheral_init,
-};
-
 static struct bsl_core_dev s_bsl_core_dev = {
-    &s_bsl_core_ops,
+    0U,
 };
 
 static bsl_node_t s_bsl_core_node = {
     "core",
-    &s_bsl_core_ops,
     &s_bsl_core_dev,
     0,
 };
@@ -131,11 +125,11 @@ int bsl_core_handle_init(bsl_core_handle_t self)
 {
     int rc;
 
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return 1;
     }
-    rc = self->ops->init();
+    rc = bsl_core_dev_init();
     g_bsl_last_error = (rc == 0) ? BSL_OK : BSL_ERR_IO;
     return rc;
 }
@@ -144,11 +138,11 @@ bsl_err_t bsl_core_handle_peripheral_init(bsl_core_handle_t self)
 {
     bsl_err_t rc;
 
-    if (self == 0 || self->ops == 0 || self->ops->peripheral_init == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    rc = self->ops->peripheral_init();
+    rc = bsl_core_dev_peripheral_init();
     g_bsl_last_error = rc;
     return rc;
 }

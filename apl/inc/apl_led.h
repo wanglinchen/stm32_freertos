@@ -12,7 +12,9 @@
  *
  * 句柄链：
  *   apl_led_open() -> fml_led_open() -> fml_core 节点链表
- *   apl_led_handle_init() -> fml_led_handle_init() -> bsl_led_handle_t
+ *   apl_led_handle_init/set/set_level() -> 校验句柄后直接调 fml_led_handle_*
+ *
+ * 公共句柄入口直接实现，不经 ops 表；没有额外的单行 dev 包装。
  *
  * 旧的无句柄接口保留为兼容包装；任务注册由 apl_led.c 的构造函数完成，
  * 挂进 apl_core 任务链表，与功能句柄表分离。
@@ -20,12 +22,6 @@
 
 struct apl_led_dev;
 typedef struct apl_led_dev *apl_led_handle_t;
-
-typedef struct {
-    int (*init)(apl_led_handle_t self);
-    int (*set)(apl_led_handle_t self, fml_led_color_t color);
-    int (*set_level)(apl_led_handle_t self, uint8_t red, uint8_t green, uint8_t blue);
-} apl_led_ops_t;
 
 /* 从 fml_core 链表拿 LED 功能句柄；未注册返回 NULL。 */
 apl_led_handle_t apl_led_open(void);

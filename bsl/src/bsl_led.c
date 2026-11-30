@@ -472,23 +472,16 @@ static bsl_err_t bsl_led_dev_set(unsigned mask)
     return bsl_led_dev_set_level(red, green, blue);
 }
 
-static const bsl_led_ops_t s_bsl_led_ops = {
-    bsl_led_dev_init,
-    bsl_led_dev_set,
-    bsl_led_dev_set_level,
-};
-
 struct bsl_led_dev {
-    const bsl_led_ops_t *ops;
+    uint8_t present; /* 不透明句柄的占位字段；状态仍在文件级单实例里。 */
 };
 
 static struct bsl_led_dev s_bsl_led_dev = {
-    &s_bsl_led_ops,
+    0U,
 };
 
 static bsl_node_t s_bsl_led_node = {
     "led",
-    &s_bsl_led_ops,
     &s_bsl_led_dev,
     0,
 };
@@ -512,30 +505,30 @@ bsl_led_handle_t bsl_led_open(void)
 
 bsl_err_t bsl_led_handle_init(bsl_led_handle_t self)
 {
-    if (self == 0 || self->ops == 0 || self->ops->init == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return self->ops->init();
+    return bsl_led_dev_init();
 }
 
 bsl_err_t bsl_led_handle_set(bsl_led_handle_t self, unsigned mask)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return self->ops->set(mask);
+    return bsl_led_dev_set(mask);
 }
 
 bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
                                    uint8_t red, uint8_t green, uint8_t blue)
 {
-    if (self == 0 || self->ops == 0 || self->ops->set_level == 0) {
+    if (self == 0) {
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return self->ops->set_level(red, green, blue);
+    return bsl_led_dev_set_level(red, green, blue);
 }
 
 bsl_err_t bsl_led_init(void)

@@ -20,15 +20,9 @@
 
 typedef struct bsl_node {
     const char *name;
-    const void *ops;
     void *data;
     struct bsl_node *next;
 } bsl_node_t;
-
-typedef struct {
-    int (*init)(void);                    /* HAL_Init；0 = 成功，1 = 失败 */
-    bsl_err_t (*peripheral_init)(void);   /* DTB 头部校验；BSL_OK / BSL_ERR_INVAL */
-} bsl_core_ops_t;
 
 /* 注册/查表；注册返回 0=成功，1=空指针/重名/节点已在链表里。 */
 int bsl_core_register_node(bsl_node_t *node);
