@@ -1,7 +1,7 @@
 /* 板级串口：bsl_serial.c
  * 目标板：野火 F429 挑战者 V2，USART1 (PA9/PA10, AF7, 115200 8N1)。
  *
- * 只做字节传输；日志级别/前缀/格式化/banner 与 panic 环形缓冲在 fml_log。
+ * 只做字节传输；运行期等级阈值在 hal_log，前缀/格式化/banner 与 panic 环形缓冲在 fml_log。
  * 实例、波特率、TX/RX 引脚都从 DTB 的 `brd,usart-ch340` 节点取，不写第二份板级常量。
  *
  * RX 走 USART1 中断 + 本地环形缓冲：AT 控制通道不能靠 20 ms 轮询摸 DR，
@@ -217,6 +217,16 @@ void bsl_serial_set_log_enabled(int enabled)
 int bsl_serial_log_enabled(void)
 {
     return (s_log_enabled != 0U);
+}
+
+void bsl_serial_set_log_level(uint8_t level)
+{
+    hal_log_set_level(level);
+}
+
+uint8_t bsl_serial_log_level(void)
+{
+    return hal_log_level();
 }
 
 void bsl_serial_write(const char *s)

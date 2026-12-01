@@ -13,6 +13,7 @@
 #include <stdint.h>
 
 #define FML_AT_LINE_MAX 64U
+#define FML_AT_LOGLEVEL_PREFIX "AT+LOGLEVEL="
 
 static char s_line[FML_AT_LINE_MAX];
 static unsigned s_line_len;
@@ -36,6 +37,53 @@ static int at_equal(const char *a, const char *b)
         b++;
     }
     return (*a == '\0') && (*b == '\0');
+}
+
+static int at_prefix(const char *line, const char *prefix)
+{
+    if (line == 0 || prefix == 0) {
+        return 0;
+    }
+    while (*prefix != '\0') {
+        if (*line == '\0' || at_upper(*line) != at_upper(*prefix)) {
+            return 0;
+        }
+        line++;
+        prefix++;
+    }
+    return 1;
+}
+
+static int at_level_parse(const char *s, uint8_t *out)
+{
+    if (s == 0 || out == 0 || s[0] == '\0') {
+        return 0;
+    }
+    if (s[0] >= '0' && s[0] <= '4' && s[1] == '\0') {
+        *out = (uint8_t)(s[0] - '0');
+        return 1;
+    }
+    if (at_equal(s, "CRITICAL") || at_equal(s, "CRIT")) {
+        *out = FML_LOG_LEVEL_CRITICAL;
+        return 1;
+    }
+    if (at_equal(s, "ERROR") || at_equal(s, "ERR")) {
+        *out = FML_LOG_LEVEL_ERROR;
+        return 1;
+    }
+    if (at_equal(s, "WARN") || at_equal(s, "WARNING")) {
+        *out = FML_LOG_LEVEL_WARN;
+        return 1;
+    }
+    if (at_equal(s, "INFO") || at_equal(s, "INF")) {
+        *out = FML_LOG_LEVEL_INFO;
+        return 1;
+    }
+    if (at_equal(s, "DEBUG") || at_equal(s, "DBG")) {
+        *out = FML_LOG_LEVEL_DEBUG;
+        return 1;
+    }
+    return 0;
 }
 
 static void at_reply(const char *s)
@@ -98,8 +146,30 @@ static void at_handle_line(char *line)
         return;
     }
 
+    if (at_equal(line, "AT+LOGLEVEL?")) {
+        at_reply("+LOGLEVEL:");
+        at_reply(fml_log_level_name(fml_log_get_level()));
+        at_reply("\r\n");
+        at_reply("OK\r\n");
+        return;
+    }
+
+    if (at_prefix(line, FML_AT_LOGLEVEL_PREFIX)) {
+        char *value = at_trim(line + sizeof(FML_AT_LOGLEVEL_PREFIX) - 1U);
+        uint8_t level;
+
+        if (at_level_parse(value, &level) != 0) {
+            fml_log_set_level(level);
+            at_reply("OK\r\n");
+        } else {
+            at_reply("ERROR\r\n");
+        }
+        return;
+    }
+
     if (at_equal(line, "AT+HELP")) {
-        at_reply("+HELP:AT,AT+LOG?,AT+LOG=0,AT+LOG=1\r\n");
+        at_reply("+HELP:AT,AT+LOG?,AT+LOG=0,AT+LOG=1,"
+                 "AT+LOGLEVEL?,AT+LOGLEVEL=CRITICAL|ERROR|WARN|INFO|DEBUG\r\n");
         at_reply("OK\r\n");
         return;
     }

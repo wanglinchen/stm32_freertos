@@ -5,34 +5,42 @@
  * OS 抽象层日志接口：OSL 只通过本层接口打印，输出行带 [OSL][模块] 标签。
  * 出口复用 osl_boot 的调试 UART 钩子；banner 之前 writer 未注册时静默，
  * 不反向依赖 bsl/fml。模块名为空时输出 `[?]`。
+ *
+ * 等级阈值只有一份，在 hal_log；OSL 在 HAL 允许的边上直接查。
+ * 0 CRITICAL < 1 ERROR < 2 WARN < 3 INFO < 4 DEBUG。
  */
 
-#define OSL_LOG_LEVEL_ERR 1U
-#define OSL_LOG_LEVEL_INF 2U
-#define OSL_LOG_LEVEL_DBG 3U
+#include <stdint.h>
 
-#ifndef OSL_LOG_LEVEL
-#define OSL_LOG_LEVEL OSL_LOG_LEVEL_INF
-#endif
+#define OSL_LOG_LEVEL_CRITICAL 0U
+#define OSL_LOG_LEVEL_ERROR 1U
+#define OSL_LOG_LEVEL_WARN 2U
+#define OSL_LOG_LEVEL_INFO 3U
+#define OSL_LOG_LEVEL_DEBUG 4U
 
-void osl_log_mod_puts(const char *mod, const char *s);
+/* 兼容旧短名；新增代码优先用全名。 */
+#define OSL_LOG_LEVEL_CRIT OSL_LOG_LEVEL_CRITICAL
+#define OSL_LOG_LEVEL_ERR OSL_LOG_LEVEL_ERROR
+#define OSL_LOG_LEVEL_INF OSL_LOG_LEVEL_INFO
+#define OSL_LOG_LEVEL_DBG OSL_LOG_LEVEL_DEBUG
 
-#if OSL_LOG_LEVEL >= OSL_LOG_LEVEL_ERR
-#define OSL_LOG_ERR(mod, msg) osl_log_mod_puts(mod, msg)
-#else
-#define OSL_LOG_ERR(mod, msg) ((void)0)
-#endif
+void osl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
-#if OSL_LOG_LEVEL >= OSL_LOG_LEVEL_INF
-#define OSL_LOG_INF(mod, msg) osl_log_mod_puts(mod, msg)
-#else
-#define OSL_LOG_INF(mod, msg) ((void)0)
-#endif
+#define OSL_LOG_CRITICAL(mod, msg) \
+    osl_log_mod_puts(OSL_LOG_LEVEL_CRITICAL, mod, msg)
+#define OSL_LOG_ERROR(mod, msg) \
+    osl_log_mod_puts(OSL_LOG_LEVEL_ERROR, mod, msg)
+#define OSL_LOG_WARN(mod, msg) \
+    osl_log_mod_puts(OSL_LOG_LEVEL_WARN, mod, msg)
+#define OSL_LOG_INFO(mod, msg) \
+    osl_log_mod_puts(OSL_LOG_LEVEL_INFO, mod, msg)
+#define OSL_LOG_DEBUG(mod, msg) \
+    osl_log_mod_puts(OSL_LOG_LEVEL_DEBUG, mod, msg)
 
-#if OSL_LOG_LEVEL >= OSL_LOG_LEVEL_DBG
-#define OSL_LOG_DBG(mod, msg) osl_log_mod_puts(mod, msg)
-#else
-#define OSL_LOG_DBG(mod, msg) ((void)0)
-#endif
+/* 旧宏名保留，等价于上面的全名。 */
+#define OSL_LOG_CRIT(mod, msg) OSL_LOG_CRITICAL(mod, msg)
+#define OSL_LOG_ERR(mod, msg) OSL_LOG_ERROR(mod, msg)
+#define OSL_LOG_INF(mod, msg) OSL_LOG_INFO(mod, msg)
+#define OSL_LOG_DBG(mod, msg) OSL_LOG_DEBUG(mod, msg)
 
 #endif

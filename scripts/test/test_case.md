@@ -26,7 +26,7 @@
 | TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
-| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 123 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
+| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 128 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
 
 ## B. 启动、时钟、复位原因、看门狗
 
@@ -64,11 +64,12 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | `userdebug` 收到 banner；`user` 默认静默，发 `AT+LOG=1` 后收到 `OK` + banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 手工 |
-| TC-U02 | 日志等级 | — | 临时把 `FML_LOG_LEVEL` / `APL_LOG_LEVEL` 改 `ERR` 后编译 | 对应层的前端宏编译成 `(void)0`，不再打印；FML 级改 ERR 会连 banner 一起去掉，APL 级只影响 APL 业务日志 | H+M | 手工 |
+| TC-U02 | 运行期日志等级 | `userdebug` 档 ELF + CH340 | 不改源码；`AT+LOGLEVEL?`、`AT+LOGLEVEL=ERROR`、按 KEY1、`AT+LOGLEVEL=INFO`、按 KEY1、`AT+LOGLEVEL?` | `?` 回 `+LOGLEVEL:INFO`+`OK`；设 ERROR 后 `[APL][key]` 被过滤；设回 INFO 后恢复；最后 `?` 回 `+LOGLEVEL:INFO`。banner/version 是启动握手，任何等级下都保留 | B | 手工 |
 | TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | `fml_log` 的 256 B 环形缓冲保留最近字节，panic 前倒出；UART 未就绪时保留不丢，不阻塞等 UART | B | 手工 |
 | TC-U04 | label 展示裁剪 | — | 读启动 banner | DTB label `USART1_CH340` 原样保存在 `bsl_serial_label()`，banner 由 `fml_log` 截到 `_` 前输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
 | TC-U05 | user 档日志默认关 | `user` 档 ELF + CH340 串口 | 复位后不发命令抓 3 s；再发 `AT+LOG=1` | 复位后 3 s 内无 banner/日志；`AT+LOG=1` 回 `OK`，随后补发 `\r\nstm32f429: USART1 115200 debug ready\r\n` 与 `[FML][fw] version <YYYYMMDD_VNN>\r\n` | B | 手工 |
 | TC-U06 | AT 开关幂等 | `userdebug` 档 ELF + CH340 | `AT`、`AT+LOG?`、`AT+LOG=0`、`AT+LOG?`、`AT+LOG=1`、`AT+UNKNOWN` | 依次回 `OK`、`+LOG:1`+`OK`、`OK`（随后日志静默）、`+LOG:0`+`OK`、`OK`（日志恢复）、`ERROR`；`AT+LOG=1` 在 `user` 档额外补发 ring 内容 | B | 手工 |
+| TC-U07 | AT 等级边界 | `userdebug` 档 + CH340 | `AT+LOGLEVEL=?`、`AT+LOGLEVEL=crit`、`AT+LOGLEVEL=err`、`AT+LOGLEVEL=warn`、`AT+LOGLEVEL=inf`、`AT+LOGLEVEL=dbg`、`AT+LOGLEVEL=4`、`AT+LOGLEVEL=9`、`AT+LOGLEVEL=OFF` | 五个短名分别回 `OK`；`4` 回 `OK` 且 `?` 为 `DEBUG`；`9`/`OFF`/`=?` 回 `ERROR`；等级不改变 `AT+LOG` 的 0/1 状态 | B | 手工 |
 
 ## E. FreeRTOS 线程与健康统计
 
@@ -107,9 +108,9 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=103904 / data=188 / bss=7792`（2026-12-01 V31 基线），出 elf/hex/bin/map | H | 已覆盖 |
-| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=106904 / data=168 / bss=6464`，含断言与日志 | H | 已覆盖 |
-| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V31.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
+| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=104516 / data=192 / bss=7792`（2026-12-01 V32 基线），出 elf/hex/bin/map | H | 已覆盖 |
+| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=109012 / data=196 / bss=7792`（2026-12-01 V32 基线），含断言与日志 | H | 已覆盖 |
+| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V32.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
 | TC-R04 | 发布快照四件套 | 构建成功 | 列 `out/<档>/release/<时间戳>/` | elf/hex/bin/map 四份齐全且大小非零 | H | 已覆盖 |
 | TC-R05 | 产物强符号 | — | `arm-none-eabi-nm <elf>` | `main`、`vTaskStartScheduler` 为强符号；四个 fault handler 为 `T` 且不等于 `Default_Handler` | H | 手工 |
 
@@ -117,7 +118,7 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32f429_20261201_V31.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
+| TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32f429_20261201_V32.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
 | TC-F02 | 现场快照可生成 | 同上 | `python scripts\debug\capture.py <问题>` | 生成 `scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md`，含 PC/LR 符号、`g_boot_stage`、`g_bsl_last_error`、panic、RCC/PWR/GPIOH | B | 手工 |
 
 ## J. 稳定性回归（`scripts/test/test.py`）

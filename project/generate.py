@@ -89,18 +89,6 @@ VARIANT_MAKE_OPTS: dict[str, dict[str, str]] = {
     BUILD_VARIANT_USERDEBUG: {"OPT": "-Og", "DEBUG": "-g3"},
     BUILD_VARIANT_USER: {"OPT": "-Os", "DEBUG": "-g0"},
 }
-VARIANT_LAYER_LOG_DEFCONFIG: dict[str, dict[str, str]] = {
-    BUILD_VARIANT_USERDEBUG: {
-        "CONFIG_FML_LOG_LEVEL": "2",
-        "CONFIG_APL_LOG_LEVEL": "2",
-        "CONFIG_OSL_LOG_LEVEL": "2",
-    },
-    BUILD_VARIANT_USER: {
-        "CONFIG_FML_LOG_LEVEL": "1",
-        "CONFIG_APL_LOG_LEVEL": "1",
-        "CONFIG_OSL_LOG_LEVEL": "1",
-    },
-}
 
 
 def out_profile_root(variant: str) -> Path:
@@ -179,11 +167,16 @@ API_KEEP_SYMBOLS = (
     "bsl_serial_write_raw",
     "bsl_serial_set_log_enabled",
     "bsl_serial_log_enabled",
+    "bsl_serial_set_log_level",
+    "bsl_serial_log_level",
     "bsl_serial_read_byte",
     "fml_at_init",
     "fml_at_poll",
     "fml_log_layer_mod_puts",
     "fml_log_mod_puts",
+    "fml_log_set_level",
+    "fml_log_get_level",
+    "fml_log_level_name",
     "fml_log_put_dec",
     "fml_log_puts",
     "fml_log_startup_banner",
@@ -199,6 +192,9 @@ API_KEEP_SYMBOLS = (
     "fml_beep_beep",
     "hal_log_mod_puts",
     "hal_log_set_writer",
+    "hal_log_set_level",
+    "hal_log_level",
+    "hal_log_level_allows",
     "osl_debug_uart_write",
     "osl_debug_uart_set_writer",
     "osl_health_stack_mark",

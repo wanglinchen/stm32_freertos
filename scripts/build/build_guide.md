@@ -134,7 +134,7 @@ g_fml_version_record（.fw_version 段里的 `FMLVER:<项目名>|<版本号>|<�
 串口启动 banner 后面会多打一行：
 
 ```text
-[FML][fw] version 20261201_V31
+[FML][fw] version 20261201_V32
 ```
 
 banner 本体随工程名变为 40 字节，`test.py reset` 的逐字节判据不变。

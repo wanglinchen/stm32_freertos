@@ -73,10 +73,42 @@ void fml_log_put_dec(int value)
     fml_log_puts(p);
 }
 
-void fml_log_layer_mod_puts(const char *layer, const char *mod, const char *s)
+void fml_log_set_level(uint8_t level)
+{
+    bsl_serial_set_log_level(level);
+}
+
+uint8_t fml_log_get_level(void)
+{
+    return bsl_serial_log_level();
+}
+
+const char *fml_log_level_name(uint8_t level)
+{
+    switch (level) {
+    case FML_LOG_LEVEL_CRITICAL:
+        return "CRITICAL";
+    case FML_LOG_LEVEL_ERROR:
+        return "ERROR";
+    case FML_LOG_LEVEL_WARN:
+        return "WARN";
+    case FML_LOG_LEVEL_INFO:
+        return "INFO";
+    case FML_LOG_LEVEL_DEBUG:
+        return "DEBUG";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+void fml_log_layer_mod_puts(uint8_t level, const char *layer,
+                            const char *mod, const char *s)
 {
     const char *module = "?";
 
+    if (level > fml_log_get_level()) {
+        return;
+    }
     if (layer == NULL || layer[0] == '\0') {
         return;
     }
@@ -93,9 +125,9 @@ void fml_log_layer_mod_puts(const char *layer, const char *mod, const char *s)
     }
 }
 
-void fml_log_mod_puts(const char *mod, const char *s)
+void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
-    fml_log_layer_mod_puts("FML", mod, s);
+    fml_log_layer_mod_puts(level, "FML", mod, s);
 }
 
 void fml_log_dump_ring(void)
@@ -138,7 +170,7 @@ void fml_log_startup_banner(void)
     fml_log_puts(" ");
     fml_log_put_dec((int)bsl_serial_baud());
     fml_log_puts(" debug ready\r\n");
-    fml_log_layer_mod_puts("FML", "fw", "version ");
+    fml_log_puts("[FML][fw] version ");
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
 }

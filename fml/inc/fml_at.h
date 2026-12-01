@@ -8,11 +8,12 @@
  *   AT             -> OK
  *   AT+LOG?        -> +LOG:0/1，随后 OK
  *   AT+LOG=0/1     -> 关闭/打开全部日志出口，随后 OK
+ *   AT+LOGLEVEL?   -> +LOGLEVEL:CRITICAL/ERROR/WARN/INFO/DEBUG，随后 OK
+ *   AT+LOGLEVEL=x  -> 设置五层统一日志等级，随后 OK；x 见下
  *   AT+HELP        -> 命令列表，随后 OK
  *
- * AT 应答走 bsl_serial_write_raw()，不受日志开关影响；AT+LOG=1 打开日志后
- * 会把 fml_log 的 256 B 环形缓冲倒出来，因此 user 档也能看到启动 banner
- * 和 version 行（它们在上电时已写入 ring，只是没有从 UART 发出）。
+ * 等级阈值：0 CRITICAL < 1 ERROR < 2 WARN < 3 INFO < 4 DEBUG；也接受数字 0..4。
+ * 等级只过滤日志，不改变 AT 应答；日志总开关仍是 AT+LOG=0/1。
  */
 void fml_at_init(void);
 void fml_at_poll(void);

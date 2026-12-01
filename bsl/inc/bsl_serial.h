@@ -39,6 +39,13 @@ void bsl_serial_write_raw(const char *s);
 void bsl_serial_set_log_enabled(int enabled);
 int bsl_serial_log_enabled(void);
 
+/*
+ * 运行期日志等级：0 CRITICAL < 1 ERROR < 2 WARN < 3 INFO < 4 DEBUG。
+ * 阈值本体只有一份，存放在 hal_log；这里只做转发给 FML/APL 的桥。
+ */
+void bsl_serial_set_log_level(uint8_t level);
+uint8_t bsl_serial_log_level(void);
+
 /* 非阻塞读一个 RX 字节：1=读到，0=当前没有数据。 */
 int bsl_serial_read_byte(char *out);
 
