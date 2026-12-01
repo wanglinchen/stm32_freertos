@@ -26,6 +26,13 @@ LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_AT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_at.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
 ifeq ($(CONFIG_APL_SRC_APL_CORE),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_core.o
 endif

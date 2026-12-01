@@ -98,7 +98,7 @@ SYMS: dict[str, int] = {
     "g_iwdg_sync_fail": 1,   # 看门狗 PR/RLR 同步失败计数
     "g_bsl_last_error": 1,   # bsl 最近一次细分的 FDT/LED 错误码
     "g_heap_free_min": 1,    # FreeRTOS 堆历史最低（未用堆时 UNSET）
-    "g_stack_free_min": 2,   # [0]=LED app 栈，[1]=保留槽（当前无调用点，应为 UNSET）
+    "g_stack_free_min": 3,   # [0]=LED、[1]=key、[2]=AT 三个 app 任务
     "g_stack_slot_err": 1,   # 健康统计槽号越界计数
 }
 
@@ -199,6 +199,7 @@ def snapshot(syms: dict[str, list[int]]) -> dict[str, object]:
         "heap_free_min": syms["g_heap_free_min"][0],
         "stack_free_min0": syms["g_stack_free_min"][0],
         "stack_free_min1": syms["g_stack_free_min"][1],
+        "stack_free_min2": syms["g_stack_free_min"][2],
         "stack_slot_err": syms["g_stack_slot_err"][0],
         "tick_ms": syms["g_tick_ms"][0],
     }
@@ -229,11 +230,16 @@ def invariants(snap: dict[str, object]) -> list[str]:
             bad.append(
                 f"g_stack_free_min[0]={stack0}，超出 1..{STACK_WORDS_DEFAULT} word；"
                 "0 表示栈已用尽")
-        # 槽 1 是任务池第二个槽位的保留槽，当前无调用点，正常保持 UNSET。
-        stack1 = int(snap["stack_free_min1"])
-        if stack1 != 0xFFFFFFFF and not 1 <= stack1 <= STACK_WORDS_DEFAULT:
-            bad.append(
-                f"g_stack_free_min[1]={stack1}，保留槽被写入了越界值")
+        # 槽 1/2 分别是 key app 与 AT app；三个槽都应采到 1..STACK_WORDS_DEFAULT。
+        for idx, label in ((1, "key"), (2, "AT")):
+            value = int(snap[f"stack_free_min{idx}"])
+            if value == 0xFFFFFFFF:
+                bad.append(
+                    f"g_stack_free_min[{idx}]=UNSET，{label} 任务没有采到栈水位")
+            elif not 1 <= value <= STACK_WORDS_DEFAULT:
+                bad.append(
+                    f"g_stack_free_min[{idx}]={value}，超出 1..{STACK_WORDS_DEFAULT} word；"
+                    "0 表示栈已用尽")
     return bad
 
 
@@ -276,13 +282,20 @@ def open_port(port: str):
     return ser
 
 
-def capture_boot(port: str, window: float) -> bytes:
+def capture_boot(port: str, window: float, variant: str = "userdebug") -> bytes:
     """复位一次并抓启动串口。端口先开再复位：banner 在复位后几毫秒就发完，
-    端口晚开就只剩驱动缓冲区里的残缺尾巴。"""
+    端口晚开就只剩驱动缓冲区里的残缺尾巴。
+
+    user 档默认关闭日志；复位后发 AT+LOG=1，让 fml_at 把启动 banner/version
+    从 ring 里补发出来。返回内容会带一行 `OK\\r\\n`，由 check_reset 剥掉。
+    """
     ser = open_port(port)
     try:
         ser.reset_input_buffer()                       # 清掉复位前残留
         cap.run_openocd(["init", "reset", "shutdown"])  # 复位后放行
+        if variant == "user":
+            time.sleep(0.2)                            # 等调度器和 AT 任务起来
+            ser.write(b"AT+LOG=1\r\n")
         buf = bytearray()
         t0 = last = time.monotonic()
         while time.monotonic() - t0 < window:
@@ -446,7 +459,8 @@ def check_led_pwm() -> None:
             {"arr": arr, "ccr": ccr, "frequency_hz": 84000000 // span})
 
 
-def check_reset(port: str, elf: Path, cycles: int, window: float) -> None:
+def check_reset(port: str, elf: Path, cycles: int, window: float,
+                variant: str = "userdebug") -> None:
     """N 轮复位：banner 逐字节稳定 + 运行态快照轮间一致 + 不变量成立。"""
     addrs = resolve_syms(elf)
     names = list(SYMS)
@@ -454,7 +468,9 @@ def check_reset(port: str, elf: Path, cycles: int, window: float) -> None:
     baselines: list[bytes] = []
     snaps: list[dict[str, object]] = []
     for i in range(1, cycles + 1):
-        boot = capture_boot(port, window)
+        boot = capture_boot(port, window, variant)
+        if variant == "user" and boot.startswith(b"OK\r\n"):
+            boot = boot[len(b"OK\r\n"):]       # 剥掉 AT+LOG=1 的应答行
         time.sleep(1.2)                      # 让设备初始化和 LED 首次设色跑完再读
         snap = snapshot(read_syms(addrs, names))
 
@@ -490,7 +506,7 @@ def check_reset(port: str, elf: Path, cycles: int, window: float) -> None:
             # 回绕一次（接调试器时必然如此）。所有判据都只用差分，别按绝对值下结论。
             add(f"reset-不变量 {tag}", "PASS",
                 f"boot_stage=0 bsl_err=0 stack0={snap['stack_free_min0']}w "
-                f"stack1={snap['stack_free_min1']}w "
+                f"stack1={snap['stack_free_min1']}w stack2={snap['stack_free_min2']}w "
                 f"tick(绝对值,受DWT跨复位影响)={snap['tick_ms']}")
         snaps.append(snap)
 
@@ -532,7 +548,7 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
         else:
             add("soak-起点", "PASS",
                 f"tick={snap0['tick_ms']} ms，stack0={snap0['stack_free_min0']}w "
-                f"stack1={snap0['stack_free_min1']}w，健康计数归零")
+                f"stack1={snap0['stack_free_min1']}w stack2={snap0['stack_free_min2']}w，健康计数归零")
 
         mid_done = False
         snap_mid = snap_last = None
@@ -580,7 +596,7 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
             add("soak-终点", "PASS",
                 f"boot_stage=0 bsl_err=0 tick(绝对值)={snap_last['tick_ms']} "
                 f"stack0={snap_last['stack_free_min0']}w "
-                f"stack1={snap_last['stack_free_min1']}w")
+                f"stack1={snap_last['stack_free_min1']}w stack2={snap_last['stack_free_min2']}w")
 
         if snap_mid is not None:
             bad_mid = invariants(snap_mid)
@@ -642,7 +658,7 @@ def main(argv: list[str] | None = None) -> int:
         check_clock()
         check_led_pwm()
     if args.only in ("all", "reset") and need_port:
-        check_reset(port, elf, args.cycles, args.window)
+        check_reset(port, elf, args.cycles, args.window, args.variant)
     if args.only in ("all", "soak") and need_port:
         check_soak(port, elf, args.soak)
 

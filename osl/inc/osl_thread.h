@@ -9,9 +9,9 @@ typedef uint32_t osl_tick_t;
 /* 与 configMINIMAL_STACK_SIZE(128) ×2 对齐，供 app 任务入口使用。 */
 #define OSL_THREAD_STACK_WORDS_DEFAULT 256U
 
-/* app 任务静态槽位数；idle 的栈/TCB 单独静态分配，不占这 2 槽。
- * 当前被 LED + key 两个 app 任务占满。 */
-#define OSL_THREAD_MAX 2U
+/* app 任务静态槽位数；idle 的栈/TCB 单独静态分配，不占这 3 槽。
+ * 当前被 LED + key + AT 三个 app 任务占满。 */
+#define OSL_THREAD_MAX 3U
 
 /* 创建静态 app 任务；当前调用契约是**调度器启动前、单线程**调用。
  * 运行期多任务并发调用会竞争 s_task_used，需先加临界区或改成启动期专用接口。 */

@@ -36,12 +36,10 @@ volatile uint32_t g_iwdg_sync_fail;
  * main 第一行写 0xFFFFFFFF，apl_core_init 成功后再写 5，LED 成功后才写 0；否则 LED
  * 窗口内 fault 会和“启动成功”混在一起。细分错误码见 g_bsl_last_error。
  *
- * 为什么不塞进 g_panic_record：osl_panic_record_t 现在 140 B，加 4 B 顶到 144 B ——
- * 而 record-size 组的下限是 0x80，破坏时删四个上下文字段共 16 B 正好落在 128 B
- * 的下限上，「破坏后应当报红」立刻不成立；可选作破坏点的第 5 个字段也一个不剩
- * （17 个故障族字段全被 panic_clear_fault_scene 点名，assert / task / seq /
- * heap / stack 各有判据盯着）。所以另开一个 .noinit 变量：同段、同样跨复位、
- * 调试器同样直接可读，且不动 record 一个字节。
+ * 为什么不塞进 g_panic_record：g_panic_record 是跨复位现场，128 B 之后又追加过
+ * seq / reset / ipsr / wd_sync_fail / heap / stack 等字段，现为 144 B；再往里塞
+ * 启动阶段会让调试器按结构读的偏移继续变化。g_boot_stage 只需要一个 4 B 粘滞值，
+ * 另开一个 .noinit 变量：同段、同样跨复位、调试器同样直接可读，且不动 record 布局。
  *
  * 放 .noinit 而不是 .bss：码 4 触发 panic → 32.7 s 后 IWDG 复位 → 调试器连上来时
  * main 还没执行到重新赋值那一行，.bss 版本已被 Reset_Handler 清零，读到 0 会被

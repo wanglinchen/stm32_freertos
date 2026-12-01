@@ -24,8 +24,7 @@
  * `prvInitialiseNewTask` 里会把栈顶向下取整到 8 字节（ARM_CM4F），如果数组
  * 只按 4 字节对齐，栈顶会比数组末尾低 4 字节，128 字任务实际只剩 127 字；
  * 最深一次压栈会写到数组前 4 字节，越界不报却已经踩坏相邻对象。
- */
-#define OSL_THREAD_STACK_ATTR __attribute__((aligned(portBYTE_ALIGNMENT)))
+ */#define OSL_THREAD_STACK_ATTR __attribute__((aligned(portBYTE_ALIGNMENT)))
 
 static StaticTask_t s_task_tcb[OSL_THREAD_MAX];
 static StackType_t s_task_stack[OSL_THREAD_MAX][OSL_THREAD_STACK_WORDS_DEFAULT]

@@ -22,6 +22,7 @@ INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
+-include $(BUILD_DIR)/fml/src/fml_at.d
 -include $(BUILD_DIR)/fml/src/fml_beep.d
 -include $(BUILD_DIR)/fml/src/fml_core.d
 -include $(BUILD_DIR)/fml/src/fml_key.d
@@ -29,6 +30,19 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/src/fml_log.d
 -include $(BUILD_DIR)/fml/src/fml_panic.d
 -include $(BUILD_DIR)/fml/src/fml_version.d
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_FML_AT),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/src/fml_at.o
+$(BUILD_DIR)/fml/src/fml_at.o: $(PROJECT_ROOT)/fml/src/fml_at.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/src/fml_at.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/src/fml_at.d
+endif
+endif
+endif
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
