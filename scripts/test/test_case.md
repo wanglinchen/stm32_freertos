@@ -105,9 +105,9 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=102776 / data=168 / bss=6456`（2026-12-01 V27 基线），出 elf/hex/bin/map | H | 已覆盖 |
-| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=106924 / data=168 / bss=6464`，含断言与日志 | H | 已覆盖 |
-| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V27.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
+| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=102920 / data=168 / bss=6456`（2026-12-01 V28 基线），出 elf/hex/bin/map | H | 已覆盖 |
+| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=107068 / data=168 / bss=6464`，含断言与日志 | H | 已覆盖 |
+| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V28.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
 | TC-R04 | 发布快照四件套 | 构建成功 | 列 `out/<档>/release/<时间戳>/` | elf/hex/bin/map 四份齐全且大小非零 | H | 已覆盖 |
 | TC-R05 | 产物强符号 | — | `arm-none-eabi-nm <elf>` | `main`、`vTaskStartScheduler` 为强符号；四个 fault handler 为 `T` 且不等于 `Default_Handler` | H | 手工 |
 
