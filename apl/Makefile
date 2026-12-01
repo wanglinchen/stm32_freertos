@@ -61,6 +61,13 @@ endif
 endif
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_shell.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
 ifeq ($(CONFIG_APL_SRC_MAIN),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/main.o
 endif

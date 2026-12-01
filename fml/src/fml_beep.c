@@ -10,10 +10,12 @@
 
 struct fml_beep_dev {
     bsl_beep_handle_t bsl;
+    uint8_t on;
 };
 
 static struct fml_beep_dev s_fml_beep_dev = {
     0,
+    0U,
 };
 
 static fml_node_t s_fml_beep_node = {
@@ -38,10 +40,16 @@ static int fml_beep_dev_init(fml_beep_handle_t self)
 
 static int fml_beep_dev_set(fml_beep_handle_t self, int on)
 {
+    int rc;
+
     if (self == 0 || self->bsl == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return (int)bsl_beep_handle_set(self->bsl, on);
+    rc = (int)bsl_beep_handle_set(self->bsl, on);
+    if (rc == 0) {
+        self->on = (on != 0) ? 1U : 0U;
+    }
+    return rc;
 }
 
 static void __attribute__((constructor)) fml_beep_register_node_ctor(void)
@@ -90,6 +98,15 @@ int fml_beep_handle_on(fml_beep_handle_t self)
 int fml_beep_handle_off(fml_beep_handle_t self)
 {
     return fml_beep_handle_set(self, 0);
+}
+
+int fml_beep_handle_get(fml_beep_handle_t self, int *on)
+{
+    if (self == 0 || on == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    *on = (self->on != 0U) ? 1 : 0;
+    return 0;
 }
 
 int fml_beep_handle_beep(fml_beep_handle_t self, uint32_t on_ms,

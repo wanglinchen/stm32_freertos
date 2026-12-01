@@ -40,6 +40,10 @@ static const fml_led_level_t s_fml_led_colors[FML_LED_WHITE + 1U] = {
 
 struct fml_led_dev {
     bsl_led_handle_t bsl;
+    uint8_t red;
+    uint8_t green;
+    uint8_t blue;
+    uint8_t manual;
 };
 
 static int fml_led_dev_init(fml_led_handle_t self)
@@ -59,6 +63,7 @@ static int fml_led_dev_init(fml_led_handle_t self)
 static int fml_led_dev_set(fml_led_handle_t self, fml_led_color_t color)
 {
     const fml_led_level_t *level;
+    int rc;
 
     if (self == 0 || self->bsl == 0) {
         return (int)BSL_ERR_INVAL;
@@ -67,21 +72,52 @@ static int fml_led_dev_set(fml_led_handle_t self, fml_led_color_t color)
         return (int)BSL_ERR_INVAL;
     }
     level = &s_fml_led_colors[(unsigned)color];
-    return (int)bsl_led_handle_set_level(
+    rc = (int)bsl_led_handle_set_level(
         self->bsl, level->red, level->green, level->blue);
+    if (rc == 0) {
+        self->red = level->red;
+        self->green = level->green;
+        self->blue = level->blue;
+    }
+    return rc;
 }
 
 static int fml_led_dev_set_level(fml_led_handle_t self,
                                  uint8_t red, uint8_t green, uint8_t blue)
 {
+    int rc;
+
     if (self == 0 || self->bsl == 0) {
         return (int)BSL_ERR_INVAL;
     }
-    return (int)bsl_led_handle_set_level(self->bsl, red, green, blue);
+    rc = (int)bsl_led_handle_set_level(self->bsl, red, green, blue);
+    if (rc == 0) {
+        self->red = red;
+        self->green = green;
+        self->blue = blue;
+    }
+    return rc;
+}
+
+/* 动画专用写入口：手动接管期间不覆盖 shell 写入的亮度。 */
+static int fml_led_effect_level(fml_led_handle_t self,
+                                uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (self->manual != 0U) {
+        return 0;
+    }
+    return fml_led_dev_set_level(self, red, green, blue);
 }
 
 static struct fml_led_dev s_fml_led_dev = {
     0,
+    0U,
+    0U,
+    0U,
+    0U,
 };
 
 static fml_node_t s_fml_led_node = {
@@ -120,6 +156,7 @@ int fml_led_handle_set(fml_led_handle_t self, fml_led_color_t color)
     if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
+    self->manual = 0U;
     return fml_led_dev_set(self, color);
 }
 
@@ -129,7 +166,47 @@ int fml_led_handle_set_level(fml_led_handle_t self,
     if (self == 0) {
         return (int)BSL_ERR_INVAL;
     }
+    self->manual = 0U;
     return fml_led_dev_set_level(self, red, green, blue);
+}
+
+int fml_led_handle_set_manual_level(fml_led_handle_t self,
+                                    uint8_t red, uint8_t green, uint8_t blue)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    self->manual = 1U;
+    return fml_led_dev_set_level(self, red, green, blue);
+}
+
+int fml_led_handle_get_level(fml_led_handle_t self,
+                             uint8_t *red, uint8_t *green, uint8_t *blue)
+{
+    if (self == 0 || red == 0 || green == 0 || blue == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    *red = self->red;
+    *green = self->green;
+    *blue = self->blue;
+    return 0;
+}
+
+int fml_led_handle_manual_active(fml_led_handle_t self)
+{
+    if (self == 0) {
+        return 0;
+    }
+    return (self->manual != 0U) ? 1 : 0;
+}
+
+int fml_led_handle_release_manual(fml_led_handle_t self)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    self->manual = 0U;
+    return 0;
 }
 
 int fml_led_init(void)
@@ -162,7 +239,7 @@ void fml_led_handle_breathe(fml_led_handle_t self, unsigned channel,
         color.red = (channel == 0U) ? level : 0U;
         color.green = (channel == 1U) ? level : 0U;
         color.blue = (channel == 2U) ? level : 0U;
-        (void)fml_led_handle_set_level(
+        (void)fml_led_effect_level(
             self, color.red, color.green, color.blue);
         delay(FML_LED_BREATH_DELAY_MS);
     }
@@ -172,7 +249,7 @@ void fml_led_handle_breathe(fml_led_handle_t self, unsigned channel,
         color.red = (channel == 0U) ? fade : 0U;
         color.green = (channel == 1U) ? fade : 0U;
         color.blue = (channel == 2U) ? fade : 0U;
-        (void)fml_led_handle_set_level(
+        (void)fml_led_effect_level(
             self, color.red, color.green, color.blue);
         delay(FML_LED_BREATH_DELAY_MS);
     }
@@ -225,6 +302,10 @@ void fml_led_handle_gradient(fml_led_handle_t self, fml_led_delay_fn delay)
 void fml_led_handle_play(fml_led_handle_t self, fml_led_delay_fn delay)
 {
     for (;;) {
+        if (fml_led_handle_manual_active(self) != 0) {
+            delay(FML_LED_BREATH_DELAY_MS);
+            continue;
+        }
         fml_led_handle_breathe(self, 0U, delay);
         fml_led_handle_breathe(self, 1U, delay);
         fml_led_handle_breathe(self, 2U, delay);

@@ -42,6 +42,18 @@ int fml_led_handle_set(fml_led_handle_t self, fml_led_color_t color);
 int fml_led_handle_set_level(fml_led_handle_t self,
                              uint8_t red, uint8_t green, uint8_t blue);
 
+/*
+ * shell 手动接管：set_manual_level 会置 manual 标志并直接写亮度，上电动画
+ * 检测到 manual 后停止写，直到 release_manual 把控制权还给动画。
+ * get_level 返回最近一次写入的三通道值；manual_active 返回当前是否被手动接管。
+ */
+int fml_led_handle_set_manual_level(fml_led_handle_t self,
+                                    uint8_t red, uint8_t green, uint8_t blue);
+int fml_led_handle_get_level(fml_led_handle_t self,
+                             uint8_t *red, uint8_t *green, uint8_t *blue);
+int fml_led_handle_manual_active(fml_led_handle_t self);
+int fml_led_handle_release_manual(fml_led_handle_t self);
+
 /* 功能效果：单色呼吸 / 彩灯渐变 / 上电循环。
  * delay 由调用方提供；channel 只接受 0/1/2（R/G/B）。 */
 void fml_led_handle_breathe(fml_led_handle_t self, unsigned channel,

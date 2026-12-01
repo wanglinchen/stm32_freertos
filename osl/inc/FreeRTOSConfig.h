@@ -11,10 +11,10 @@ extern uint32_t SystemCoreClock;
 #define configUSE_TIME_SLICING                1
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 1
 #define configUSE_TICKLESS_IDLE               0
-/* 当前 2 个 app 任务（LED/key，均优先级 1）+ idle（0），configMAX_PRIORITIES 收到 2
+/* 当前 4 个 app 任务（LED/key/AT/shell，均优先级 1）+ idle（0），configMAX_PRIORITIES 收到 2
  * 正好够用。这个值直接决定 pxReadyTasksLists[] 的元素数（List_t 20 B/项）：7 项
  * 是 140 B，多出来的 5 项永远不会被任何任务挂上，属于看不出任何迹象的 RAM 白占。
- * 两个 app 槽已占满；第 3 个才需要放大这里和 osl_thread.h 的 OSL_THREAD_MAX。 */
+ * 四个 app 槽已占满；第 5 个才需要放大这里和 osl_thread.h 的 OSL_THREAD_MAX。 */
 #define configMAX_PRIORITIES                  2
 #define configMINIMAL_STACK_SIZE              128
 /* 固定 16：与 `g_panic_record.task_name[]`（PANIC_TASK_NAME_MAX）一致，panic 全名拷贝上限统一。

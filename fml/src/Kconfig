@@ -29,6 +29,10 @@ config FML_SRC_FML_PANIC
 	bool "fml_panic.c"
 	default y
 
+config FML_SRC_FML_SHELL
+	bool "fml_shell.c"
+	default y
+
 config FML_SRC_FML_VERSION
 	bool "fml_version.c"
 	default y

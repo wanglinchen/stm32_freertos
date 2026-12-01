@@ -10,7 +10,9 @@
  * LED-R/G/B = PH10/PH11/PH12（共阳、低有效，TIM5_CH1/2/3 的 AF2 PWM，20 kHz），
  * KEY1 = PA0 / KEY2 = PC13（按下为高），
  * EEPROM I2C1 = PB6/PB7，蜂鸣器 = PI11（高有效），
- * 调试串口 = USART1 PA9/PA10（CH340，115200）。
+ * 调试串口 = USART1 PA9/PA10（CH340，115200），
+ * shell 串口 = USART3 PC10/PC11（AF7，115200；PC10/PC11 与 SDIO_D2/D3 复用，
+ * 用本口时 SD 卡走 1 位模式或不插卡；不占 LTDC，可与后续 LCD 共存）。
  * 换板须按 fire_stm32f429_alternate_gpio_pinmap.xlsx 重写并上板校准极性。
  */
 
@@ -101,4 +103,16 @@
         rx-port = "A";
         rx-pin = <10>;
         label = "USART1_CH340";
+    };
+
+    shell_serial: shell_serial@40004800 {
+        compatible = "brd,usart-shell";
+        status = "okay";
+        reg = <0x40004800 0x400>;
+        baud = <115200>;
+        tx-port = "C";
+        tx-pin = <10>;
+        rx-port = "C";
+        rx-pin = <11>;
+        label = "USART3_SHELL";
     };

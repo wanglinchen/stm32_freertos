@@ -26,7 +26,7 @@
 | TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
-| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 128 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
+| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 142 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
 
 ## B. 启动、时钟、复位原因、看门狗
 
@@ -75,15 +75,29 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-T01 | 当前任务集 | — | `capture.py`/GDB 看任务列表 | 1 个 app 任务：`"led"`（256 词、优先级 1）+ idle；任务池第二个槽位保留未用；没有 `"mon"`/`led_blink`/`button` 等其它应用任务 | B | 手工 |
+| TC-T01 | 当前任务集 | — | `capture.py`/GDB 看任务列表 | 4 个 app 任务：`"led"`、`"key"`、`"at"`、`"shell"`（均 256 词、优先级 1）+ idle；任务池 4 个槽位占满；没有 `"mon"`/`led_blink`/`button` 等其它应用任务 | B | 手工 |
 | TC-T02 | 静态栈对齐 | — | `arm-none-eabi-nm` 看 `s_task_stack` 地址 + 读 `osl_thread.c` | `s_task_stack`/`s_idle_stack` 地址按 `portBYTE_ALIGNMENT`（8 B）对齐；`_Static_assert` 编译期校验尺寸是 8 的整数倍 | H | 已覆盖（编译期） |
 | TC-T03 | 任务 API 边界 | — | host 侧调用 `osl_thread_create()` 传 `fn=NULL`/`name=NULL`/priority≥2/stack_words=0 | 全部返回 `-1`，不落到 FreeRTOS 的 `configASSERT`；合法参数返回 0 | H | 手工 |
 | TC-T04 | 栈水位未启动保护 | 调度器启动前 | 调 `osl_thread_stack_high_watermark()` | 返回 `0xFFFFFFFF`（UNSET），不解引用空 `pxCurrentTCB` | H | 手工 |
 | TC-T05 | 堆最小剩余语义 | 运行 ≥10 s | 读 `g_heap_free_min` | 未用堆时为 `0xFFFFFFFF`（UNSET）；见过非 0 采样后才记录下界；已用堆后真耗尽保留 0，不误映射成 UNSET | B | 手工 |
 | TC-T06 | 槽号越界 | 人为把健康统计槽号写越界 | 上板 | `g_stack_slot_err` 递增，不越界写数组 | B | 手工 |
-| TC-T07 | app 栈水位 | 上板运行 ≥1.2 s | 读 `g_stack_free_min[0..2]` | 槽 0/1/2 为非 `0xFFFFFFFF` 且在 `1..256` word 内；AT 槽 2 与 key 槽 1 的读数用 `build.py check` 或 GDB 复核 | B | 自动（并入 reset-不变量/soak） |
+| TC-T07 | app 栈水位 | 上板运行 ≥1.2 s | 读 `g_stack_free_min[0..3]` | 槽 0/1/2/3 为非 `0xFFFFFFFF` 且在 `1..256` word 内；shell 槽 3 与 AT 槽 2 与 key 槽 1 的读数用 GDB 复核 | B | 自动（并入 reset-不变量/soak） |
+| TC-T08 | 第 5 个任务拒绝 | — | 注册第 5 个 app 任务 | `osl_thread_create()` 返回 `-1`，不越界写静态池；需同时放大 `OSL_THREAD_MAX` 与 `OSL_HEALTH_STACK_SLOTS` | B | 手工 |
 
-## F. panic 播报与记录
+## F. shell（USART3 /dev 设备节点）
+
+| ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
+|----|----------|------|------|------|------|------|
+| TC-SH01 | 串口连通 | V34 + 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 出现 `shell> ` | H | 待上板 |
+| TC-SH02 | 设备枚举 | 同上 | `help`、`ls /dev` | 列出 `led`、`led/r`、`led/g`、`led/b`、`beep`、`key/key1`、`key/key2`、`board`、`version`、`uart/shell` | H | 待上板 |
+| TC-SH03 | 只读节点 | 同上 | `cat /dev/board`、`cat /dev/version`、`cat /dev/uart/shell`、`cat /dev/key/key1` | 返回板卡标识、`YYYYMMDD_VNN`、`USART3_SHELL 115200`、按键 0/1 | H | 待上板 |
+| TC-SH04 | 蜂鸣器写 | 同上 | `echo 1 > /dev/beep`，再 `echo 0 > /dev/beep` | 第一声蜂鸣器持续响；第二条关闭；`cat /dev/beep` 返回最近状态 | H | 待上板 |
+| TC-SH05 | LED 手动接管 | 同上 | `echo 50 > /dev/led/r`；`cat /dev/led`；`echo auto > /dev/led` | 红灯固定 50%，`cat` 返回 `manual`；写 `auto` 后动画恢复、`cat` 返回 `auto` | H | 待上板 |
+| TC-SH06 | 参数校验 | 同上 | `echo 101 > /dev/led/r`、`echo 2 > /dev/beep`、`cat /dev/nope`、`write /dev/led 50` | 前三条回 `EINVAL`/`ENOENT`，最后一条回用法错误；不改变硬件状态 | H | 待上板 |
+| TC-SH07 | 不占 USART1 | 同上 | shell 连续执行 `ls` 的同时，USART1 发 `AT`/`AT+LOG?` | USART1 的 AT 应答和日志不受影响；shell 输出只从 USART3 出 | H | 待上板 |
+| TC-SH08 | 启动回归 | V34 | `python scripts\test\test.py --only reset --port COM3 --cycles 3 --probe dap` | `PASS 5 / FAIL 0`，每轮 `boot_stage=0`、`bsl_err=0` | H | 已通过（V34） |
+
+## G. panic 播报与记录
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
@@ -108,8 +122,8 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=104516 / data=192 / bss=7792`（2026-12-01 V32 基线），出 elf/hex/bin/map | H | 已覆盖 |
-| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=109012 / data=196 / bss=7792`（2026-12-01 V32 基线），含断言与日志 | H | 已覆盖 |
+| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=108564 / data=232 / bss=9184`（2026-12-01 V34 基线），出 elf/hex/bin/map | H | 已覆盖 |
+| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=113756 / data=236 / bss=9184`（2026-12-01 V34 基线），含断言与日志 | H | 已覆盖 |
 | TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V32.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
 | TC-R04 | 发布快照四件套 | 构建成功 | 列 `out/<档>/release/<时间戳>/` | elf/hex/bin/map 四份齐全且大小非零 | H | 已覆盖 |
 | TC-R05 | 产物强符号 | — | `arm-none-eabi-nm <elf>` | `main`、`vTaskStartScheduler` 为强符号；四个 fault handler 为 `T` 且不等于 `Default_Handler` | H | 手工 |

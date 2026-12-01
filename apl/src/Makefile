@@ -28,6 +28,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/apl/src/apl_key.d
 -include $(BUILD_DIR)/apl/src/apl_led.d
 -include $(BUILD_DIR)/apl/src/apl_log.d
+-include $(BUILD_DIR)/apl/src/apl_shell.d
 -include $(BUILD_DIR)/apl/src/main.d
 
 ifeq ($(CONFIG_APL),y)
@@ -91,6 +92,19 @@ $(BUILD_DIR)/apl/src/apl_log.o: $(PROJECT_ROOT)/apl/src/apl_log.c $(FLAG_DEPS)
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_log.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_log.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_SHELL),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/src/apl_shell.o
+$(BUILD_DIR)/apl/src/apl_shell.o: $(PROJECT_ROOT)/apl/src/apl_shell.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_shell.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_shell.d
 endif
 endif
 endif

@@ -23,6 +23,8 @@ int fml_beep_handle_init(fml_beep_handle_t self);
 int fml_beep_handle_set(fml_beep_handle_t self, int on);
 int fml_beep_handle_on(fml_beep_handle_t self);
 int fml_beep_handle_off(fml_beep_handle_t self);
+/* 返回最近一次写入的开关状态：0=关，1=开。 */
+int fml_beep_handle_get(fml_beep_handle_t self, int *on);
 
 /* 响 on_ms 后自动关闭；delay 由调用方提供。 */
 int fml_beep_handle_beep(fml_beep_handle_t self, uint32_t on_ms,

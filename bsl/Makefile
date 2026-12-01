@@ -68,6 +68,13 @@ ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_serial.o
 endif
 endif
 endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_SHELL_UART),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell_uart.o
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 
