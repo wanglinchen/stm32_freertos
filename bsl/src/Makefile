@@ -10,6 +10,7 @@ include $(PROJECT_ROOT)/toolchain.make
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
@@ -22,6 +23,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/src/bsl_fdt.d
 -include $(BUILD_DIR)/bsl/src/bsl_key.d
 -include $(BUILD_DIR)/bsl/src/bsl_led.d
+-include $(BUILD_DIR)/bsl/src/bsl_log.d
 -include $(BUILD_DIR)/bsl/src/bsl_serial.d
 
 ifeq ($(CONFIG_BSL),y)
@@ -85,6 +87,19 @@ $(BUILD_DIR)/bsl/src/bsl_led.o: $(PROJECT_ROOT)/bsl/src/bsl_led.c $(FLAG_DEPS)
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_led.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_led.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_LOG),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/src/bsl_log.o
+$(BUILD_DIR)/bsl/src/bsl_log.o: $(PROJECT_ROOT)/bsl/src/bsl_log.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_log.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_log.d
 endif
 endif
 endif

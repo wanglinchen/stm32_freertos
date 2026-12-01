@@ -13,6 +13,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
@@ -25,6 +26,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/apl/src/apl_core.d
 -include $(BUILD_DIR)/apl/src/apl_key.d
 -include $(BUILD_DIR)/apl/src/apl_led.d
+-include $(BUILD_DIR)/apl/src/apl_log.d
 -include $(BUILD_DIR)/apl/src/main.d
 
 ifeq ($(CONFIG_APL),y)
@@ -62,6 +64,19 @@ $(BUILD_DIR)/apl/src/apl_led.o: $(PROJECT_ROOT)/apl/src/apl_led.c $(FLAG_DEPS)
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_led.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_led.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_LOG),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/src/apl_log.o
+$(BUILD_DIR)/apl/src/apl_log.o: $(PROJECT_ROOT)/apl/src/apl_log.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/src/apl_log.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/src/apl_log.d
 endif
 endif
 endif

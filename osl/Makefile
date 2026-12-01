@@ -13,6 +13,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
@@ -28,6 +29,11 @@ endif
 ifeq ($(CONFIG_OSL),y)
 ifeq ($(CONFIG_OSL_SRC),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_health.o
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_SRC),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_log.o
 endif
 endif
 ifeq ($(CONFIG_OSL),y)

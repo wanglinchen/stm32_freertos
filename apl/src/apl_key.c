@@ -6,8 +6,8 @@
 #include "apl_key.h"
 
 #include "apl_core.h"
+#include "apl_log.h"
 #include "fml_key.h"
-#include "fml_log.h"
 #include "osl_health.h"
 #include "osl_thread.h"
 
@@ -19,7 +19,7 @@ volatile apl_key_state_t g_apl_key_state;
 
 static void apl_key_log(const char *msg)
 {
-    FML_LOG_MOD_INF("key", msg);
+    APL_LOG_MOD_INF("key", msg);
 }
 
 static void apl_key_dispatch(fml_key_event_t event)

@@ -13,6 +13,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
@@ -41,6 +42,13 @@ ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_SRC),y)
 ifeq ($(CONFIG_APL_SRC_APL_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_led.o
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_SRC),y)
+ifeq ($(CONFIG_APL_SRC_APL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/src/apl_log.o
 endif
 endif
 endif

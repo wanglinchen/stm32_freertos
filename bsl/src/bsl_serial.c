@@ -8,6 +8,7 @@
 #include "bsl_serial.h"
 
 #include "bsl_fdt.h"
+#include "hal_log.h"
 #include "stm32f4xx_hal.h"
 
 #define SERIAL_TXE_GUARD 0xFFFFFUL
@@ -118,6 +119,8 @@ bsl_err_t bsl_serial_init(void)
     s_uart->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE;
 
     s_ready = 1U;
+    /* HAL 是叶子层，日志写口由 bsl 注册；hal_log 不反向 include bsl。 */
+    hal_log_set_writer(bsl_serial_write_bytes);
     return BSL_OK;
 }
 

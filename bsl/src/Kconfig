@@ -21,6 +21,10 @@ config BSL_SRC_BSL_LED
 	bool "bsl_led.c"
 	default y
 
+config BSL_SRC_BSL_LOG
+	bool "bsl_log.c"
+	default y
+
 config BSL_SRC_BSL_SERIAL
 	bool "bsl_serial.c"
 	default y

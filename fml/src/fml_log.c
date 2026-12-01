@@ -73,12 +73,33 @@ void fml_log_put_dec(int value)
     fml_log_puts(p);
 }
 
+void fml_log_layer_mod_puts(const char *layer, const char *mod, const char *s)
+{
+    if (layer == NULL || layer[0] == '\0') {
+        return;
+    }
+    fml_log_puts("[");
+    fml_log_puts(layer);
+    fml_log_puts("]");
+    if (mod != NULL && mod[0] != '\0') {
+        fml_log_puts("[");
+        fml_log_puts(mod);
+        fml_log_puts("]");
+    }
+    fml_log_puts(" ");
+    if (s != NULL) {
+        fml_log_puts(s);
+    }
+}
+
+void fml_log_layer_puts(const char *layer, const char *s)
+{
+    fml_log_layer_mod_puts(layer, NULL, s);
+}
+
 void fml_log_mod_puts(const char *mod, const char *s)
 {
-    fml_log_puts("[");
-    fml_log_puts(mod);
-    fml_log_puts("] ");
-    fml_log_puts(s);
+    fml_log_layer_mod_puts("FML", mod, s);
 }
 
 void fml_log_dump_ring(void)
@@ -121,7 +142,7 @@ void fml_log_startup_banner(void)
     fml_log_puts(" ");
     fml_log_put_dec((int)bsl_serial_baud());
     fml_log_puts(" debug ready\r\n");
-    fml_log_puts("[fw] version ");
+    fml_log_layer_mod_puts("FML", "fw", "version ");
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
 }

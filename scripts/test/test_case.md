@@ -26,13 +26,13 @@
 | TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
-| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 111 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
+| TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 120 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
 
 ## B. 启动、时钟、复位原因、看门狗
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32f429: USART1 115200 debug ready\r\n`（40 字节，逐字节稳定），随后 `[fw] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
+| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32f429: USART1 115200 debug ready\r\n`（40 字节，逐字节稳定），随后 `[FML][fw] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
 | TC-S02 | 启动阶段哨兵 | 同上 | `capture.py boot-stage` 读 `g_boot_stage` | `0xFFFFFFFF` = main 第一行早期哨兵；`1` = `HAL_Init` 失败（含 VOSRDY 超时/HSE/PLL）；`2` 保留；`3` = DTB 校验失败；`4` = LED app 任务创建失败（随后 `fml_panic(4U)`，三灯后每秒短鸣）或 LED 初始化/设色失败（不 panic、不响）；`5` = LED 任务进行中；`0` = LED app 任务完成初始化与设色 | B | 手工 |
 | TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/inc/osl_boot.h:16-24`） | B | 手工 |
 | TC-S04 | 系统时钟 168 MHz + 48 MHz | — | `capture.py --probe dap` 读 `RCC->PLLCFGR`/`SystemCoreClock`/`PWR->CR` | 168 MHz（HSE 25 MHz、PLLM=25、PLLN=336、PLLP=2）、APB1 42 MHz、APB2 84 MHz；PLLQ=7 → 48 MHz，供 USB OTG FS/SDIO/RNG；`PWR->CR` 为 VOS=scale1（168 MHz 不需要 over-drive），`PWR->CSR` 的 VOSRDY 置位 | B | 已覆盖（启动快照） |
@@ -64,7 +64,7 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | 收到 banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 手工 |
-| TC-U02 | 日志等级 | — | 临时把 `FML_LOG_LEVEL` 改 `ERR` 后编译 | `FML_LOG_INF` 编译成 `(void)0`，不再打印 banner（`fml/inc/fml_log.h` 宏分支） | H+M | 手工 |
+| TC-U02 | 日志等级 | — | 临时把 `FML_LOG_LEVEL` / `APL_LOG_LEVEL` 改 `ERR` 后编译 | 对应层的前端宏编译成 `(void)0`，不再打印；FML 级改 ERR 会连 banner 一起去掉，APL 级只影响 APL 业务日志 | H+M | 手工 |
 | TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | `fml_log` 的 256 B 环形缓冲保留最近字节，panic 前倒出；UART 未就绪时保留不丢，不阻塞等 UART | B | 手工 |
 | TC-U04 | label 展示裁剪 | — | 读启动 banner | DTB label `USART1_CH340` 原样保存在 `bsl_serial_label()`，banner 由 `fml_log` 截到 `_` 前输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
 
@@ -105,9 +105,9 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=101564 / data=196 / bss=6432`（2026-11-30 按键版基线），出 elf/hex/bin/map | H | 已覆盖 |
-| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=105372 / data=196 / bss=6432`，含断言与日志 | H | 已覆盖 |
-| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261130_V15.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
+| TC-R01 | user 档可编译 | — | `build.py build --variant user` | exit 0；`text=102776 / data=168 / bss=6456`（2026-12-01 V27 基线），出 elf/hex/bin/map | H | 已覆盖 |
+| TC-R02 | userdebug 档可编译 | — | `build.py build --variant userdebug` | exit 0；`text=106924 / data=168 / bss=6464`，含断言与日志 | H | 已覆盖 |
+| TC-R03 | 体积记录 | — | `arm-none-eabi-size out/<档>/objects/target/stm32f429_20261201_V27.elf` | **无上限判据**；以 TC-R01/R02 当前值为基线，明显跳变时人工复核 | H | 手工 |
 | TC-R04 | 发布快照四件套 | 构建成功 | 列 `out/<档>/release/<时间戳>/` | elf/hex/bin/map 四份齐全且大小非零 | H | 已覆盖 |
 | TC-R05 | 产物强符号 | — | `arm-none-eabi-nm <elf>` | `main`、`vTaskStartScheduler` 为强符号；四个 fault handler 为 `T` 且不等于 `Default_Handler` | H | 手工 |
 
@@ -125,7 +125,7 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-S01 | 镜像 DTB 不陈旧 | 已 `update` + `build` | `--only dtb` | ELF `.dtb` 段与 `out/dts/fire.dtb` 逐字节一致（尾部对齐填充全零、`totalsize` 与文件等长） | H | 已覆盖（反证：改 dtb 一字节 → 偏移报红） |
-| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须 `[模块] ` 开头、`\r\n` 收尾 | B | 已覆盖 |
+| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须为 `[层] ` 或 `[层][模块] ` 开头（层标签 `APL/FML/BSL/OSL/HAL`）、`\r\n` 收尾 | B | 已覆盖 |
 | TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同 | B | 已覆盖 |
 | TC-S04 | 启动不变量 | 同上 | 同上 | `g_boot_stage=0`、`g_bsl_last_error=0`、`g_iwdg_sync_fail=0`、`g_stack_slot_err=0`；`g_heap_free_min` 为 UNSET 或 0 或 ≤1 KB | B | 已覆盖 |
 | TC-S05 | tick 不漂移 | 同上 | `--only soak --soak T` | `Δg_tick_ms / Δ墙钟` ∈ [0.97, 1.03]；tick 不回落 | B | 已覆盖（30 s 实测） |

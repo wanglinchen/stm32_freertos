@@ -13,6 +13,10 @@ config APL_SRC_APL_LED
 	bool "apl_led.c"
 	default y
 
+config APL_SRC_APL_LOG
+	bool "apl_log.c"
+	default y
+
 config APL_SRC_MAIN
 	bool "main.c"
 	default y

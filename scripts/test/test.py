@@ -461,11 +461,14 @@ def check_reset(port: str, elf: Path, cycles: int, window: float) -> None:
         tag = f"第 {i}/{cycles} 轮"
         if boot.startswith(BANNER):
             # banner 之后允许运行期日志（当前骨架没有周期任务，正常应无输出）：
-            # 每行必须以 `[模块] ` 开头且以 \r\n 收尾，不能出现裸字节或半行。
+            # 每行必须是 `[模块] ` 或 `[层][模块] ` 开头，并以 \r\n 收尾；
+            # 层标签大写（APL/FML/BSL/OSL/HAL），旧版 `[fw]` 作为兼容形态保留。
             tail = boot[len(BANNER):]
             bad_lines = [
                 ln for ln in tail.split(b"\r\n")
-                if ln and not re.match(rb"^\[[a-z]{2,4}\] [\x20-\x7e]*$", ln)
+                if ln and not re.match(
+                    rb"^(?:\[[a-z]{2,4}\]|\[[A-Z]{3,4}\](?:\[[a-z0-9]{2,8}\])?) "
+                    rb"[\x20-\x7e]*$", ln)
             ]
             if bad_lines:
                 add(f"reset-banner {tag}", "FAIL",

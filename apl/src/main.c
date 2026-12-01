@@ -1,5 +1,5 @@
 #include "apl_core.h"
-#include "fml_log.h"
+#include "apl_log.h"
 #include "fml_panic.h"
 #include "osl_boot.h"
 #include "osl_health.h"
@@ -33,7 +33,7 @@ int main(void)
      * 还没走完，不会误读成“启动成功”。 */
     if (rc == 0) {
         osl_boot_stage_note(OSL_BOOT_STAGE_LED_BUSY);
-        fml_log_startup_banner();
+        apl_log_startup_banner();
 
         /* 按 apl_core 任务链表遍历创建全部 app 任务；当前只有 LED 一个任务，
          * 创建失败就等于没有任何 app 任务在跑。写 4（粘滞失败态）后直接

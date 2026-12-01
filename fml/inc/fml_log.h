@@ -19,6 +19,13 @@ void fml_log_puts(const char *s);
 void fml_log_put_dec(int value);
 void fml_log_mod_puts(const char *mod, const char *s);
 
+/*
+ * 带层标签的输出：`[LAYER] msg` 或 `[LAYER][mod] msg`。
+ * APL/BSL/OSL/HAL 的日志前端各自传入自己的层名；FML 自己的宏固定传 "FML"。
+ */
+void fml_log_layer_puts(const char *layer, const char *s);
+void fml_log_layer_mod_puts(const char *layer, const char *mod, const char *s);
+
 /* 把 fml 环形里保留的最后 256 B 日志倒到 UART（只给 panic 路径用）。 */
 void fml_log_dump_ring(void);
 
@@ -32,7 +39,7 @@ void fml_log_dump_ring(void);
 void fml_log_startup_banner(void);
 
 #if FML_LOG_LEVEL >= FML_LOG_LEVEL_ERR
-#define FML_LOG_ERR(msg) fml_log_puts(msg)
+#define FML_LOG_ERR(msg) fml_log_layer_puts("FML", msg)
 #define FML_LOG_MOD_ERR(mod, msg) fml_log_mod_puts(mod, msg)
 #else
 #define FML_LOG_ERR(msg) ((void)0)
@@ -40,7 +47,7 @@ void fml_log_startup_banner(void);
 #endif
 
 #if FML_LOG_LEVEL >= FML_LOG_LEVEL_INF
-#define FML_LOG_INF(msg) fml_log_puts(msg)
+#define FML_LOG_INF(msg) fml_log_layer_puts("FML", msg)
 #define FML_LOG_MOD_INF(mod, msg) fml_log_mod_puts(mod, msg)
 #else
 #define FML_LOG_INF(msg) ((void)0)
@@ -48,7 +55,7 @@ void fml_log_startup_banner(void);
 #endif
 
 #if FML_LOG_LEVEL >= FML_LOG_LEVEL_DBG
-#define FML_LOG_DBG(msg) fml_log_puts(msg)
+#define FML_LOG_DBG(msg) fml_log_layer_puts("FML", msg)
 #define FML_LOG_MOD_DBG(mod, msg) fml_log_mod_puts(mod, msg)
 #else
 #define FML_LOG_DBG(msg) ((void)0)

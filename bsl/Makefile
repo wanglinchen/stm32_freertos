@@ -10,6 +10,7 @@ include $(PROJECT_ROOT)/toolchain.make
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
@@ -50,6 +51,13 @@ ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
 ifeq ($(CONFIG_BSL_SRC_BSL_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_led.o
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_log.o
 endif
 endif
 endif
