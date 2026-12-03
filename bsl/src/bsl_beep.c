@@ -106,6 +106,7 @@ static bsl_err_t parse_beep(bsl_fdt_node_t node, beep_pin_t *out)
     uint32_t base = 0U;
     bsl_fdt_node_t port_node;
     GPIO_TypeDef *port;
+    int dt_low;
 
     if (bsl_fdt_prop_cells(node, "gpios", cells, 3U) != 3U) {
         return BSL_ERR_BEEP_GPIO;
@@ -122,11 +123,19 @@ static bsl_err_t parse_beep(bsl_fdt_node_t node, beep_pin_t *out)
         return BSL_ERR_BEEP_GPIO;
     }
 
+    /*
+     * 与 bsl_key 同一套极性规则：flags 的 bit0（GPIO_ACTIVE_LOW）是事实，
+     * active-low 属性只是重复声明。两者矛盾时拒绝启动，而不是让属性静默
+     * 压过 flags —— 否则同一块 DTS 在 key 与 beep 上会有两种含义。
+     */
+    dt_low = ((cells[2] & 1U) != 0U);
+    if (bsl_fdt_prop_flag(node, "active-low") != 0 && dt_low == 0) {
+        return BSL_ERR_BEEP_GPIO;
+    }
+
     out->port = port;
     out->pin = (uint16_t)(1U << cells[1]);
-    out->active_low = (uint8_t)(
-        bsl_fdt_prop_flag(node, "active-low") != 0
-        || (cells[2] & 1U) != 0U);
+    out->active_low = (uint8_t)dt_low;
     return BSL_OK;
 }
 

@@ -62,10 +62,17 @@ static unsigned push_event(fml_key_event_t *events,
                            unsigned count,
                            fml_key_event_t event)
 {
+    /*
+     * 越界后不再加计数：返回值就是调用方要遍历的事件个数，若在 max 之外
+     * 仍 +1，apl_key 的 events[FML_KEY_EVENT_MAX] 会被读越界。现在真实
+     * 路径最多 2 个事件（双松 / 一松一长按），刚好等于上限；一旦新增事件
+     * 类型，这里夹紧就能把「丢事件」变成可观测的返回值不足，而不是栈越界。
+     */
     if (count < max) {
         events[count] = event;
+        count++;
     }
-    return count + 1U;
+    return count;
 }
 
 static void update_key(key_state_t *key, int raw, uint32_t now_ms)

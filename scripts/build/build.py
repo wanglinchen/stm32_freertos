@@ -819,17 +819,19 @@ def require_version_in_image(image: Path, expected: str) -> None:
 
 
 def reset_build_outputs() -> None:
-    """全量重建前清掉 out 下的编译产物，保留日志与测试报告。
+    """全量重建前清掉 out 下的编译产物，保留日志、测试报告与临时工作区。
 
-    `logs/` 与 `tests/` 是排查证据，不属于编译中间物；其余 `user*/`、`dts/`、
-    `tmp/` 以及误落在 `out/` 根目录的文件都删掉，避免旧产物参与本次构建。
+    `logs/` 与 `tests/` 是排查证据；`tmp/` 是人工放验证脚本、预览图的地方，
+    从不参与链接。三者都不属于编译中间物，删掉只会让人重新造一遍。
+    其余 `user*/`、`dts/` 以及误落在 `out/` 根目录的文件都删掉，避免旧产物
+    参与本次构建。
     """
     out = ROOT / "out"
     if not out.is_dir():
         return
-    print("清理 out 编译产物（保留 out/logs、out/tests）")
+    print("清理 out 编译产物（保留 out/logs、out/tests、out/tmp）")
     for child in out.iterdir():
-        if child.name in {"logs", "tests"}:
+        if child.name in {"logs", "tests", "tmp"}:
             continue
         if child.is_dir() and not child.is_symlink():
             shutil.rmtree(child)
@@ -939,7 +941,7 @@ def main(argv: list[str] | None = None) -> None:
   update  扫描源码树，生成 Kconfig、Makefile、分档 defconfig 与 out/<variant>/.config；
           并由 docs/hardware/pinmap/gen_dts.py 生成 default / overlay dtsi，dtc 编成 fire.dtb
   build   默认先 update，再编译 userdebug + user；可加 --fast / --variant
-  clean   删除 out/；并移除空的 tool/**/tmp（MSYS 副作用，正式临时目录为 out/tmp）
+  clean   删除 out/；并移除空的 tool/**/tmp（MSYS 副作用，正式临时目录为 out/msys-tmp）
   check   只读盘查：层边与环、DTB 与 elf .dtb 段一致性、关键符号是否在位（不改任何文件）
   release 把最近一次 out/<档位>/release/<时间戳>/ 的四件套拷进 release/version/<日期>/<档位>/，
           并写 release/version/<日期>/RELEASE.txt（.hex/.map 转 LF；可加 --date YYYY-MM-DD）

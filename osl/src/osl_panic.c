@@ -215,7 +215,8 @@ static void panic_leds(uint16_t low_mask)
  * panic 是不返回的（末尾关中断自旋），摘要必须落在三灯播报之前，否则永远没机会写。
  *
  * 格式：P<code> S<seq> <task_name>，例如 "P7 S3 led_blink"。
- *   code 取原始值（可能 >7，那是传参越界而不是真栈溢出，与 g_panic_record.code 同源）；
+ *   code 只占一位：>9 统一写成 9（P9 表示「9 及以上」，与真栈溢出的 P7 不同），
+ *   原始值仍在 g_panic_record.code；
  *   seq 是同一故障反复复位后的累计次数，>1 说明不是一次性事件；
  *   task_name 最多抄 PANIC_TASK_NAME_MAX - 1 字节，不依赖它自带 '\0'。
  *

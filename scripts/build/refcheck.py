@@ -410,6 +410,7 @@ _MUST_IGNORE = (
     "out/user/objects/",
     "out/userdebug/objects/",
     "out/tmp/",
+    "out/msys-tmp/",            # MSYS 的 TMP，构建收尾删除，与人工工作区 out/tmp 分开
     "out/user/release/",        # 每次 build 的本地拷贝，按时间戳堆
     "out/userdebug/release/",
     "out/user/.config",         # 由 defconfig 生成，update 随时可再造

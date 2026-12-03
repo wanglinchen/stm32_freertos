@@ -197,10 +197,20 @@ int bsl_fdt_init(void)
     uint32_t size_struct;
     uint32_t size_strings;
 
+    /*
+     * 已校验过就直接返回。core 在调度器启动前初始化一次，之后 led / key /
+     * beep 各自首次初始化还会再调。没有这个早退，每次调用都会把 s_ready
+     * 清零并重扫整棵树；窗口内别的任务 find 会拿到 NULL，把「表已就绪」
+     * 误判成「节点缺失」，led/key 直接进 1 s 失败循环。DTB 是常量符号，
+     * 校验通过后没有再次变坏的可能，重扫没有收益。
+     */
+    if (s_ready != 0) {
+        return BSL_OK;
+    }
+
     /* 失败码与 bsl_err.h 对齐：
      * BSL_ERR_FDT_SHORT / MAGIC / TOTAL / VERSION / STRUCT / STRINGS / LAYOUT。
-     * 入口先清 s_ready：一次成功后再传坏 DTB，调用方若忽略返回值也不能继续用
-     * 上一份表。 */
+     * 校验失败时 s_ready 保持 0：调用方若忽略返回值，也不能继续用半份表。 */
     s_ready = 0;
 
     span = (uintptr_t)bsl_dtb_end - (uintptr_t)bsl_dtb_start;

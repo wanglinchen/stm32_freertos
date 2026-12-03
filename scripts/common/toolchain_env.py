@@ -115,7 +115,13 @@ _path_for_env = path_for_env
 
 
 def msys_tmp_dir() -> Path:
-    return ROOT / "out" / "tmp"
+    """MSYS 的 TMP 落在独立目录，不与人工工作区 `out/tmp/` 混用。
+
+    以前两者共用 `out/tmp`：构建收尾的 remove_msys_tmp() 会把整个目录删掉，
+    人手放在里面的验证脚本、预览图一并消失。TMP 只需要一个能随时清空的
+    暂存处，没必要占着 `out/tmp` 这个名字。
+    """
+    return ROOT / "out" / "msys-tmp"
 
 
 def ensure_msys_tmp() -> Path | None:
@@ -135,7 +141,7 @@ def remove_msys_tmp() -> None:
 
 
 def remove_stray_tool_tmp_dirs() -> None:
-    """MSYS 在未注入 TMP=out/tmp 时可能在 tool/ 下留下空 tmp/，构建收尾可安全删掉。"""
+    """MSYS 在未注入 TMP=out/msys-tmp 时可能在 tool/ 下留下空 tmp/，构建收尾可安全删掉。"""
     for rel in (
         ("tool", "tmp"),
         ("tool", "build", "win_x86_64", "tmp"),

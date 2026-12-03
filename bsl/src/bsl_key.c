@@ -112,14 +112,16 @@ static int key_slot_from_name(const char *name)
     return -1;
 }
 
-/* gpios = <&port pin flags>；pressed-high 显式给出按下电平，缺省按低有效。 */
+/* gpios = <&port pin flags>；pressed-high / pressed-low 只是 flag 的重复声明。 */
 static bsl_err_t parse_key(bsl_fdt_node_t node, key_pin_t *out)
 {
     uint32_t cells[3];
     uint32_t base = 0U;
     bsl_fdt_node_t port_node;
     GPIO_TypeDef *port;
-    int pressed_high;
+    int dt_high;
+    int has_pressed_high;
+    int has_pressed_low;
     int bias_disable;
 
     if (bsl_fdt_prop_cells(node, "gpios", cells, 3U) != 3U) {
@@ -137,16 +139,27 @@ static bsl_err_t parse_key(bsl_fdt_node_t node, key_pin_t *out)
         return BSL_ERR_KEY_GPIO;
     }
 
-    pressed_high = bsl_fdt_prop_flag(node, "pressed-high");
-    /* gpios 第三格的 bit0 是 GPIO_ACTIVE_LOW。与 pressed-high 同时出现说明
-     * 极性写了两遍且互相矛盾，宁可不启动键，也不猜哪一个为准。 */
-    if (pressed_high != 0 && (cells[2] & 1U) != 0U) {
+    /*
+     * gpios 第三格的 bit0 是标准 GPIO_ACTIVE_LOW，极性的事实来源是它；
+     * pressed-high 只是同一事实的显式重复。只认属性会漏掉「flags=0（高有效）
+     * 但没写 pressed-high」的配置：按键会被静默配成低有效 + 上拉，按下恒为 1、
+     * 永不释放（两键同时「按住」还会在上电 5 s 后触发组合键）。所以两边都看，
+     * 冲突时拒绝启动，不猜哪一个为准。
+     */
+    dt_high = ((cells[2] & 1U) == 0U);
+    has_pressed_high = bsl_fdt_prop_flag(node, "pressed-high");
+    has_pressed_low = bsl_fdt_prop_flag(node, "pressed-low");
+    if (has_pressed_high != 0 && has_pressed_low != 0) {
+        return BSL_ERR_KEY_GPIO; /* 同一节点两种相反声明，必然有一处是错的 */
+    }
+    if ((has_pressed_high != 0 && dt_high == 0) ||
+        (has_pressed_low != 0 && dt_high != 0)) {
         return BSL_ERR_KEY_GPIO;
     }
 
     out->port = port;
     out->pin = (uint16_t)(1U << cells[1]);
-    out->pressed_high = (uint8_t)(pressed_high != 0);
+    out->pressed_high = (uint8_t)dt_high;
     bias_disable = bsl_fdt_prop_flag(node, "bias-disable");
     out->bias_disable = (uint8_t)(bias_disable != 0);
     return BSL_OK;
