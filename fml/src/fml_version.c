@@ -26,7 +26,8 @@ const volatile fml_version_t g_fml_version = {
 
 /* 回读记录：镜像里唯一带固定前缀的版本事实，放在独立段 `.fw_version`（链接脚本 KEEP）。
  * 布局固定为 `FMLVER:<项目名>|<YYYYMMDD_VNN>|<日期>` + NUL；
- * host 侧 `scripts/common/fw_image.py` 按这个格式解析，改字段顺序要同步改解析。 */
+ * host 侧按这个格式解析的有两处（`scripts/build/build.py` 与 `scripts/flash/flash.py`
+ * 各自的 `find_version()`），改字段顺序要同步改这两处。 */
 const char g_fml_version_record[] __attribute__((section(".fw_version"), used)) =
     "FMLVER:" FML_FW_PROJECT_TEXT "|" FML_FW_VERSION_TEXT "|" FML_FW_DATE_TEXT;
 
