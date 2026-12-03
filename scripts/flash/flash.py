@@ -5,11 +5,13 @@ import argparse
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -37,8 +39,6 @@ from common.toolchain_env import (  # noqa: E402
     resolve_gdb,
     resolve_make,
 )
-
-from common.fw_image import read_version_record  # noqa: E402
 
 ROOT = _ROOT
 FLASH_ROOT = ROOT / "tool" / "flash"
@@ -902,6 +902,57 @@ def cube_cmd_flash(args: argparse.Namespace) -> int:
     return cube_run(argv, dry_run=args.dry_run)
 
 
+# --- 镜像内版本记录（原 scripts/common/fw_image.py 的只读解析，分拆到本文件）---
+# `fml/src/fml_version.c` 在 `.fw_version` 段放一条
+# `FMLVER:<项目名>|<YYYYMMDD_VNN>|<YYYYMMDD>\0`，这里只认这个前缀，扫描整幅回读字节；
+# 旧镜像没有记录时返回 None，由调用方决定报错（未给输出路径）还是保留原名（显式给了路径）。
+FMLVER_MAGIC = b"FMLVER:"
+FMLVER_MAX_RECORD_BYTES = 64
+_FMLVER_VERSION_RE = re.compile(r"\d{8}_V\d{2,}")
+_FMLVER_DATE_RE = re.compile(r"\d{8}")
+
+
+@dataclass(frozen=True)
+class ImageVersion:
+    """回读镜像里的版本事实；`offset` 是记录在文件中的字节偏移（排查用）。"""
+
+    project: str
+    version: str
+    date: str
+    offset: int
+
+
+def find_version(data: bytes) -> ImageVersion | None:
+    """在整幅回读字节里找第一条合法的 `FMLVER:` 记录。"""
+    start = 0
+    while True:
+        index = data.find(FMLVER_MAGIC, start)
+        if index < 0:
+            return None
+        begin = index + len(FMLVER_MAGIC)
+        payload = data[begin : begin + FMLVER_MAX_RECORD_BYTES]
+        for terminator in (b"\x00", b"\n"):
+            cut = payload.find(terminator)
+            if cut >= 0:
+                payload = payload[:cut]
+        try:
+            text = payload.decode("ascii")
+        except UnicodeDecodeError:
+            start = index + 1
+            continue
+        fields = text.split("|")
+        if len(fields) == 3:
+            project, version, date = fields
+            if _FMLVER_VERSION_RE.fullmatch(version) and _FMLVER_DATE_RE.fullmatch(date):
+                return ImageVersion(project, version, date, index)
+        start = index + 1
+
+
+def read_version_record(path: str | Path) -> ImageVersion | None:
+    """读取回读文件（.bin/.elf）里的版本记录；没有则返回 None。"""
+    return find_version(Path(path).read_bytes())
+
+
 def readback_output_dir() -> Path:
     return ROOT / "release" / "readback" / datetime.now().strftime("%Y-%m-%d")
 
@@ -953,7 +1004,7 @@ def finalize_readback(output: Path, *, explicit: bool) -> int:
 def cube_cmd_readback(args: argparse.Namespace) -> int:
     """回读目标内存；省略输出路径时，按**镜像里读出的版本号**命名。
 
-    先写到 `out/tmp/` 下的临时文件，再用 `common/fw_image.py` 解析 `.fw_version`
+    先写到 `out/tmp/` 下的临时文件，再用本文件的 `read_version_record()` 解析 `.fw_version`
     段里的 `FMLVER:<项目名>|<版本号>|<日期>`，最后 rename 成
     `release/readback/<回读日期>/<项目名>_<版本号>.bin`。
     显式给了输出路径就保留该路径，只把读到的版本打印出来。

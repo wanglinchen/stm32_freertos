@@ -1,10 +1,11 @@
 """`build` / `update` / `clean` / `check` / `release`：驱动 make、生成构建描述与 DTS/DTB、
 读体积、把四件套收进 `release/version/<日期>/`。
 
-每次 `build` 先分配并编入固件版本号 `YYYYMMDD_VNN`（见 `common/build_version.py`）：
+每次 `build` 先分配并编入固件版本号 `YYYYMMDD_VNN`（分配/落盘见本文件 `BuildVersion` 一节）：
 版本号以 `-DFML_FW_*` 直接注入编译命令行，不生成任何头文件；两个档位共用一个号，
 产物按版本命名。编完再从镜像 `.fw_version` 段读回版本做校验，
-`flash.py readback` / `flash.py cube readback` 用镜像里读出的版本给回读文件命名。
+`flash.py readback` / `flash.py cube readback` 用镜像里读出的版本给回读文件命名
+（那条读回解析按各入口所需，分别落在本文件与 `scripts/flash/flash.py`）。
 
 本文件的工具链定位 / 环境注入 / 下载解压由 `scripts/common/toolchain_env.py` 提供，
 `flash`、`scripts/debug/capture` 直接复用同一模块，不再反向依赖本文件。
@@ -26,6 +27,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -60,14 +62,6 @@ from common.toolchain_env import (  # noqa: E402
     resolve_gcc,
     resolve_make,
 )
-
-from common.build_version import (  # noqa: E402
-    allocate_next_version,
-    commit_version,
-    latest_version,
-)
-
-from common.fw_image import read_version_record  # noqa: E402
 
 import generate
 from generate import (  # noqa: E402,F401
@@ -669,6 +663,114 @@ def require_dtb() -> None:
             f"缺少 {dtb.relative_to(ROOT).as_posix()}："
             "DTB 是构建产物，先运行 python scripts/build/build.py update"
         )
+
+
+# --- 固件版本号（原 scripts/common/build_version.py，2026-12-03 合并进本文件）---
+# `NN` 是跨日连续的本机编译序号，至少两位：首编 `V00`，此后每次 `build` 成功
+# （无论编一档还是两档）加 1。计数器在 `project/.build-version.json`，不进 `out/`，
+# 所以 `build` 清理产物或 `clean` 都不会清掉；它也不入库，换机器即从 0 开始。
+VERSION_STATE_PATH = ROOT / "project" / ".build-version.json"
+
+
+@dataclass(frozen=True)
+class BuildVersion:
+    """`YYYYMMDD_VNN` 版本值对象。"""
+
+    date: str
+    id: int
+
+    @property
+    def text(self) -> str:
+        return f"{self.date}_V{self.id:02d}"
+
+
+def _read_version_state() -> dict:
+    try:
+        return json.loads(VERSION_STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def latest_version() -> BuildVersion | None:
+    """最近一次成功编译的版本；没有记录时返回 None。"""
+    state = _read_version_state()
+    date = state.get("date")
+    last_id = state.get("last_id")
+    if not isinstance(date, str) or not isinstance(last_id, int) or last_id < 0:
+        return None
+    return BuildVersion(date, last_id)
+
+
+def allocate_next_version(now: datetime | None = None) -> BuildVersion:
+    """分配下一次编译的版本号，但不落盘；编译成功后再 `commit_version()`。"""
+    now = now or datetime.now()
+    last = latest_version()
+    return BuildVersion(now.strftime("%Y%m%d"), 0 if last is None else last.id + 1)
+
+
+def commit_version(version: BuildVersion) -> None:
+    """记录已经成功产出的版本号，供下一次自增与 release 命名使用。"""
+    VERSION_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    VERSION_STATE_PATH.write_text(
+        json.dumps(
+            {"date": version.date, "last_id": version.id},
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+# --- 镜像内版本记录（原 scripts/common/fw_image.py 的只读解析，分拆到本文件）---
+# `fml/src/fml_version.c` 在 `.fw_version` 段放一条 `FMLVER:<项目名>|<YYYYMMDD_VNN>|<YYYYMMDD>\0`，
+# 这里只认这个前缀，扫描整幅镜像字节；旧镜像没有记录时返回 None，由调用方决定报错还是退化。
+FMLVER_MAGIC = b"FMLVER:"
+FMLVER_MAX_RECORD_BYTES = 64
+_FMLVER_VERSION_RE = re.compile(r"\d{8}_V\d{2,}")
+_FMLVER_DATE_RE = re.compile(r"\d{8}")
+
+
+@dataclass(frozen=True)
+class ImageVersion:
+    """镜像里的版本事实；`offset` 是记录在文件中的字节偏移（排查用）。"""
+
+    project: str
+    version: str
+    date: str
+    offset: int
+
+
+def find_version(data: bytes) -> ImageVersion | None:
+    """在整幅镜像字节里找第一条合法的 `FMLVER:` 记录。"""
+    start = 0
+    while True:
+        index = data.find(FMLVER_MAGIC, start)
+        if index < 0:
+            return None
+        begin = index + len(FMLVER_MAGIC)
+        payload = data[begin : begin + FMLVER_MAX_RECORD_BYTES]
+        for terminator in (b"\x00", b"\n"):
+            cut = payload.find(terminator)
+            if cut >= 0:
+                payload = payload[:cut]
+        try:
+            text = payload.decode("ascii")
+        except UnicodeDecodeError:
+            start = index + 1
+            continue
+        fields = text.split("|")
+        if len(fields) == 3:
+            project, version, date = fields
+            if _FMLVER_VERSION_RE.fullmatch(version) and _FMLVER_DATE_RE.fullmatch(date):
+                return ImageVersion(project, version, date, index)
+        start = index + 1
+
+
+def read_version_record(path: str | Path) -> ImageVersion | None:
+    """读取镜像文件（.bin/.elf）里的版本记录；没有则返回 None。"""
+    return find_version(Path(path).read_bytes())
 
 
 _VERSION_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")

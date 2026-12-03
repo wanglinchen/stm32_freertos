@@ -199,7 +199,7 @@ CubeProgrammer 不在工程目录时，可通过 `STM32_CUBEPROG_ROOT` 或 `STM3
 
 因此回读文件的名字与目标上实际运行的固件一致（哪怕本地已经重新 build 过）。
 镜像里没有 `FMLVER` 记录（旧固件）时，自动命名会报错；显式给出输出路径则保留原名并提示。
-回读记录由 `scripts/common/fw_image.py` 解析，表述固定，改字段要同步改 `fml/src/fml_version.c`。
+回读记录由 `scripts/flash/flash.py` 内的 `read_version_record()`（源实现曾是 `scripts/common/fw_image.py`）解析，表述固定，改字段要同步改 `fml/src/fml_version.c` 与 `scripts/build/build.py` 里同名解析。
 
 ## 7. 常见问题
 

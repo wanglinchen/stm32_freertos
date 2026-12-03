@@ -7,10 +7,12 @@
 ```text
 scripts/common/
 ├─ __init__.py          # 包标记 + 包级说明
-├─ toolchain_env.py     # 工具链定位 / 环境注入 / 下载解压
-├─ build_version.py     # 固件版本号 `YYYYMMDD_VNN` 与自增计数器
-└─ fw_image.py          # 从镜像 `.fw_version` 段回读版本记录（回读命名用）
+└─ toolchain_env.py     # 工具链定位 / 环境注入 / 下载解压
 ```
+
+> 2026-12-03：原 `build_version.py`（版本号分配）已合并进 `scripts/build/build.py`，
+> 原 `fw_image.py`（镜像内版本记录解析）按需分拆进 `scripts/build/build.py` 与
+> `scripts/flash/flash.py`。二者都只有一个调用入口，留在 `common/` 只会多一层间接。
 
 `__init__.py` 目前只有一行文档字符串：
 
@@ -33,8 +35,7 @@ from common.toolchain_env import apply, resolve_gcc
 
 模块本身不实现 CLI，也不决定构建流程；它只提供“定位、注入、下载、解压”这类原子能力。
 
-`build_version.py` 同样只依赖标准库，不导入 `build.py` / `generate.py`；`build.py` 用它分配版本。
-`fw_image.py` 只读字节流、不回写：`build.py` 编译后用它校验镜像里的版本，`flash.py` 用它给回读文件命名。
+`toolchain_env.py` 只依赖标准库，也不导入 `build.py` / `generate.py`：`flash.py`、`capture.py` 不必先加载整个构建系统，也能定位 OpenOCD/GDB。
 
 ## 3. 主要接口
 
@@ -61,9 +62,9 @@ tool/build/arm-gnu-toolchain-*/bin/...
 
 Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找对应平台的解压目录。
 
-### 固件版本号
+### 固件版本号（已内联进 `scripts/build/build.py`）
 
-`build_version.py` 维护 `YYYYMMDD_VNN`：
+`YYYYMMDD_VNN` 的分配与落盘现在在 `build.py` 的 `BuildVersion` 小节：
 
 | 接口 | 作用 |
 |---|---|
@@ -76,19 +77,20 @@ Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找�
 
 版本号以 `-DFML_FW_PROJECT/-DFML_FW_DATE/-DFML_FW_ID/-DFML_FW_VERSION` 直接注入编译命令行（不生成头文件），
 由 `fml/src/fml_version.c` 编进镜像；同文件还在 `.fw_version` 段留一条
-`FMLVER:<项目名>|<版本号>|<日期>` 记录，供 `fw_image.py` 从镜像回读，`readback` / `cube readback` 用读出的版本命名回读文件。
+`FMLVER:<项目名>|<版本号>|<日期>` 记录。
 
-### 镜像版本回读
+### 镜像版本记录（契约，解析已分拆）
 
-`fw_image.py` 提供两个接口：
+`FMLVER:` 记录的格式是**跨模块契约**，两个入口各有一份只读解析（`build.py` 编完校验、`flash.py` 回读命名），
+扫到 `FMLVER:` 前缀后要求 3 个字段、版本号 `YYYYMMDD_VNN`、日期 8 位，不合法就跳过，整幅没有记录返回 `None`：
 
-| 接口 | 作用 |
-|---|---|
-| `read_version_record(path)` | 读 .bin/.elf，返回 `ImageVersion(project, version, date, offset)`；没有记录返回 `None` |
-| `find_version(data)` | 对整幅字节扫描 `FMLVER:` 前缀并校验 `YYYYMMDD_VNN` / 日期格式 |
+| 位置 | 接口 | 用途 |
+|---|---|---|
+| `scripts/build/build.py` | `read_version_record(path)` / `find_version(data)` | 编译后校验镜像版本与本次分配一致 |
+| `scripts/flash/flash.py` | `read_version_record(path)` / `find_version(data)` | 回读文件按版本命名 |
 
 记录格式固定（`fml/src/fml_version.c` 定义、`hal/chip/linker/*.ld` 的 `.fw_version` 段 KEEP），
-改字段顺序要同步改两处。回读文件命名只认这条记录，不读 `project/.build-version.json`。
+改字段顺序要同步改两处解析。回读文件命名只认这条记录，不读 `project/.build-version.json`。
 
 ### 环境注入
 
@@ -146,8 +148,8 @@ from common.toolchain_env import apply, resolve_make
 
 | 入口 | 使用内容 |
 |---|---|
-| `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理；分配固件版本号并用 `-DFML_FW_*` 注入编译，不生成头文件 |
-| `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 从镜像 `.fw_version` 读版本，不读 `project/.build-version.json` |
+| `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理（版本分配与镜像版本校验已内联在本文件） |
+| `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 从镜像 `.fw_version` 读版本（解析在本文件内），不读 `project/.build-version.json` |
 | `scripts/debug/capture.py` | 定位 OpenOCD/GDB 与工具链环境 |
 
 ## 5. 环境变量
@@ -169,6 +171,7 @@ from common.toolchain_env import apply, resolve_make
 - 不决定编译档位、不调用 make；
 - 不实现刷机流程；
 - 不实现 OpenOCD 的下载 URL/解压布局，这些在 `flash.py`；
-- 不管理 `.config`、DTS、Kconfig。
+- 不管理 `.config`、DTS、Kconfig；
+- 不再承载固件版本号与镜像版本记录解析（已内联进两个入口）。
 
-一句话：**`scripts/common` 是“找工具、配环境、下文件、记版本号”的共享底座，业务入口各自保留自己的流程。**
+一句话：**`scripts/common` 是“找工具、配环境、下文件”的共享底座，业务入口各自保留自己的流程。**

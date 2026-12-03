@@ -29,7 +29,7 @@ stm32f429/
 │   ├── dts/                    #   两份生成的 dtsi + fire_dtb.s（内嵌 DTB）+ README（源，入库）
 │   └── generate.py             #   生成 Makefile/Kconfig/toolchain.make，update()/sync_dts()
 ├── scripts/                    # 按用途分的入口脚本
-│   ├── common/                 #   toolchain_env.py（工具链/环境）+ build_version.py（版本号）+ fw_image.py（镜像回读版本）
+│   ├── common/                 #   toolchain_env.py（工具链/环境）；版本号与镜像版本解析已进 build.py / flash.py
 │   ├── build/                  #   build.py（build/update/clean/check/release）、refcheck.py
 │   ├── flash/                  #   flash.py（OpenOCD 刷机/回读 / GDB + `cube` 子命令调 CubeProgrammer）
 │   ├── test/                   #   test.py、test_case.md（host 侧回归与验收清单）
