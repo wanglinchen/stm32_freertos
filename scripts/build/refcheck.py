@@ -440,7 +440,7 @@ def _git_ignored(path: str) -> bool | None:
 
 
 _DECL_RE = re.compile(
-    r"^(?:extern\s+)?(?:const\s+|volatile\s+|static\s+|inline\s+)*"
+    r"^(?!typedef\b)(?:extern\s+)?(?:const\s+|volatile\s+|static\s+|inline\s+)*"
     r"[A-Za-z_][\w\s\*]*?\b([A-Za-z_]\w*)\s*\([^;{]*?\)\s*;",
     re.M,
 )

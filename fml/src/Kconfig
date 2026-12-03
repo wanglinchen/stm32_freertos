@@ -37,4 +37,8 @@ config FML_SRC_FML_VERSION
 	bool "fml_version.c"
 	default y
 
+config FML_SRC_FML_VFS
+	bool "fml_vfs.c"
+	default y
+
 endmenu

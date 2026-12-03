@@ -11,8 +11,11 @@
 
 #include "fml_core.h"
 #include "fml_led.h"
+#include "fml_vfs.h"
 
 #include "bsl_led.h"
+
+#include "fml_vfs_util.h"
 
 #define FML_LED_LEVEL_MAX 100U
 #define FML_LED_BREATH_STEP 5U
@@ -316,4 +319,108 @@ void fml_led_handle_play(fml_led_handle_t self, fml_led_delay_fn delay)
 void fml_led_register_node(void)
 {
     (void)fml_core_register_node(&s_fml_led_node);
+}
+
+/* ---- /dev/led VFS 节点：由 LED 模块自己创建并注册 ---- */
+
+static int fml_led_vfs_read_mode(void *ctx, int arg, char *buf, unsigned cap)
+{
+    fml_led_handle_t self = (fml_led_handle_t)ctx;
+
+    (void)arg;
+    if (self == 0) {
+        return -1;
+    }
+    return fml_vfs_util_text(buf,
+                             cap,
+                             (fml_led_handle_manual_active(self) != 0) ?
+                                 "manual" : "auto");
+}
+
+static int fml_led_vfs_write_mode(void *ctx, int arg, const char *value)
+{
+    fml_led_handle_t self = (fml_led_handle_t)ctx;
+
+    (void)arg;
+    if (self == 0 || fml_vfs_util_eq(value, "auto") == 0) {
+        return -1;
+    }
+    return fml_led_handle_release_manual(self);
+}
+
+static int fml_led_vfs_read_channel(void *ctx, int arg, char *buf, unsigned cap)
+{
+    fml_led_handle_t self = (fml_led_handle_t)ctx;
+    uint8_t red = 0U;
+    uint8_t green = 0U;
+    uint8_t blue = 0U;
+    uint8_t level;
+
+    if (self == 0 || arg < 0 || arg > 2) {
+        return -1;
+    }
+    if (fml_led_handle_get_level(self, &red, &green, &blue) != 0) {
+        return -1;
+    }
+    if (arg == 0) {
+        level = red;
+    } else if (arg == 1) {
+        level = green;
+    } else {
+        level = blue;
+    }
+    return fml_vfs_util_u32(buf, cap, (uint32_t)level);
+}
+
+static int fml_led_vfs_write_channel(void *ctx, int arg, const char *value)
+{
+    fml_led_handle_t self = (fml_led_handle_t)ctx;
+    uint32_t parsed;
+    uint8_t red = 0U;
+    uint8_t green = 0U;
+    uint8_t blue = 0U;
+
+    if (self == 0 || arg < 0 || arg > 2) {
+        return -1;
+    }
+    if (fml_vfs_util_parse_u32(value, &parsed) != 0 ||
+        parsed > FML_LED_LEVEL_MAX) {
+        return -1;
+    }
+    if (fml_led_handle_get_level(self, &red, &green, &blue) != 0) {
+        return -1;
+    }
+    if (arg == 0) {
+        red = (uint8_t)parsed;
+    } else if (arg == 1) {
+        green = (uint8_t)parsed;
+    } else {
+        blue = (uint8_t)parsed;
+    }
+    return fml_led_handle_set_manual_level(self, red, green, blue);
+}
+
+static const fml_vfs_node_t s_fml_led_vfs_nodes[] = {
+    {"/dev/led", "rw", "LED mode: auto|manual",
+     fml_led_vfs_read_mode, fml_led_vfs_write_mode,
+     &s_fml_led_dev, 0, 0},
+    {"/dev/led/r", "rw", "LED red 0..100",
+     fml_led_vfs_read_channel, fml_led_vfs_write_channel,
+     &s_fml_led_dev, 0, 1},
+    {"/dev/led/g", "rw", "LED green 0..100",
+     fml_led_vfs_read_channel, fml_led_vfs_write_channel,
+     &s_fml_led_dev, 1, 2},
+    {"/dev/led/b", "rw", "LED blue 0..100",
+     fml_led_vfs_read_channel, fml_led_vfs_write_channel,
+     &s_fml_led_dev, 2, 3},
+};
+
+static void __attribute__((constructor)) fml_led_vfs_register_ctor(void)
+{
+    unsigned i;
+
+    for (i = 0U; i < (unsigned)(sizeof(s_fml_led_vfs_nodes) /
+                               sizeof(s_fml_led_vfs_nodes[0])); i++) {
+        (void)fml_vfs_register(&s_fml_led_vfs_nodes[i]);
+    }
 }

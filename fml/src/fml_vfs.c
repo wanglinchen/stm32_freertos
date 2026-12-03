@@ -1,0 +1,99 @@
+#include "fml_vfs.h"
+
+#include "bsl_err.h"
+
+#define FML_VFS_MAX_NODES 16U
+
+static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
+static unsigned s_fml_vfs_count;
+
+static int fml_vfs_path_eq(const char *a, const char *b)
+{
+    unsigned i = 0U;
+
+    if (a == 0 || b == 0) {
+        return 0;
+    }
+    while (a[i] != '\0' && b[i] != '\0') {
+        if (a[i] != b[i]) {
+            return 0;
+        }
+        i++;
+    }
+    return (a[i] == '\0' && b[i] == '\0') ? 1 : 0;
+}
+
+int fml_vfs_register(const fml_vfs_node_t *node)
+{
+    unsigned i;
+    unsigned pos;
+
+    if (node == 0 || node->path == 0 || node->path[0] == '\0' ||
+        node->mode == 0 || node->desc == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    for (i = 0U; i < s_fml_vfs_count; i++) {
+        if (fml_vfs_path_eq(s_fml_vfs_nodes[i]->path, node->path) != 0) {
+            return (int)BSL_ERR_INVAL;
+        }
+    }
+    if (s_fml_vfs_count >= FML_VFS_MAX_NODES) {
+        return (int)BSL_ERR_IO;
+    }
+
+    /* 按 order 升序插入，保证 ls /dev 的排列不随链接顺序变化。
+     * order 相同的节点保持注册先后。 */
+    pos = s_fml_vfs_count;
+    while (pos > 0U && s_fml_vfs_nodes[pos - 1U]->order > node->order) {
+        s_fml_vfs_nodes[pos] = s_fml_vfs_nodes[pos - 1U];
+        pos--;
+    }
+    s_fml_vfs_nodes[pos] = node;
+    s_fml_vfs_count++;
+    return (int)BSL_OK;
+}
+
+const fml_vfs_node_t *fml_vfs_lookup(const char *path)
+{
+    unsigned i;
+
+    if (path == 0) {
+        return 0;
+    }
+    for (i = 0U; i < s_fml_vfs_count; i++) {
+        if (fml_vfs_path_eq(s_fml_vfs_nodes[i]->path, path) != 0) {
+            return s_fml_vfs_nodes[i];
+        }
+    }
+    return 0;
+}
+
+unsigned fml_vfs_count(void)
+{
+    return s_fml_vfs_count;
+}
+
+const fml_vfs_node_t *fml_vfs_at(unsigned index)
+{
+    if (index >= s_fml_vfs_count) {
+        return 0;
+    }
+    return s_fml_vfs_nodes[index];
+}
+
+int fml_vfs_read(const fml_vfs_node_t *node, char *buf, unsigned cap)
+{
+    if (node == 0 || node->read == 0 || buf == 0 || cap == 0U) {
+        return (int)BSL_ERR_INVAL;
+    }
+    buf[0] = '\0';
+    return node->read(node->ctx, node->arg, buf, cap);
+}
+
+int fml_vfs_write(const fml_vfs_node_t *node, const char *value)
+{
+    if (node == 0 || node->write == 0 || value == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    return node->write(node->ctx, node->arg, value);
+}

@@ -1,6 +1,9 @@
 /* 固件版本常量：由构建脚本在编译命令行用 -D 注入（不生成任何头文件），
  * 直接 `make all` 而没有版本定义时退化为 unknown，避免编译中断。 */
 #include "fml_version.h"
+#include "fml_vfs.h"
+
+#include "fml_vfs_util.h"
 
 #define FML_STR_(x) #x
 #define FML_STR(x) FML_STR_(x)
@@ -34,4 +37,24 @@ const char g_fml_version_record[] __attribute__((section(".fw_version"), used)) 
 const char *fml_version_text(void)
 {
     return g_fml_version.text;
+}
+
+/* ---- /dev/version VFS 节点：由版本模块自己创建并注册 ---- */
+
+static int fml_version_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    (void)ctx;
+    (void)arg;
+    return fml_vfs_util_text(buf, cap, fml_version_text());
+}
+
+static const fml_vfs_node_t s_fml_version_vfs_node = {
+    "/dev/version", "r", "firmware version",
+    fml_version_vfs_read, 0,
+    0, 0, 8,
+};
+
+static void __attribute__((constructor)) fml_version_vfs_register_ctor(void)
+{
+    (void)fml_vfs_register(&s_fml_version_vfs_node);
 }

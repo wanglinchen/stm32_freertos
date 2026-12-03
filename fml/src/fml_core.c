@@ -6,8 +6,11 @@
  */
 
 #include "fml_core.h"
+#include "fml_vfs.h"
 
 #include "bsl_core.h"
+
+#include "fml_vfs_util.h"
 
 /* 与 osl_boot.h 的 g_boot_stage 口径一致，供 apl/main 原样落盘。 */
 #define FML_CORE_STAGE_BSL        1
@@ -117,4 +120,26 @@ int fml_core_init(void)
         return 1;
     }
     return fml_core_dev_init((struct fml_core_dev *)node->data);
+}
+
+/* ---- /dev/board VFS 节点：板级身份由 core 模块负责 ---- */
+
+static int fml_core_vfs_read_board(void *ctx, int arg, char *buf, unsigned cap)
+{
+    (void)ctx;
+    (void)arg;
+    return fml_vfs_util_text(buf,
+                             cap,
+                             "WYF429-Challenger-V2 / STM32F429IGT6");
+}
+
+static const fml_vfs_node_t s_fml_core_vfs_board_node = {
+    "/dev/board", "r", "board id",
+    fml_core_vfs_read_board, 0,
+    0, 0, 7,
+};
+
+static void __attribute__((constructor)) fml_core_vfs_register_ctor(void)
+{
+    (void)fml_vfs_register(&s_fml_core_vfs_board_node);
 }

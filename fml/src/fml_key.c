@@ -4,8 +4,11 @@
  */
 
 #include "fml_key.h"
+#include "fml_vfs.h"
 
 #include "bsl_key.h"
+
+#include "fml_vfs_util.h"
 
 #include <stdint.h>
 
@@ -278,4 +281,46 @@ int fml_key_handle_poll(fml_key_handle_t self,
 void fml_key_register_node(void)
 {
     (void)fml_core_register_node(&s_fml_key_node);
+}
+
+/* ---- /dev/key VFS 节点：由 key 模块自己创建并注册 ---- */
+
+static int fml_key_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    static const unsigned s_masks[] = {
+        BSL_KEY_MASK_KEY1,
+        BSL_KEY_MASK_KEY2,
+    };
+    fml_key_handle_t self = (fml_key_handle_t)ctx;
+    unsigned mask = 0U;
+    int pressed;
+
+    if (self == 0 || self->bsl == 0 || arg < 0 ||
+        arg >= (int)(sizeof(s_masks) / sizeof(s_masks[0]))) {
+        return -1;
+    }
+    if (bsl_key_handle_read(self->bsl, &mask) != BSL_OK) {
+        return -1;
+    }
+    pressed = ((mask & s_masks[arg]) != 0U) ? 1 : 0;
+    return fml_vfs_util_u32(buf, cap, (uint32_t)pressed);
+}
+
+static const fml_vfs_node_t s_fml_key_vfs_nodes[] = {
+    {"/dev/key/key1", "r", "KEY1 0|1",
+     fml_key_vfs_read, 0,
+     &s_fml_key_dev, 0, 5},
+    {"/dev/key/key2", "r", "KEY2 0|1",
+     fml_key_vfs_read, 0,
+     &s_fml_key_dev, 1, 6},
+};
+
+static void __attribute__((constructor)) fml_key_vfs_register_ctor(void)
+{
+    unsigned i;
+
+    for (i = 0U; i < (unsigned)(sizeof(s_fml_key_vfs_nodes) /
+                               sizeof(s_fml_key_vfs_nodes[0])); i++) {
+        (void)fml_vfs_register(&s_fml_key_vfs_nodes[i]);
+    }
 }

@@ -5,8 +5,11 @@
 
 #include "fml_core.h"
 #include "fml_beep.h"
+#include "fml_vfs.h"
 
 #include "bsl_beep.h"
+
+#include "fml_vfs_util.h"
 
 struct fml_beep_dev {
     bsl_beep_handle_t bsl;
@@ -148,4 +151,42 @@ int fml_beep_off(void)
 int fml_beep_beep(uint32_t on_ms, fml_beep_delay_fn delay)
 {
     return fml_beep_handle_beep(fml_beep_open(), on_ms, delay);
+}
+
+/* ---- /dev/beep VFS 节点：由 beep 模块自己创建并注册 ---- */
+
+static int fml_beep_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    fml_beep_handle_t self = (fml_beep_handle_t)ctx;
+    int on = 0;
+
+    (void)arg;
+    if (self == 0 || fml_beep_handle_get(self, &on) != 0) {
+        return -1;
+    }
+    return fml_vfs_util_u32(buf, cap, (uint32_t)((on != 0) ? 1U : 0U));
+}
+
+static int fml_beep_vfs_write(void *ctx, int arg, const char *value)
+{
+    fml_beep_handle_t self = (fml_beep_handle_t)ctx;
+    uint32_t parsed;
+
+    (void)arg;
+    if (self == 0 || fml_vfs_util_parse_u32(value, &parsed) != 0 ||
+        parsed > 1U) {
+        return -1;
+    }
+    return fml_beep_handle_set(self, (int)parsed);
+}
+
+static const fml_vfs_node_t s_fml_beep_vfs_node = {
+    "/dev/beep", "rw", "beep 0|1",
+    fml_beep_vfs_read, fml_beep_vfs_write,
+    &s_fml_beep_dev, 0, 4,
+};
+
+static void __attribute__((constructor)) fml_beep_vfs_register_ctor(void)
+{
+    (void)fml_vfs_register(&s_fml_beep_vfs_node);
 }

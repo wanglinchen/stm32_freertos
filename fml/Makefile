@@ -86,6 +86,13 @@ ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_version.o
 endif
 endif
 endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_FML_VFS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_vfs.o
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 
