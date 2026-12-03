@@ -239,3 +239,13 @@ int bsl_shell_uart_read_byte(char *out)
     s_rx_tail = (s_rx_tail + 1U) & SHELL_UART_RX_RING_MASK;
     return 1;
 }
+
+uint32_t bsl_shell_uart_rx_dropped(void)
+{
+    return s_rx_dropped;
+}
+
+uint32_t bsl_shell_uart_rx_errors(void)
+{
+    return s_rx_errors;
+}

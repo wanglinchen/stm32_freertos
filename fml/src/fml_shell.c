@@ -287,6 +287,20 @@ static void shell_process_newline(void)
 
 /* ---- /dev/uart/shell VFS 节点：由 shell 模块自己创建并注册 ---- */
 
+static int shell_vfs_append_stat(char *buf, unsigned cap, const char *name,
+                                 uint32_t value)
+{
+    char digits[12];
+
+    if (fml_vfs_util_append(buf, cap, " ") != 0 ||
+        fml_vfs_util_append(buf, cap, name) != 0 ||
+        fml_vfs_util_append(buf, cap, "=") != 0 ||
+        fml_vfs_util_u32(digits, sizeof(digits), value) != 0) {
+        return -1;
+    }
+    return fml_vfs_util_append(buf, cap, digits);
+}
+
 static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
 {
     char baud[11];
@@ -305,7 +319,15 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
     if (fml_vfs_util_append(buf, cap, baud) != 0) {
         return -1;
     }
-    return fml_vfs_util_append(buf, cap, " 8N1 TX=PC10 RX=PC11");
+    if (fml_vfs_util_append(buf, cap, " 8N1 TX=PC10 RX=PC11") != 0) {
+        return -1;
+    }
+    if (shell_vfs_append_stat(
+            buf, cap, "rx_drop", bsl_shell_uart_rx_dropped()) != 0) {
+        return -1;
+    }
+    return shell_vfs_append_stat(
+        buf, cap, "rx_err", bsl_shell_uart_rx_errors());
 }
 
 static const fml_vfs_node_t s_fml_shell_vfs_uart_node = {

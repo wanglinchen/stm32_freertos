@@ -92,6 +92,28 @@ static void at_reply(const char *s)
     bsl_serial_write_raw(s);
 }
 
+/* 无状态十进制：把 value 写到 buf 尾部并返回起点，供 raw 应答使用。
+ * 不用 fml_log_put_dec —— 后者受日志总开关与 ring 影响，AT 应答不能受其左右。 */
+static const char *at_u32_text(char *buf, unsigned cap, uint32_t value)
+{
+    unsigned pos;
+
+    if (buf == 0 || cap < 2U) {
+        return "";
+    }
+    pos = cap - 1U;
+    buf[pos] = '\0';
+    do {
+        if (pos == 0U) {
+            return "";
+        }
+        pos--;
+        buf[pos] = (char)('0' + (value % 10U));
+        value /= 10U;
+    } while (value != 0U);
+    return &buf[pos];
+}
+
 static char *at_trim(char *s)
 {
     char *end;
@@ -167,9 +189,21 @@ static void at_handle_line(char *line)
         return;
     }
 
+    if (at_equal(line, "AT+RX?")) {
+        char digits[12];
+
+        at_reply("+RX:");
+        at_reply(at_u32_text(digits, sizeof(digits), bsl_serial_rx_dropped()));
+        at_reply(",");
+        at_reply(at_u32_text(digits, sizeof(digits), bsl_serial_rx_errors()));
+        at_reply("\r\nOK\r\n");
+        return;
+    }
+
     if (at_equal(line, "AT+HELP")) {
         at_reply("+HELP:AT,AT+LOG?,AT+LOG=0,AT+LOG=1,"
-                 "AT+LOGLEVEL?,AT+LOGLEVEL=CRITICAL|ERROR|WARN|INFO|DEBUG\r\n");
+                 "AT+LOGLEVEL?,AT+LOGLEVEL=CRITICAL|ERROR|WARN|INFO|DEBUG,"
+                 "AT+RX?\r\n");
         at_reply("OK\r\n");
         return;
     }

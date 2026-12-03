@@ -294,7 +294,7 @@ void fml_led_handle_gradient(fml_led_handle_t self, fml_led_delay_fn delay)
             color.blue = (uint8_t)((int16_t)from->blue
                 + (((int16_t)to->blue - (int16_t)from->blue) * t)
                     / (int16_t)FML_LED_GRADIENT_STEPS);
-            (void)fml_led_handle_set_level(
+            (void)fml_led_effect_level(
                 self, color.red, color.green, color.blue);
             delay(FML_LED_GRADIENT_DELAY_MS);
         }
@@ -337,15 +337,31 @@ static int fml_led_vfs_read_mode(void *ctx, int arg, char *buf, unsigned cap)
                                  "manual" : "auto");
 }
 
+/* 手动接管：保持当前亮度，只把后续动画写入旁路掉。 */
+static int fml_led_manual_acquire(fml_led_handle_t self)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    self->manual = 1U;
+    return 0;
+}
+
 static int fml_led_vfs_write_mode(void *ctx, int arg, const char *value)
 {
     fml_led_handle_t self = (fml_led_handle_t)ctx;
 
     (void)arg;
-    if (self == 0 || fml_vfs_util_eq(value, "auto") == 0) {
+    if (self == 0) {
         return -1;
     }
-    return fml_led_handle_release_manual(self);
+    if (fml_vfs_util_eq(value, "auto") != 0) {
+        return fml_led_handle_release_manual(self);
+    }
+    if (fml_vfs_util_eq(value, "manual") != 0) {
+        return fml_led_manual_acquire(self);
+    }
+    return -1;
 }
 
 static int fml_led_vfs_read_channel(void *ctx, int arg, char *buf, unsigned cap)

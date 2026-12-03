@@ -143,11 +143,12 @@ void fml_log_dump_ring(void)
     if (first > s_ring_count) {
         first = s_ring_count;
     }
-    if (bsl_serial_write_bytes(&s_ring[start], (int)first) != (int)first) {
+    if (bsl_serial_write_bytes_raw(&s_ring[start], (int)first) != (int)first) {
         return; /* UART 未就绪：保留 ring，等下一次可用的出口。 */
     }
     if (s_ring_count > first) {
-        if (bsl_serial_write_bytes(&s_ring[0], (int)(s_ring_count - first)) !=
+        if (bsl_serial_write_bytes_raw(
+                &s_ring[0], (int)(s_ring_count - first)) !=
             (int)(s_ring_count - first)) {
             return;
         }

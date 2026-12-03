@@ -240,17 +240,31 @@ void bsl_serial_write(const char *s)
     }
 }
 
-int bsl_serial_write_bytes(const char *buf, int len)
+static int serial_write_bytes(const char *buf, int len, int gated)
 {
     int i;
 
-    if (s_ready == 0U || buf == NULL || len <= 0 || s_log_enabled == 0U) {
+    if (s_ready == 0U || buf == NULL || len <= 0) {
+        return 0;
+    }
+    if (gated != 0 && s_log_enabled == 0U) {
         return 0;
     }
     for (i = 0; i < len; i++) {
         uart_putc(buf[i]);
     }
     return len;
+}
+
+int bsl_serial_write_bytes(const char *buf, int len)
+{
+    return serial_write_bytes(buf, len, 1);
+}
+
+int bsl_serial_write_bytes_raw(const char *buf, int len)
+{
+    /* panic 倒环与 AT 应答共用：日志关了也必须出字节，否则故障现场只剩闪灯。 */
+    return serial_write_bytes(buf, len, 0);
 }
 
 void bsl_serial_write_raw(const char *s)
@@ -272,4 +286,14 @@ int bsl_serial_read_byte(char *out)
     *out = s_rx_ring[s_rx_tail & SERIAL_RX_RING_MASK];
     s_rx_tail = (s_rx_tail + 1U) & SERIAL_RX_RING_MASK;
     return 1;
+}
+
+uint32_t bsl_serial_rx_dropped(void)
+{
+    return s_rx_dropped;
+}
+
+uint32_t bsl_serial_rx_errors(void)
+{
+    return s_rx_errors;
 }
