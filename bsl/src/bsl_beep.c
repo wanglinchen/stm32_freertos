@@ -7,6 +7,7 @@
 
 #include "bsl_core.h"
 #include "bsl_fdt.h"
+#include "bsl_gpio.h"
 #include "stm32f4xx_hal.h"
 
 #define BEEP_NODE_COMPATIBLE "brd,gpio-beep"
@@ -68,37 +69,6 @@ static GPIO_TypeDef *port_from_base(uint32_t base)
     }
 }
 
-static void port_clock_enable(GPIO_TypeDef *port)
-{
-    if (port == GPIOA) {
-        __HAL_RCC_GPIOA_CLK_ENABLE();
-    } else if (port == GPIOB) {
-        __HAL_RCC_GPIOB_CLK_ENABLE();
-    } else if (port == GPIOC) {
-        __HAL_RCC_GPIOC_CLK_ENABLE();
-    } else if (port == GPIOD) {
-        __HAL_RCC_GPIOD_CLK_ENABLE();
-    } else if (port == GPIOE) {
-        __HAL_RCC_GPIOE_CLK_ENABLE();
-    } else if (port == GPIOF) {
-        __HAL_RCC_GPIOF_CLK_ENABLE();
-    } else if (port == GPIOG) {
-        __HAL_RCC_GPIOG_CLK_ENABLE();
-    } else if (port == GPIOH) {
-        __HAL_RCC_GPIOH_CLK_ENABLE();
-    } else if (port == GPIOI) {
-        __HAL_RCC_GPIOI_CLK_ENABLE();
-#ifdef GPIOJ_BASE
-    } else if (port == GPIOJ) {
-        __HAL_RCC_GPIOJ_CLK_ENABLE();
-#endif
-#ifdef GPIOK_BASE
-    } else if (port == GPIOK) {
-        __HAL_RCC_GPIOK_CLK_ENABLE();
-#endif
-    }
-}
-
 /* 把 gpios = <&port pin flags> 与 active-low 解析成端口/引脚/极性。 */
 static bsl_err_t parse_beep(bsl_fdt_node_t node, beep_pin_t *out)
 {
@@ -154,7 +124,6 @@ static void beep_write_logical(int on)
 static bsl_err_t bsl_beep_dev_init(void)
 {
     bsl_fdt_node_t node;
-    GPIO_InitTypeDef gpio = {0};
     bsl_err_t rc;
 
     if (s_ready != 0U) {
@@ -178,13 +147,11 @@ static bsl_err_t bsl_beep_dev_init(void)
         return rc;
     }
 
-    port_clock_enable(s_beep.port);
+    bsl_gpio_clock_enable(s_beep.port);
+    /* 先写"不响"电平再切成输出，避免配置瞬间按复位默认值响一下。 */
     beep_write_logical(0);
-    gpio.Pin = s_beep.pin;
-    gpio.Mode = GPIO_MODE_OUTPUT_PP;
-    gpio.Pull = GPIO_NOPULL;
-    gpio.Speed = GPIO_SPEED_FREQ_LOW;
-    HAL_GPIO_Init(s_beep.port, &gpio);
+    bsl_gpio_output(s_beep.port, s_beep.pin, GPIO_MODE_OUTPUT_PP,
+                    GPIO_NOPULL);
 
     s_ready = 1U;
     return BSL_OK;

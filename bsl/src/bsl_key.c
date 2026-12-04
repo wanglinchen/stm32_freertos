@@ -8,6 +8,7 @@
 
 #include "bsl_core.h"
 #include "bsl_fdt.h"
+#include "bsl_gpio.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdint.h>
@@ -57,37 +58,6 @@ static GPIO_TypeDef *port_from_base(uint32_t base)
 #endif
     default:
         return NULL;
-    }
-}
-
-static void port_clock_enable(GPIO_TypeDef *port)
-{
-    if (port == GPIOA) {
-        __HAL_RCC_GPIOA_CLK_ENABLE();
-    } else if (port == GPIOB) {
-        __HAL_RCC_GPIOB_CLK_ENABLE();
-    } else if (port == GPIOC) {
-        __HAL_RCC_GPIOC_CLK_ENABLE();
-    } else if (port == GPIOD) {
-        __HAL_RCC_GPIOD_CLK_ENABLE();
-    } else if (port == GPIOE) {
-        __HAL_RCC_GPIOE_CLK_ENABLE();
-    } else if (port == GPIOF) {
-        __HAL_RCC_GPIOF_CLK_ENABLE();
-    } else if (port == GPIOG) {
-        __HAL_RCC_GPIOG_CLK_ENABLE();
-    } else if (port == GPIOH) {
-        __HAL_RCC_GPIOH_CLK_ENABLE();
-    } else if (port == GPIOI) {
-        __HAL_RCC_GPIOI_CLK_ENABLE();
-#ifdef GPIOJ_BASE
-    } else if (port == GPIOJ) {
-        __HAL_RCC_GPIOJ_CLK_ENABLE();
-#endif
-#ifdef GPIOK_BASE
-    } else if (port == GPIOK) {
-        __HAL_RCC_GPIOK_CLK_ENABLE();
-#endif
     }
 }
 
@@ -218,19 +188,16 @@ static bsl_err_t bsl_key_dev_init(void)
     }
 
     for (i = 0U; i < BSL_KEY_COUNT; i++) {
-        GPIO_InitTypeDef init = {0};
+        uint32_t pull;
 
         s_keys[i] = pins[i];
-        port_clock_enable(s_keys[i].port);
-        init.Pin = s_keys[i].pin;
-        init.Mode = GPIO_MODE_INPUT;
+        bsl_gpio_clock_enable(s_keys[i].port);
         if (s_keys[i].bias_disable != 0U) {
-            init.Pull = GPIO_NOPULL;
+            pull = GPIO_NOPULL;
         } else {
-            init.Pull = s_keys[i].pressed_high != 0U ? GPIO_PULLDOWN : GPIO_PULLUP;
+            pull = s_keys[i].pressed_high != 0U ? GPIO_PULLDOWN : GPIO_PULLUP;
         }
-        init.Speed = GPIO_SPEED_FREQ_LOW;
-        HAL_GPIO_Init(s_keys[i].port, &init);
+        bsl_gpio_input(s_keys[i].port, s_keys[i].pin, pull);
     }
 
     s_ready = 1U;

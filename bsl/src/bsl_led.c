@@ -9,6 +9,7 @@
 
 #include "bsl_core.h"
 #include "bsl_fdt.h"
+#include "bsl_gpio.h"
 #include "stm32f4xx_hal.h"
 
 #define LED_CHANNEL_COUNT 3U
@@ -60,39 +61,6 @@ static GPIO_TypeDef *port_from_base(uint32_t base)
 #endif
     default:
         return NULL;
-    }
-}
-
-static void port_clock_enable(GPIO_TypeDef *port)
-{
-    if (port == GPIOA) {
-        __HAL_RCC_GPIOA_CLK_ENABLE();
-    } else if (port == GPIOB) {
-        __HAL_RCC_GPIOB_CLK_ENABLE();
-    } else if (port == GPIOC) {
-        __HAL_RCC_GPIOC_CLK_ENABLE();
-    } else if (port == GPIOD) {
-        __HAL_RCC_GPIOD_CLK_ENABLE();
-    } else if (port == GPIOE) {
-        __HAL_RCC_GPIOE_CLK_ENABLE();
-    } else if (port == GPIOF) {
-        __HAL_RCC_GPIOF_CLK_ENABLE();
-    } else if (port == GPIOG) {
-        __HAL_RCC_GPIOG_CLK_ENABLE();
-    } else if (port == GPIOH) {
-        __HAL_RCC_GPIOH_CLK_ENABLE();
-    } else if (port == GPIOI) {
-        __HAL_RCC_GPIOI_CLK_ENABLE();
-#ifdef GPIOJ_BASE
-    } else if (port == GPIOJ) {
-        __HAL_RCC_GPIOJ_CLK_ENABLE();
-#endif
-#ifdef GPIOK_BASE
-    } else if (port == GPIOK) {
-        __HAL_RCC_GPIOK_CLK_ENABLE();
-#endif
-    } else {
-        /* port_from_base 已经保证只返回已知端口；这里不退化成静默空操作。 */
     }
 }
 
@@ -277,17 +245,12 @@ static bsl_err_t pwm_init(uint32_t frequency)
 
 static bsl_err_t gpio_to_af(void)
 {
-    GPIO_InitTypeDef init = {0};
     unsigned i;
 
-    init.Mode = GPIO_MODE_AF_PP;
-    init.Pull = GPIO_NOPULL;
-    init.Speed = GPIO_SPEED_FREQ_LOW;
-    init.Alternate = GPIO_AF2_TIM5;
     for (i = 0U; i < LED_CHANNEL_COUNT; i++) {
-        port_clock_enable(s_pins[i].port);
-        init.Pin = s_pins[i].pin;
-        HAL_GPIO_Init(s_pins[i].port, &init);
+        bsl_gpio_clock_enable(s_pins[i].port);
+        bsl_gpio_alternate(s_pins[i].port, s_pins[i].pin, GPIO_AF2_TIM5,
+                           GPIO_SPEED_FREQ_LOW);
     }
     return BSL_OK;
 }

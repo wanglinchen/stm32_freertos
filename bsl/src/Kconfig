@@ -13,6 +13,10 @@ config BSL_SRC_BSL_FDT
 	bool "bsl_fdt.c"
 	default y
 
+config BSL_SRC_BSL_GPIO
+	bool "bsl_gpio.c"
+	default y
+
 config BSL_SRC_BSL_KEY
 	bool "bsl_key.c"
 	default y
