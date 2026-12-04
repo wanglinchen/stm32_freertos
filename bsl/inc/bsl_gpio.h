@@ -27,8 +27,9 @@ void bsl_gpio_output(GPIO_TypeDef *port, uint16_t pin, uint32_t mode,
 void bsl_gpio_input(GPIO_TypeDef *port, uint16_t pin, uint32_t pull);
 
 /* 复用推挽（PWM / USART）。speed 由调用方给：PWM 低频够用，
- * 串口在 115200 下仍需更高翻转率。 */
+ * 串口在 115200 下仍需更高翻转率；pull 也是调用方的：串口 RX 要上拉，
+ * PWM 则不能带上下拉。 */
 void bsl_gpio_alternate(GPIO_TypeDef *port, uint16_t pin, uint32_t alternate,
-                        uint32_t speed);
+                        uint32_t pull, uint32_t speed);
 
 #endif /* BSL_GPIO_H */

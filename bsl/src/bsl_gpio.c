@@ -62,13 +62,13 @@ void bsl_gpio_input(GPIO_TypeDef *port, uint16_t pin, uint32_t pull)
 }
 
 void bsl_gpio_alternate(GPIO_TypeDef *port, uint16_t pin, uint32_t alternate,
-                        uint32_t speed)
+                        uint32_t pull, uint32_t speed)
 {
     GPIO_InitTypeDef init = {0};
 
     init.Pin = pin;
     init.Mode = GPIO_MODE_AF_PP;
-    init.Pull = GPIO_NOPULL;
+    init.Pull = pull;
     init.Speed = speed;
     init.Alternate = alternate;
     HAL_GPIO_Init(port, &init);

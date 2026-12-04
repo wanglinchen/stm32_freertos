@@ -250,7 +250,7 @@ static bsl_err_t gpio_to_af(void)
     for (i = 0U; i < LED_CHANNEL_COUNT; i++) {
         bsl_gpio_clock_enable(s_pins[i].port);
         bsl_gpio_alternate(s_pins[i].port, s_pins[i].pin, GPIO_AF2_TIM5,
-                           GPIO_SPEED_FREQ_LOW);
+                           GPIO_NOPULL, GPIO_SPEED_FREQ_LOW);
     }
     return BSL_OK;
 }

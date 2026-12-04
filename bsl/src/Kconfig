@@ -37,4 +37,8 @@ config BSL_SRC_BSL_SHELL
 	bool "bsl_shell.c"
 	default y
 
+config BSL_SRC_BSL_UART
+	bool "bsl_uart.c"
+	default y
+
 endmenu

@@ -1,40 +1,29 @@
 /* 板级串口：bsl_serial.c
  * 目标板：野火 F429 挑战者 V2，USART1 (PA9/PA10, AF7, 115200 8N1)。
  *
- * 只做字节传输；运行期等级阈值在 hal_log，前缀/格式化/banner 与 panic 环形缓冲在 fml_log。
- * 实例、波特率、TX/RX 引脚都从 DTB 的 `brd,usart-ch340` 节点取，不写第二份板级常量。
+ * 本文件只保留"这口串口是谁"的策略：DTB 校验、label、日志总开关与等级转发、
+ * 把写口注册给 hal_log。寄存器动作（GPIO 复用 / BRR / NVIC / RX 环）在 bsl_uart，
+ * 与 bsl_shell 共用同一份实现。
  *
- * RX 走 USART1 中断 + 本地环形缓冲：AT 控制通道不能靠 20 ms 轮询摸 DR，
- * 否则两个字节就可能把 DR 覆盖掉。中断只做“收字节、压环形”，解析在 fml_at。
+ * 实例、波特率、TX/RX 引脚都从 DTB 的 `brd,usart-ch340` 节点取，不写第二份板级常量。
  */
 
 #include "bsl_serial.h"
 
 #include "bsl_fdt.h"
+#include "bsl_uart.h"
 #include "hal_log.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdint.h>
 
-#define SERIAL_TXE_GUARD 0xFFFFFUL
-#define SERIAL_RX_RING_SIZE 128U
-#define SERIAL_RX_RING_MASK (SERIAL_RX_RING_SIZE - 1U)
 #define SERIAL_IRQ_PRIORITY 6U
 
-static USART_TypeDef *s_uart;
+static bsl_uart_hw_t s_hw;
+static bsl_uart_t s_port;
 static char s_label[16] = "USART1";
 static uint32_t s_baud = 115200U;
-static uint8_t s_ready;
 static uint8_t s_log_enabled = (uint8_t)BSL_SERIAL_LOG_DEFAULT;
-
-static char s_rx_ring[SERIAL_RX_RING_SIZE];
-static volatile uint32_t s_rx_head;
-static volatile uint32_t s_rx_tail;
-static volatile uint32_t s_rx_dropped;
-static volatile uint32_t s_rx_errors;
-
-_Static_assert((SERIAL_RX_RING_SIZE & SERIAL_RX_RING_MASK) == 0U,
-               "RX ring size must be a power of two");
 
 void USART1_IRQHandler(void);
 
@@ -43,59 +32,9 @@ static int port_is_a(const char *name)
     return (name != NULL) && (name[0] == 'A') && (name[1] == '\0');
 }
 
-static void uart_putc(char c)
-{
-    uint32_t guard;
-
-    if (s_ready == 0U || s_uart == NULL) {
-        return;
-    }
-    guard = SERIAL_TXE_GUARD;
-    while ((s_uart->SR & USART_SR_TXE) == 0U) {
-        if (guard-- == 0U) {
-            return;
-        }
-    }
-    s_uart->DR = (uint16_t)(unsigned char)c;
-}
-
-static void rx_push(char c)
-{
-    uint32_t next = (s_rx_head + 1U) & SERIAL_RX_RING_MASK;
-
-    if (next == (s_rx_tail & SERIAL_RX_RING_MASK)) {
-        s_rx_dropped++;
-        return;
-    }
-    s_rx_ring[s_rx_head & SERIAL_RX_RING_MASK] = c;
-    s_rx_head = next;
-}
-
 void USART1_IRQHandler(void)
 {
-    uint32_t sr;
-
-    if (s_ready == 0U || s_uart == NULL) {
-        return;
-    }
-
-    sr = s_uart->SR;
-    if ((sr & (USART_SR_RXNE | USART_SR_ORE | USART_SR_NE |
-               USART_SR_FE | USART_SR_PE)) == 0U) {
-        return;
-    }
-
-    /* 读 SR 后再读 DR 清 RXNE / ORE；错误帧只计数、不压入缓冲。 */
-    {
-        uint32_t dr = s_uart->DR;
-
-        if ((sr & (USART_SR_ORE | USART_SR_NE | USART_SR_FE |
-                   USART_SR_PE)) != 0U) {
-            s_rx_errors++;
-        } else if ((sr & USART_SR_RXNE) != 0U) {
-            rx_push((char)(dr & 0xFFU));
-        }
-    }
+    bsl_uart_irq(&s_port);
 }
 
 bsl_err_t bsl_serial_init(void)
@@ -108,22 +47,18 @@ bsl_err_t bsl_serial_init(void)
     uint32_t baud = 0U;
     uint32_t tx_pin = 0U;
     uint32_t rx_pin = 0U;
-    uint32_t pclk;
-    uint32_t brr;
-    GPIO_InitTypeDef gpio = {0};
+    bsl_err_t rc;
     unsigned i;
 
-    s_ready = 0U;
-    s_uart = NULL;
-    s_rx_head = 0U;
-    s_rx_tail = 0U;
-    s_rx_dropped = 0U;
-    s_rx_errors = 0U;
+    /* 与旧实现同序：先把端口置为不可用再校验 DTB，
+     * 失败时不会沿用上一次初始化留下的 ready 与环内残留。 */
+    s_hw.regs = NULL;
+    bsl_uart_bind(&s_port, &s_hw);
 
     {
-        int rc = bsl_fdt_init();
-        if (rc != 0) {
-            return (bsl_err_t)rc;
+        int r = bsl_fdt_init();
+        if (r != 0) {
+            return (bsl_err_t)r;
         }
     }
     node = bsl_fdt_find("brd,usart-ch340", 0U);
@@ -162,42 +97,21 @@ bsl_err_t bsl_serial_init(void)
     }
     s_baud = baud;
 
-    __HAL_RCC_GPIOA_CLK_ENABLE();
+    s_hw.regs = (USART_TypeDef *)base;
+    s_hw.port = GPIOA;
+    s_hw.tx_pin = tx_pin;
+    s_hw.rx_pin = rx_pin;
+    s_hw.alternate = GPIO_AF7_USART1;
+    s_hw.irqn = USART1_IRQn;
+    s_hw.apb1 = 0U; /* USART1 挂 APB2，取 PCLK2 */
+    s_hw.irq_priority = SERIAL_IRQ_PRIORITY;
+
+    /* 外设时钟用编译期宏，不能按运行期实例选，所以留在这里。 */
     __HAL_RCC_USART1_CLK_ENABLE();
-
-    gpio.Pin = (uint32_t)(1UL << tx_pin) | (uint32_t)(1UL << rx_pin);
-    gpio.Mode = GPIO_MODE_AF_PP;
-    gpio.Pull = GPIO_PULLUP;
-    gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    gpio.Alternate = GPIO_AF7_USART1;
-    HAL_GPIO_Init(GPIOA, &gpio);
-
-    s_uart = (USART_TypeDef *)base;
-    pclk = HAL_RCC_GetPCLK2Freq();
-    /* 与 bsl_shell 同一口径：pclk 为 0 说明时钟还没配好，此时 BRR 算出来是 0，
-     * 串口会“初始化成功”却一个字节都发不出去 —— 必须显式失败。 */
-    if (pclk == 0U) {
-        return BSL_ERR_INVAL;
+    rc = (bsl_err_t)bsl_uart_open(&s_port, baud);
+    if (rc != BSL_OK) {
+        return rc;
     }
-    brr = (pclk + (baud / 2U)) / baud;
-    s_uart->CR1 = 0U;
-    s_uart->CR2 = 0U;
-    s_uart->CR3 = 0U;
-    s_uart->BRR = brr;
-    s_uart->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE | USART_CR1_UE;
-
-    /*
-     * 先置 ready 再开 NVIC：否则 NVIC 已使能、ISR 已进来时 s_ready 还是 0，
-     * 中断直接返回不读 DR，RXNE 保持高但边沿不会再触发，第一个字节就丢了。
-     */
-    s_ready = 1U;
-
-    /* 先清掉上电/复位残留的 RXNE/ORE，再开 NVIC；否则第一个中断可能没有数据。 */
-    (void)s_uart->SR;
-    (void)s_uart->DR;
-    HAL_NVIC_ClearPendingIRQ(USART1_IRQn);
-    HAL_NVIC_SetPriority(USART1_IRQn, SERIAL_IRQ_PRIORITY, 0U);
-    HAL_NVIC_EnableIRQ(USART1_IRQn);
 
     /* HAL 是叶子层，日志写口由 bsl 注册；hal_log 不反向 include bsl。 */
     hal_log_set_writer(bsl_serial_write_bytes);
@@ -239,26 +153,15 @@ void bsl_serial_write(const char *s)
     if (s == NULL || s_log_enabled == 0U) {
         return;
     }
-    while (*s != '\0') {
-        uart_putc(*s);
-        s++;
-    }
+    bsl_uart_puts(&s_port, s);
 }
 
 static int serial_write_bytes(const char *buf, int len, int gated)
 {
-    int i;
-
-    if (s_ready == 0U || buf == NULL || len <= 0) {
-        return 0;
-    }
     if (gated != 0 && s_log_enabled == 0U) {
         return 0;
     }
-    for (i = 0; i < len; i++) {
-        uart_putc(buf[i]);
-    }
-    return len;
+    return bsl_uart_write_bytes(&s_port, buf, len);
 }
 
 int bsl_serial_write_bytes(const char *buf, int len)
@@ -274,31 +177,20 @@ int bsl_serial_write_bytes_raw(const char *buf, int len)
 
 void bsl_serial_write_raw(const char *s)
 {
-    if (s == NULL) {
-        return;
-    }
-    while (*s != '\0') {
-        uart_putc(*s);
-        s++;
-    }
+    bsl_uart_puts(&s_port, s);
 }
 
 int bsl_serial_read_byte(char *out)
 {
-    if (out == NULL || s_ready == 0U || s_rx_tail == s_rx_head) {
-        return 0;
-    }
-    *out = s_rx_ring[s_rx_tail & SERIAL_RX_RING_MASK];
-    s_rx_tail = (s_rx_tail + 1U) & SERIAL_RX_RING_MASK;
-    return 1;
+    return bsl_uart_read_byte(&s_port, out);
 }
 
 uint32_t bsl_serial_rx_dropped(void)
 {
-    return s_rx_dropped;
+    return bsl_uart_rx_dropped(&s_port);
 }
 
 uint32_t bsl_serial_rx_errors(void)
 {
-    return s_rx_errors;
+    return bsl_uart_rx_errors(&s_port);
 }
