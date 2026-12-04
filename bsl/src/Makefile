@@ -25,7 +25,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/src/bsl_led.d
 -include $(BUILD_DIR)/bsl/src/bsl_log.d
 -include $(BUILD_DIR)/bsl/src/bsl_serial.d
--include $(BUILD_DIR)/bsl/src/bsl_shell_uart.d
+-include $(BUILD_DIR)/bsl/src/bsl_shell.d
 
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
@@ -120,13 +120,13 @@ endif
 
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_SHELL_UART),y)
-LOCAL_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell_uart.o
-$(BUILD_DIR)/bsl/src/bsl_shell_uart.o: $(PROJECT_ROOT)/bsl/src/bsl_shell_uart.c $(FLAG_DEPS)
+ifeq ($(CONFIG_BSL_SRC_BSL_SHELL),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell.o
+$(BUILD_DIR)/bsl/src/bsl_shell.o: $(PROJECT_ROOT)/bsl/src/bsl_shell.c $(FLAG_DEPS)
 	@mkdir -p $(dir $@)
 	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_shell_uart.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_shell_uart.d
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_shell.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_shell.d
 endif
 endif
 endif

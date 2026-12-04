@@ -70,8 +70,8 @@ endif
 endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_SHELL_UART),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell_uart.o
+ifeq ($(CONFIG_BSL_SRC_BSL_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell.o
 endif
 endif
 endif

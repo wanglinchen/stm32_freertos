@@ -1,4 +1,4 @@
-/* Shell 串口：bsl_shell_uart.c
+/* Shell 串口：bsl_shell.c
  * 目标板：野火 F429 挑战者 V2，USART3 (PC10/PC11, AF7, 115200 8N1)。
  *
  * 本口只给 fml_shell 使用：RX 中断 + 128 B 环形缓冲，TX 直接轮询。
@@ -6,30 +6,30 @@
  * GPIOC 的 10/11，换板/换口必须改 DTS 和本文件的实例校验。
  */
 
-#include "bsl_shell_uart.h"
+#include "bsl_shell.h"
 
 #include "bsl_fdt.h"
 #include "stm32f4xx_hal.h"
 
 #include <stdint.h>
 
-#define SHELL_UART_TXE_GUARD 0xFFFFFUL
-#define SHELL_UART_RX_RING_SIZE 128U
-#define SHELL_UART_RX_RING_MASK (SHELL_UART_RX_RING_SIZE - 1U)
-#define SHELL_UART_IRQ_PRIORITY 6U
+#define SHELL_TXE_GUARD 0xFFFFFUL
+#define SHELL_RX_RING_SIZE 128U
+#define SHELL_RX_RING_MASK (SHELL_RX_RING_SIZE - 1U)
+#define SHELL_IRQ_PRIORITY 6U
 
 static USART_TypeDef *s_uart;
 static char s_label[16] = "USART3";
 static uint32_t s_baud = 115200U;
 static uint8_t s_ready;
 
-static char s_rx_ring[SHELL_UART_RX_RING_SIZE];
+static char s_rx_ring[SHELL_RX_RING_SIZE];
 static volatile uint32_t s_rx_head;
 static volatile uint32_t s_rx_tail;
 static volatile uint32_t s_rx_dropped;
 static volatile uint32_t s_rx_errors;
 
-_Static_assert((SHELL_UART_RX_RING_SIZE & SHELL_UART_RX_RING_MASK) == 0U,
+_Static_assert((SHELL_RX_RING_SIZE & SHELL_RX_RING_MASK) == 0U,
                "shell UART RX ring size must be a power of two");
 
 void USART3_IRQHandler(void);
@@ -39,14 +39,14 @@ static int port_is_c(const char *name)
     return (name != NULL) && (name[0] == 'C') && (name[1] == '\0');
 }
 
-static void shell_uart_putc(char c)
+static void shell_putc(char c)
 {
     uint32_t guard;
 
     if (s_ready == 0U || s_uart == NULL) {
         return;
     }
-    guard = SHELL_UART_TXE_GUARD;
+    guard = SHELL_TXE_GUARD;
     while ((s_uart->SR & USART_SR_TXE) == 0U) {
         if (guard-- == 0U) {
             return;
@@ -55,15 +55,15 @@ static void shell_uart_putc(char c)
     s_uart->DR = (uint16_t)(unsigned char)c;
 }
 
-static void shell_uart_rx_push(char c)
+static void shell_rx_push(char c)
 {
-    uint32_t next = (s_rx_head + 1U) & SHELL_UART_RX_RING_MASK;
+    uint32_t next = (s_rx_head + 1U) & SHELL_RX_RING_MASK;
 
-    if (next == (s_rx_tail & SHELL_UART_RX_RING_MASK)) {
+    if (next == (s_rx_tail & SHELL_RX_RING_MASK)) {
         s_rx_dropped++;
         return;
     }
-    s_rx_ring[s_rx_head & SHELL_UART_RX_RING_MASK] = c;
+    s_rx_ring[s_rx_head & SHELL_RX_RING_MASK] = c;
     s_rx_head = next;
 }
 
@@ -89,12 +89,12 @@ void USART3_IRQHandler(void)
                    USART_SR_PE)) != 0U) {
             s_rx_errors++;
         } else if ((sr & USART_SR_RXNE) != 0U) {
-            shell_uart_rx_push((char)(dr & 0xFFU));
+            shell_rx_push((char)(dr & 0xFFU));
         }
     }
 }
 
-bsl_err_t bsl_shell_uart_init(void)
+bsl_err_t bsl_shell_init(void)
 {
     bsl_fdt_node_t node;
     const char *label;
@@ -190,34 +190,34 @@ bsl_err_t bsl_shell_uart_init(void)
     (void)s_uart->SR;
     (void)s_uart->DR;
     HAL_NVIC_ClearPendingIRQ(USART3_IRQn);
-    HAL_NVIC_SetPriority(USART3_IRQn, SHELL_UART_IRQ_PRIORITY, 0U);
+    HAL_NVIC_SetPriority(USART3_IRQn, SHELL_IRQ_PRIORITY, 0U);
     HAL_NVIC_EnableIRQ(USART3_IRQn);
 
     return BSL_OK;
 }
 
-const char *bsl_shell_uart_label(void)
+const char *bsl_shell_label(void)
 {
     return s_label;
 }
 
-uint32_t bsl_shell_uart_baud(void)
+uint32_t bsl_shell_baud(void)
 {
     return s_baud;
 }
 
-void bsl_shell_uart_write(const char *s)
+void bsl_shell_write(const char *s)
 {
     if (s == NULL) {
         return;
     }
     while (*s != '\0') {
-        shell_uart_putc(*s);
+        shell_putc(*s);
         s++;
     }
 }
 
-int bsl_shell_uart_write_bytes(const char *buf, int len)
+int bsl_shell_write_bytes(const char *buf, int len)
 {
     int i;
 
@@ -225,27 +225,27 @@ int bsl_shell_uart_write_bytes(const char *buf, int len)
         return 0;
     }
     for (i = 0; i < len; i++) {
-        shell_uart_putc(buf[i]);
+        shell_putc(buf[i]);
     }
     return len;
 }
 
-int bsl_shell_uart_read_byte(char *out)
+int bsl_shell_read_byte(char *out)
 {
     if (out == NULL || s_ready == 0U || s_rx_tail == s_rx_head) {
         return 0;
     }
-    *out = s_rx_ring[s_rx_tail & SHELL_UART_RX_RING_MASK];
-    s_rx_tail = (s_rx_tail + 1U) & SHELL_UART_RX_RING_MASK;
+    *out = s_rx_ring[s_rx_tail & SHELL_RX_RING_MASK];
+    s_rx_tail = (s_rx_tail + 1U) & SHELL_RX_RING_MASK;
     return 1;
 }
 
-uint32_t bsl_shell_uart_rx_dropped(void)
+uint32_t bsl_shell_rx_dropped(void)
 {
     return s_rx_dropped;
 }
 
-uint32_t bsl_shell_uart_rx_errors(void)
+uint32_t bsl_shell_rx_errors(void)
 {
     return s_rx_errors;
 }

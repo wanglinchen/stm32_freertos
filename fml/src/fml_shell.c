@@ -5,13 +5,13 @@
  *   - 路径查找与节点枚举交给 fml_vfs，节点由各功能模块自己注册；
  *   - cat 只做设备读取，echo/write 只做设备写入。
  *
- * 输出直接走 bsl_shell_uart，不受 AT+LOG / AT+LOGLEVEL 影响。
+ * 输出直接走 bsl_shell，不受 AT+LOG / AT+LOGLEVEL 影响。
  */
 
 #include "fml_shell.h"
 #include "fml_vfs.h"
 
-#include "bsl_shell_uart.h"
+#include "bsl_shell.h"
 #include "fml_beep.h"
 
 #include "fml_vfs_util.h"
@@ -29,7 +29,7 @@ static uint8_t s_fml_shell_saw_cr;
 
 static void shell_puts(const char *s)
 {
-    bsl_shell_uart_write(s);
+    bsl_shell_write(s);
 }
 
 static void shell_crlf(void)
@@ -53,7 +53,7 @@ static void shell_put_u32(uint32_t value)
     }
     while (count > 0U) {
         count--;
-        bsl_shell_uart_write_bytes(&digits[count], 1);
+        bsl_shell_write_bytes(&digits[count], 1);
     }
 }
 
@@ -254,9 +254,9 @@ static void shell_banner(void)
 {
     shell_crlf();
     shell_puts("[shell] ");
-    shell_puts(bsl_shell_uart_label());
+    shell_puts(bsl_shell_label());
     shell_puts(" ");
-    shell_put_u32(bsl_shell_uart_baud());
+    shell_put_u32(bsl_shell_baud());
     shell_puts(" 8N1 ready");
     shell_crlf();
     shell_puts("type 'help' for commands");
@@ -307,13 +307,13 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
 
     (void)ctx;
     (void)arg;
-    if (fml_vfs_util_text(buf, cap, bsl_shell_uart_label()) != 0) {
+    if (fml_vfs_util_text(buf, cap, bsl_shell_label()) != 0) {
         return -1;
     }
     if (fml_vfs_util_append(buf, cap, " ") != 0) {
         return -1;
     }
-    if (fml_vfs_util_u32(baud, sizeof(baud), bsl_shell_uart_baud()) != 0) {
+    if (fml_vfs_util_u32(baud, sizeof(baud), bsl_shell_baud()) != 0) {
         return -1;
     }
     if (fml_vfs_util_append(buf, cap, baud) != 0) {
@@ -323,11 +323,11 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
         return -1;
     }
     if (shell_vfs_append_stat(
-            buf, cap, "rx_drop", bsl_shell_uart_rx_dropped()) != 0) {
+            buf, cap, "rx_drop", bsl_shell_rx_dropped()) != 0) {
         return -1;
     }
     return shell_vfs_append_stat(
-        buf, cap, "rx_err", bsl_shell_uart_rx_errors());
+        buf, cap, "rx_err", bsl_shell_rx_errors());
 }
 
 static const fml_vfs_node_t s_fml_shell_vfs_uart_node = {
@@ -345,7 +345,7 @@ int fml_shell_init(void)
 {
     int rc;
 
-    rc = (int)bsl_shell_uart_init();
+    rc = (int)bsl_shell_init();
     if (rc != 0) {
         return rc;
     }
@@ -363,7 +363,7 @@ void fml_shell_poll(void)
 {
     char c;
 
-    while (bsl_shell_uart_read_byte(&c) != 0) {
+    while (bsl_shell_read_byte(&c) != 0) {
         if (c == '\r') {
             s_fml_shell_saw_cr = 1U;
             shell_process_newline();
@@ -387,7 +387,7 @@ void fml_shell_poll(void)
                 if (s_fml_shell_line_len + 1U < sizeof(s_fml_shell_line)) {
                     s_fml_shell_line[s_fml_shell_line_len] = c;
                     s_fml_shell_line_len++;
-                    bsl_shell_uart_write_bytes(&c, 1);
+                    bsl_shell_write_bytes(&c, 1);
                 } else {
                     s_fml_shell_overflow = 1U;
                 }
