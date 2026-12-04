@@ -53,62 +53,67 @@ static int poll_byte(bsl_uart_t *u, char c)
     return 1;
 }
 
-/* 把一段字节放进 TX 环，返回入环的字节数。
+/* 环里放不下时给 TXE 中断留出发字节的时间：开中断空转一小段（约 12 µs）。
+ * 忙等期间中断是开的，tick 与 RX 都不会丢；不自己写 DR，是因为 raw 出口
+ * （AT 应答、panic 倒环）也在写 DR，两边同时写会吞字节、线上直接错位。 */
+#define TX_WAIT_SPINS 2048U
+
+static void tx_wait_slot(void)
+{
+    volatile unsigned i;
+
+    for (i = 0U; i < TX_WAIT_SPINS; i++) {
+        __NOP();
+    }
+}
+
+/* 把一段字节整段放进 TX 环，返回入环的字节数。
  *
- * 正常路径不阻塞：环里有空位就在锁里拷完，写者从不忙等。
- * 只有环满（一次写超过 256 B，比如 `ls /dev` 整块回显）才退化成
- * "自己忙等发一个字节再继续"——忙等期间中断是开的，所以不丢 tick，
- * 也不会有第二个写者插进来（tail 只在锁内推进）。
- * 上限 BSL_UART_TXE_GUARD/16 轮约为数百毫秒：TX 引脚被短接或时钟没配时
- * 不会永久卡死，剩下的一半以上按 tx_dropped 记账。 */
+ * 一次调用要么整段落环、要么一个字节都不落，绝不"先塞一半再等"：
+ * 塞进去的那一半和后来的那一半之间会放开锁，另一个任务的行正好插进来，
+ * 线上就成了两行咬在一起。上板实测（两任务各打 40 行、每行 96 B）：
+ * 旧的"能塞多少塞多少"切出 38 段交错、只有 4 行完整。
+ *
+ * 空间不够就开中断等 TXE 中断把积压发掉（TXEIE 在，环非空，中断一直在跑），
+ * 等够了再整段落环。一整环装不下超过 255 B 的段，超长段按环容量切块，
+ * 块内仍是原子的。上限 BSL_UART_TXE_GUARD 轮约为数十毫秒：TX 引脚被短接
+ * 或 TXEIE 被关时不会永久卡死，剩下的按 tx_dropped 记账，不假装写成了。 */
 static unsigned tx_push(bsl_uart_t *u, const char *buf, unsigned len)
 {
     unsigned off = 0U;
-    uint32_t guard = BSL_UART_TXE_GUARD / 16U;
+    uint32_t guard = BSL_UART_TXE_GUARD;
 
     while (off < len) {
-        unsigned n = 0U;
-        uint32_t primask = tx_lock();
+        unsigned chunk = len - off;
+        unsigned i;
 
-        while (off + n < len) {
-            uint32_t next = (u->tx_head + 1U) & TX_MASK;
+        if (chunk > TX_MASK) {
+            chunk = TX_MASK;
+        }
+        for (;;) {
+            uint32_t primask = tx_lock();
+            uint32_t used = (u->tx_head - u->tx_tail) & TX_MASK;
 
-            if (next == u->tx_tail) {
+            if (TX_MASK - used >= chunk) {
+                for (i = 0U; i < chunk; i++) {
+                    u->tx[(u->tx_head + i) & TX_MASK] = buf[off + i];
+                }
+                u->tx_head = (u->tx_head + chunk) & TX_MASK;
+                /* 有货就开 TXEIE：TXE 为 1 时该使能位会立刻触发中断。 */
+                u->hw->regs->CR1 |= USART_CR1_TXEIE;
+                tx_unlock(primask);
                 break;
             }
-            u->tx[u->tx_head & TX_MASK] = buf[off + n];
-            u->tx_head = next;
-            n++;
-        }
-        if (n != 0U) {
-            /* 有货就开 TXEIE：TXE 为 1 时该使能位会立刻触发中断。 */
-            u->hw->regs->CR1 |= USART_CR1_TXEIE;
             tx_unlock(primask);
-            off += n;
-            continue;
+            if (guard-- == 0U) {
+                primask = tx_lock();
+                u->tx_dropped += (len - off);
+                tx_unlock(primask);
+                return off;
+            }
+            tx_wait_slot();
         }
-
-        /* 环满：借出最老的一个字节，在关中断状态下自己发出去再回锁里拷。
-         * 先清 TXEIE 独占 DR（否则中断同时写 DR 会丢字节）；关中断只持续
-         * 一个字节的时间（115200 下约 87 µs，短于 1 ms tick），不丢 tick。
-         * 这一段是唯一会阻塞调用方的地方，只在单次写入超过 256 B 时发生。 */
-        if (u->tx_head == u->tx_tail) {
-            tx_unlock(primask);
-            break;
-        }
-        u->hw->regs->CR1 &= ~USART_CR1_TXEIE;
-        if (poll_byte(u, u->tx[u->tx_tail & TX_MASK]) == 0) {
-            /* 一个字节都出不去：剩下的按丢弃记账，别让调用方以为写成了。 */
-            u->tx_dropped += (len - off);
-            tx_unlock(primask);
-            break;
-        }
-        u->tx_tail = (u->tx_tail + 1U) & TX_MASK;
-        tx_unlock(primask);
-        if (guard-- == 0U) {
-            u->tx_dropped += (len - off);
-            break;
-        }
+        off += chunk;
     }
     return off;
 }
@@ -299,6 +304,10 @@ int bsl_uart_write_poll(bsl_uart_t *u, const char *buf, int len)
         if (poll_byte(u, buf[i]) == 0) {
             break;
         }
+    }
+    /* 环里可能还有别人的积压：把中断放回去，否则它们永远卡在环里。 */
+    if (u->tx_tail != u->tx_head) {
+        u->hw->regs->CR1 |= USART_CR1_TXEIE;
     }
     tx_unlock(primask);
     /* 返回真正写进 DR 的字节数：中途卡死时是前缀长度，调用方据此回滚，

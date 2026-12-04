@@ -17,17 +17,39 @@ static void apl_log_write(const char *s)
     fml_log_puts(s);
 }
 
+/* 一行日志的组装上限。 */
+#define APL_LOG_LINE_MAX 160U
+
+/* 把 src 追加到 dst[pos]，返回新的位置，始终以 '\0' 收尾。 */
+static unsigned apl_log_copy(char *dst, unsigned pos, unsigned cap, const char *src)
+{
+    if (src == NULL) {
+        return pos;
+    }
+    while (*src != '\0' && pos + 1U < cap) {
+        dst[pos++] = *src++;
+    }
+    dst[pos] = '\0';
+    return pos;
+}
+
 void apl_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
+    char line[APL_LOG_LINE_MAX];
+    unsigned n = 0U;
+
     if (level > fml_log_get_level()) {
         return;
     }
-    apl_log_write("[APL][");
-    apl_log_write((mod != NULL && mod[0] != '\0') ? mod : "?");
-    apl_log_write("] ");
-    if (s != NULL) {
-        apl_log_write(s);
-    }
+    /* 前缀与正文必须在一次出口里出去：分四次写，任务在中间被切走，
+     * 线上就是本行的前缀挂着别人的正文（并发实测已复现）。 */
+    n = apl_log_copy(line, n, sizeof(line), "[APL][");
+    n = apl_log_copy(line, n, sizeof(line),
+                     (mod != NULL && mod[0] != '\0') ? mod : "?");
+    n = apl_log_copy(line, n, sizeof(line), "] ");
+    n = apl_log_copy(line, n, sizeof(line), s);
+    (void)n;
+    apl_log_write(line);
 }
 
 int apl_log_startup_banner(void)

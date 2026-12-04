@@ -87,17 +87,35 @@ static void put_serial_name(const char *label)
     fml_log_puts(buf);
 }
 
+/* 一行日志的组装上限：前缀（`[FML][模块] `）加正文。超长截断，
+ * 好过越界。 */
+#define FML_LOG_LINE_MAX 160U
+
+/* 一段字节一次出口：先进日志环（给 panic / logcat 留现场），再整段交给
+ * 驱动。驱动那边一次调用就是一次原子入环，所以"整行一次调这里"是行
+ * 原子性的前提——拆成几次调，别的任务就会插在中间，线上出现
+ * `[FML][at] ` 接着别人正文（上板已复现）。 */
+static void log_write(const char *s, unsigned len)
+{
+    unsigned i;
+
+    for (i = 0U; i < len; i++) {
+        ring_put(s[i]);
+    }
+    (void)bsl_serial_write_bytes(s, (int)len);
+}
+
 void fml_log_puts(const char *s)
 {
-    const char *p;
+    unsigned len = 0U;
 
     if (s == NULL) {
         return;
     }
-    for (p = s; *p != '\0'; p++) {
-        ring_put(*p);
+    while (s[len] != '\0') {
+        len++;
     }
-    bsl_serial_write(s);
+    log_write(s, len);
 }
 
 void fml_log_put_dec(int value)
@@ -152,7 +170,10 @@ const char *fml_log_level_name(uint8_t level)
 
 void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
+    char line[FML_LOG_LINE_MAX];
     const char *module = "?";
+    const char *p;
+    unsigned n = 0U;
 
     if (level > fml_log_get_level()) {
         return;
@@ -160,12 +181,24 @@ void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
     if (mod != NULL && mod[0] != '\0') {
         module = mod;
     }
-    fml_log_puts("[FML][");
-    fml_log_puts(module);
-    fml_log_puts("] ");
-    if (s != NULL) {
-        fml_log_puts(s);
+    /* 在本地缓冲里把整行拼好再一次出口：前缀、模块名、正文分三次写的话，
+     * 任务在中间被切走，线上就是本行的前缀挂着别人的正文。正文自带的
+     * `\r\n` 也算在这一次里，换行不会游离到别的行后面。 */
+    for (p = "[FML]["; *p != '\0' && n + 1U < sizeof(line); p++) {
+        line[n++] = *p;
     }
+    for (p = module; *p != '\0' && n + 1U < sizeof(line); p++) {
+        line[n++] = *p;
+    }
+    for (p = "] "; *p != '\0' && n + 1U < sizeof(line); p++) {
+        line[n++] = *p;
+    }
+    if (s != NULL) {
+        for (p = s; *p != '\0' && n + 1U < sizeof(line); p++) {
+            line[n++] = *p;
+        }
+    }
+    log_write(line, n);
 }
 
 void fml_log_dump_ring(void)

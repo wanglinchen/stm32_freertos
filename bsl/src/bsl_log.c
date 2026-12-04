@@ -14,15 +14,36 @@ static void bsl_log_write(const char *s)
     bsl_serial_write(s);
 }
 
+/* 一行日志的组装上限。 */
+#define BSL_LOG_LINE_MAX 160U
+
+/* 把 src 追加到 dst[pos]，返回新的位置，始终以 '\0' 收尾。 */
+static unsigned bsl_log_copy(char *dst, unsigned pos, unsigned cap, const char *src)
+{
+    if (src == NULL) {
+        return pos;
+    }
+    while (*src != '\0' && pos + 1U < cap) {
+        dst[pos++] = *src++;
+    }
+    dst[pos] = '\0';
+    return pos;
+}
+
 void bsl_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
+    char line[BSL_LOG_LINE_MAX];
+    unsigned n = 0U;
+
     if (level > bsl_serial_log_level()) {
         return;
     }
-    bsl_log_write("[BSL][");
-    bsl_log_write((mod != NULL && mod[0] != '\0') ? mod : "?");
-    bsl_log_write("] ");
-    if (s != NULL) {
-        bsl_log_write(s);
-    }
+    /* 一次出口：分四次写会被别的任务插在中间，前缀和正文分家。 */
+    n = bsl_log_copy(line, n, sizeof(line), "[BSL][");
+    n = bsl_log_copy(line, n, sizeof(line),
+                     (mod != NULL && mod[0] != '\0') ? mod : "?");
+    n = bsl_log_copy(line, n, sizeof(line), "] ");
+    n = bsl_log_copy(line, n, sizeof(line), s);
+    (void)n;
+    bsl_log_write(line);
 }

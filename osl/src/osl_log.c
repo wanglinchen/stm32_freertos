@@ -10,26 +10,35 @@
 
 #include <stddef.h>
 
-static void osl_log_write(const char *s)
-{
-    int len = 0;
+/* 一行日志的组装上限。 */
+#define OSL_LOG_LINE_MAX 160U
 
-    if (s == NULL) {
-        return;
+/* 把 src 追加到 dst[pos]，返回新的位置，始终以 '\0' 收尾。 */
+static unsigned osl_log_copy(char *dst, unsigned pos, unsigned cap, const char *src)
+{
+    if (src == NULL) {
+        return pos;
     }
-    while (s[len] != '\0') {
-        len++;
+    while (*src != '\0' && pos + 1U < cap) {
+        dst[pos++] = *src++;
     }
-    (void)osl_debug_uart_write(s, len);
+    dst[pos] = '\0';
+    return pos;
 }
 
 void osl_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
+    char line[OSL_LOG_LINE_MAX];
+    unsigned n = 0U;
+
     if (hal_log_level_allows(level) == 0) {
         return;
     }
-    osl_log_write("[OSL][");
-    osl_log_write((mod != NULL && mod[0] != '\0') ? mod : "?");
-    osl_log_write("] ");
-    osl_log_write(s);
+    /* 一次出口：分四次写会被别的任务插在中间，前缀和正文分家。 */
+    n = osl_log_copy(line, n, sizeof(line), "[OSL][");
+    n = osl_log_copy(line, n, sizeof(line),
+                     (mod != NULL && mod[0] != '\0') ? mod : "?");
+    n = osl_log_copy(line, n, sizeof(line), "] ");
+    n = osl_log_copy(line, n, sizeof(line), s);
+    (void)osl_debug_uart_write(line, (int)n);
 }
