@@ -260,7 +260,10 @@ unsigned fml_log_buffer_pump(unsigned *cursor, char *buf, unsigned cap,
         *cursor = oldest;
     }
     end = (unsigned)s_logcat_total;
-    if ((unsigned)(*cursor - end) < 0x7FFFFFFFU) {
+    /* 判"游标还在末尾之前"要用 end - cursor：cursor < end 时 cursor - end
+     * 是接近 2^32 的差值，条件恒假，pump 永远返回 0 —— 上板现象是 logcat
+     * 只打统计行、一个字节正文都不回放。 */
+    if ((unsigned)(end - *cursor) < 0x7FFFFFFFU) {
         unsigned avail = end - *cursor;
 
         n = (avail < cap) ? avail : cap;
