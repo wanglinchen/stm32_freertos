@@ -1,4 +1,28 @@
-# tool/debug/ —— 交互式调试辅助
+# tool/debug/ —— 调试工具与依赖
+
+## pyOCD（`tool/debug/pyenv/`）
+
+CMSIS-DAP 探针的 Python 实现：烧写、GDB server、脚本里直接读写寄存器/内存。
+和 `tool/flash/` 里的 OpenOCD 并列，互不依赖；优势是同语言（能 import 进 `scripts/`）
+和 FreeRTOS 线程视图。
+
+| 项 | 值 |
+|----|----|
+| venv | `tool/debug/pyenv/`（**不入库**，按 `requirements.txt` 重建） |
+| 版本 | pyOCD 0.46.1 / Python 3.14.4 |
+| 探针实测 | 野火 FireDAP-Pro，UID `3F5119D7615C39E0`，`pyocd list` 可见 |
+| 目标 | `stm32f429xi`（内置 target，1 MB flash）；实测 `read32 0xE0042000` = `0x20036419` |
+
+| 命令 | 作用 |
+|------|------|
+| `pyocd list` | 列探针 |
+| `pyocd list -t` | 列内置目标（本板用 `stm32f429xi`） |
+| `pyocd flash -t stm32f429xi out/user/objects/target/stm32f429_*.bin` | 烧 bin |
+| `pyocd gdbserver -t stm32f429xi --rtos FreeRTOS` | 起 GDB server，带任务/栈视图 |
+| `pyocd commander -t stm32f429xi -O connect_mode=attach -c "read32 0xE0042000"` | 不掉目标地读寄存器 |
+
+两条注意：`connect_mode` 默认 `halt`，连上就停核，只想看内存要显式 `=attach`；
+Linux 下没有 udev 规则会报 `LIBUSB_ERROR_ACCESS`。
 
 ## gdb-dashboard.py
 

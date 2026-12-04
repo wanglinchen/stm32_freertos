@@ -6,4 +6,6 @@ flash/*/STM32CubeProgrammer/
 
 # host 测试 venv：pyvenv.cfg 写死本机解释器路径，按 requirements.txt 重建
 test/pyenv/
+# 调试工具 venv（pyOCD），按 tool/debug/requirements.txt 重建
+debug/pyenv/
 .pytest_cache/

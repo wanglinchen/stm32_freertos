@@ -64,7 +64,7 @@ stm32f429/
 | `release/` | 发版归档的四件套（`.elf/.hex/.bin/.map`） | 入库 |
 | `tool/build/` | 工程内 Arm 工具链（两平台） | 入库 |
 | `tool/flash/` | 按平台分的刷机工具：`<平台>/openocd/`（OpenOCD 安装树，入库）、`<平台>/STM32CubeProgrammer/`（本地解压体，`.gitignore` 忽略） | 混合 |
-| `tool/debug/` | 交互式调试辅助：`gdb-dashboard.py`（单文件 GDB 界面插件，入库）+ `README.md`（版本、sha256、用法、Python 前提） | 入库 |
+| `tool/debug/` | 调试工具：`gdb-dashboard.py`（单文件 GDB 界面插件，入库）、`requirements.txt`（pyOCD 0.46.1 依赖，锁版本）、`pyenv/`（本地 venv，`.gitignore` 忽略）；用法见 `tool/debug/README.md` | 混合 |
 | `tool/test/` | host 侧测试依赖：`requirements.txt`（pytest 9.2.0 及其传递依赖，锁版本）+ `pyenv/`（本地 venv，`.gitignore` 忽略） | 混合 |
 | `workspace/` `.skills/` | VS Code 工作区；Agent 规格与维护文档 | 入库 |
 | `out/` | 编译对象、镜像、DTB、日志、临时文件、host 测试报告 | **不入库**（`.gitignore` 忽略整目录） |
