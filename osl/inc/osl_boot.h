@@ -35,12 +35,18 @@ extern volatile uint32_t g_iwdg_sync_fail; /* IWDG SR 同步等待失败次数�
  *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/边界/token 树校验不通过）；
  *   4 = app 任务创建失败，或 LED app 任务里的 fml_led_handle_init()/fml_led_handle_set_level() 失败
  *       （不 panic；4 为粘滞失败态，不允许后续 0 覆盖）；
- *   5 = apl_core_init() 已成功、app 任务尚未完成初始化。
- *   0 = apl_core_init() 与 LED app 任务的 fml_led_handle_init()/set_level 全程成功。
+ *   5 = apl_core_init() 已成功、app 任务尚未完成初始化；
+ *   6 = VFS 节点注册失败（节点表满 / 路径重复）：那条设备不会出现在 /dev；
+ *   7 = key app 任务初始化失败（fml_key_handle_init() 不过）；
+ *   8 = AT/日志串口的 bsl_serial_init() 失败：USART1 起不来，AT 通道与日志同时没有；
+ *   9 = shell app 任务初始化失败（bsl_shell_init() 不过，USART3 起不来）。
+ *   0 = apl_core_init() 与四个 app 任务（led/key/at/shell）全部初始化成功。
  *
  * main 第一行写 0xFFFFFFFF，apl_core_init 成功后再写 5；app 任务创建失败时 main 写 4，
- * LED app 任务成功后才写 0，否则 LED 窗口内 fault 会和“启动成功”混在一起。
- * 4 是粘滞失败态，`osl_boot_stage_note(0)` 不能在 4 之后把它覆盖掉。
+ * 只有四个 app 任务都就绪才可能停在 0，否则停在第一个出错的阶段码上。
+ * 4/6/7/8/9 都是粘滞失败态：`osl_boot_stage_note(0)` 不能在它们之后把故障覆盖成“启动成功”。
+ * 它们之间也保留第一个：一次启动只报最先出问题的那个子系统，避免后到的故障把
+ * 先到的现场顶掉。
  */
 #define OSL_BOOT_STAGE_EARLY 0xFFFFFFFFUL
 #define OSL_BOOT_STAGE_OK 0U
@@ -49,6 +55,10 @@ extern volatile uint32_t g_iwdg_sync_fail; /* IWDG SR 同步等待失败次数�
 #define OSL_BOOT_STAGE_FDT 3U
 #define OSL_BOOT_STAGE_LED_FAIL 4U
 #define OSL_BOOT_STAGE_LED_BUSY 5U
+#define OSL_BOOT_STAGE_VFS_FAIL 6U
+#define OSL_BOOT_STAGE_KEY_FAIL 7U
+#define OSL_BOOT_STAGE_AT_FAIL 8U
+#define OSL_BOOT_STAGE_SHELL_FAIL 9U
 
 extern volatile uint32_t g_boot_stage;
 void osl_boot_stage_note(uint32_t stage);

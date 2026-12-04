@@ -54,9 +54,10 @@ void fml_log_dump_ring(void);
  * `[FML][fw] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
  *
  * 实例名与波特率是板级事实，由 bsl 的 serial 提供；文案与调用时机
- * 属于 fml。未就绪时不消耗这次机会：UART 没起来就什么都不打，也不记账。
+ * 属于 fml。返回 0 = 串口已就绪、banner 已尝试输出；-1 = bsl_serial_init()
+ * 失败（USART1 起不来，AT 通道与日志同时没有）。调用方据此落 g_boot_stage=8。
  */
-void fml_log_startup_banner(void);
+int fml_log_startup_banner(void);
 
 #define FML_LOG_CRITICAL(mod, msg) \
     fml_log_mod_puts(FML_LOG_LEVEL_CRITICAL, mod, msg)

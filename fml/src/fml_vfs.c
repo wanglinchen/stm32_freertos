@@ -6,6 +6,7 @@
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;
+static unsigned s_fml_vfs_register_err;
 
 static int fml_vfs_path_eq(const char *a, const char *b)
 {
@@ -30,14 +31,17 @@ int fml_vfs_register(const fml_vfs_node_t *node)
 
     if (node == 0 || node->path == 0 || node->path[0] == '\0' ||
         node->mode == 0 || node->desc == 0) {
+        s_fml_vfs_register_err++;
         return (int)BSL_ERR_INVAL;
     }
     for (i = 0U; i < s_fml_vfs_count; i++) {
         if (fml_vfs_path_eq(s_fml_vfs_nodes[i]->path, node->path) != 0) {
+            s_fml_vfs_register_err++;
             return (int)BSL_ERR_INVAL;
         }
     }
     if (s_fml_vfs_count >= FML_VFS_MAX_NODES) {
+        s_fml_vfs_register_err++;
         return (int)BSL_ERR_IO;
     }
 
@@ -71,6 +75,11 @@ const fml_vfs_node_t *fml_vfs_lookup(const char *path)
 unsigned fml_vfs_count(void)
 {
     return s_fml_vfs_count;
+}
+
+unsigned fml_vfs_register_errors(void)
+{
+    return s_fml_vfs_register_err;
 }
 
 const fml_vfs_node_t *fml_vfs_at(unsigned index)

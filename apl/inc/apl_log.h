@@ -25,8 +25,9 @@
 
 void apl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
-/* APL 入口只通过本层接口触发启动 banner，底层仍由 fml_log 打印。 */
-void apl_log_startup_banner(void);
+/* APL 入口只通过本层接口触发启动 banner，底层仍由 fml_log 打印。
+ * 返回 0 = USART1 就绪，-1 = 串口初始化失败（调用方据此写 g_boot_stage=8）。 */
+int apl_log_startup_banner(void);
 
 #define APL_LOG_CRITICAL(mod, msg) \
     apl_log_mod_puts(APL_LOG_LEVEL_CRITICAL, mod, msg)

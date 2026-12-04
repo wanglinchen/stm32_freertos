@@ -158,7 +158,6 @@ static bsl_err_t bsl_beep_dev_init(void)
     bsl_err_t rc;
 
     if (s_ready != 0U) {
-        g_bsl_last_error = BSL_OK;
         return BSL_OK;
     }
 
@@ -188,7 +187,6 @@ static bsl_err_t bsl_beep_dev_init(void)
     HAL_GPIO_Init(s_beep.port, &gpio);
 
     s_ready = 1U;
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 
@@ -199,7 +197,6 @@ static bsl_err_t bsl_beep_dev_set(int on)
         return BSL_ERR_BEEP_NOT_READY;
     }
     beep_write_logical(on);
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 

@@ -9,6 +9,7 @@
 #include "apl_core.h"
 #include "apl_log.h"
 #include "fml_shell.h"
+#include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_thread.h"
 
@@ -23,6 +24,8 @@ static void apl_shell_task(void *arg)
     osl_health_stack_mark(OSL_HEALTH_SLOT_SHELL);
     if (fml_shell_init() != 0) {
         APL_LOG_ERROR("shell", "USART3 shell init failed\r\n");
+        /* 日志口也可能一起没起来，所以不能只靠这一行日志：落阶段码 9。 */
+        osl_boot_stage_note(OSL_BOOT_STAGE_SHELL_FAIL);
         for (;;) {
             osl_thread_delay_ms(1000U);
         }

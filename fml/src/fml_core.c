@@ -15,6 +15,7 @@
 /* 与 osl_boot.h 的 g_boot_stage 口径一致，供 apl/main 原样落盘。 */
 #define FML_CORE_STAGE_BSL        1
 #define FML_CORE_STAGE_PERIPHERAL 3
+#define FML_CORE_STAGE_VFS        6
 
 struct fml_core_dev {
     bsl_core_handle_t bsl;
@@ -113,13 +114,24 @@ static void __attribute__((constructor)) fml_core_register_self_ctor(void)
 int fml_core_init(void)
 {
     const fml_node_t *node;
+    int rc;
 
     fml_core_register_self();
     node = fml_core_find_node("core");
     if (node == 0 || node->data == 0) {
         return 1;
     }
-    return fml_core_dev_init((struct fml_core_dev *)node->data);
+    rc = fml_core_dev_init((struct fml_core_dev *)node->data);
+    if (rc != 0) {
+        return rc;
+    }
+    /* 所有 /dev 节点都在构造函数里注册，走到这里已经注册完。注册失败意味着
+     * 有设备不会出现在 ls /dev 里；把这件事抬到 g_boot_stage=6，别让它只表现
+     * 为“少一行输出”。 */
+    if (fml_vfs_register_errors() != 0U) {
+        return FML_CORE_STAGE_VFS;
+    }
+    return 0;
 }
 
 /* ---- /dev/board VFS 节点：板级身份由 core 模块负责 ---- */

@@ -174,6 +174,11 @@ bsl_err_t bsl_serial_init(void)
 
     s_uart = (USART_TypeDef *)base;
     pclk = HAL_RCC_GetPCLK2Freq();
+    /* 与 bsl_shell 同一口径：pclk 为 0 说明时钟还没配好，此时 BRR 算出来是 0，
+     * 串口会“初始化成功”却一个字节都发不出去 —— 必须显式失败。 */
+    if (pclk == 0U) {
+        return BSL_ERR_INVAL;
+    }
     brr = (pclk + (baud / 2U)) / baud;
     s_uart->CR1 = 0U;
     s_uart->CR2 = 0U;

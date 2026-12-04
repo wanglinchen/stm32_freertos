@@ -8,6 +8,7 @@
 #include "apl_core.h"
 #include "apl_log.h"
 #include "fml_key.h"
+#include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_thread.h"
 
@@ -75,6 +76,9 @@ static void apl_key_task(void *arg)
     osl_health_stack_mark(OSL_HEALTH_SLOT_KEY);
     if (!ok) {
         g_apl_key_state.ready = 0U;
+        /* 不 panic（键坏了整机还能跑），但必须落一个阶段码：否则 g_boot_stage
+         * 已经在 LED 任务里写成 0，调试器/脚本会把“按键全哑”读成“启动成功”。 */
+        osl_boot_stage_note(OSL_BOOT_STAGE_KEY_FAIL);
         for (;;) {
             osl_thread_delay_ms(1000U);
         }

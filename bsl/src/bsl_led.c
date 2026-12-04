@@ -307,7 +307,6 @@ static bsl_err_t bsl_led_dev_init(void)
     unsigned i;
 
     if (s_ready != 0U && s_tim.Instance != NULL) {
-        g_bsl_last_error = BSL_OK;
         return BSL_OK;
     }
 
@@ -416,7 +415,6 @@ static bsl_err_t bsl_led_dev_init(void)
     }
 
     s_ready = 1U;
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 
 fail:
@@ -448,7 +446,6 @@ static bsl_err_t bsl_led_dev_set_level(uint8_t red, uint8_t green, uint8_t blue)
                               ccr_from_level(&s_pins[i], levels[i]));
     }
 
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 

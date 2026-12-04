@@ -94,9 +94,9 @@ HEAP_SIZE_BYTES = 1024
 # 只列当前骨架真实存在的符号；已删除的任务/设备/时钟细分符号不要凭旧版本补回。
 SYMS: dict[str, int] = {
     "g_tick_ms": 1,          # osl 侧毫秒累加器（tick 漂移的被测量）
-    "g_boot_stage": 1,       # 0=成功，1=HAL，3=DTB，4=LED 失败，5=LED 进行中，0xFFFFFFFF=早期
+    "g_boot_stage": 1,       # 0=成功 1=HAL 3=DTB 4=LED/建任务 5=LED忙 6=VFS 7=KEY 8=AT 9=SHELL
     "g_iwdg_sync_fail": 1,   # 看门狗 PR/RLR 同步失败计数
-    "g_bsl_last_error": 1,   # bsl 最近一次细分的 FDT/LED 错误码
+    "g_bsl_last_error": 1,   # 上电以来最近一次 bsl 失败码；成功不清零，仅复位清
     "g_heap_free_min": 1,    # FreeRTOS 堆历史最低（未用堆时 UNSET）
     "g_stack_free_min": 3,   # [0]=LED、[1]=key、[2]=AT 三个 app 任务
     "g_stack_slot_err": 1,   # 健康统计槽号越界计数
@@ -210,7 +210,9 @@ def invariants(snap: dict[str, object]) -> list[str]:
     bad: list[str] = []
     stage = int(snap["boot_stage"])
     if stage != 0:
-        bad.append(f"g_boot_stage={stage}，启动未完成或 app 任务/LED/DTB 失败")
+        bad.append(
+            f"g_boot_stage={stage}，启动未完成或失败"
+            "（1=HAL 3=DTB 4=LED/建任务 5=LED忙 6=VFS 7=KEY 8=AT 9=SHELL）")
     if int(snap["bsl_last_error"]) != 0:
         bad.append(f"g_bsl_last_error={snap['bsl_last_error']}，bsl 初始化留了细分错误")
     if int(snap["iwdg_sync_fail"]) != 0:

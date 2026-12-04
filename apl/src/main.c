@@ -28,16 +28,20 @@ int main(void)
         osl_boot_stage_note((uint32_t)rc);
     }
 
-    /* apl_core_init 成功后先标“LED 任务进行中”。任务本身在调度器启动后才跑，
-     * 任务入口里调 fml_led_handle_init()/fml_led_handle_set_level() 并写 0/4；在此之前读到 5 表示 LED 链
+    /* apl_core_init 成功后先标“app 任务进行中”。四个 app 任务（led/key/at/shell）
+     * 在调度器启动后才跑，各自就绪后写 0 或自己的失败码；在此之前读到 5 表示
      * 还没走完，不会误读成“启动成功”。 */
     if (rc == 0) {
         osl_boot_stage_note(OSL_BOOT_STAGE_LED_BUSY);
-        apl_log_startup_banner();
+        /* USART1 起不来 = AT 通道与日志同时没有：落 8，别让启动日志的空白
+         * 变成唯一线索。 */
+        if (apl_log_startup_banner() != 0) {
+            osl_boot_stage_note(OSL_BOOT_STAGE_AT_FAIL);
+        }
 
-        /* 按 apl_core 任务链表遍历创建全部 app 任务；当前只有 LED 一个任务，
-         * 创建失败就等于没有任何 app 任务在跑。写 4（粘滞失败态）后直接
-         * fml_panic(4)：三灯播报结束即进入 1 Hz 蜂鸣，不再依赖已删除的 mon。 */
+        /* 按 apl_core 任务链表遍历创建全部 app 任务（当前 4 个：led/key/at/shell）；
+         * 创建失败等于少一条腿，写 4（粘滞失败态）后直接 fml_panic(4)：三灯播报
+         * 结束即进入 1 Hz 蜂鸣，不再依赖已删除的 mon。 */
         if (apl_core_start_tasks() != 0) {
             osl_boot_stage_note(OSL_BOOT_STAGE_LED_FAIL);
             fml_panic(4U);

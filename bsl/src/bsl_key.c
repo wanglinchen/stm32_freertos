@@ -174,7 +174,6 @@ static bsl_err_t bsl_key_dev_init(void)
     int rc;
 
     if (s_ready != 0U) {
-        g_bsl_last_error = BSL_OK;
         return BSL_OK;
     }
 
@@ -235,7 +234,6 @@ static bsl_err_t bsl_key_dev_init(void)
     }
 
     s_ready = 1U;
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 
@@ -261,7 +259,6 @@ static bsl_err_t bsl_key_dev_read(unsigned *mask)
         }
     }
     *mask = value;
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 

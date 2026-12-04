@@ -31,10 +31,14 @@ volatile uint32_t g_iwdg_sync_fail;
  *   4 = app 任务创建失败，或 LED app 任务里的 fml_led_handle_init()/fml_led_handle_set_level() 失败
  *       （不 panic；4 为粘滞失败态，不允许后续任何其它 stage 覆盖）；
  *   5 = apl_core_init() 成功、app 任务尚未完成初始化；
- *   0 = apl_core_init() 与 LED app 任务的 fml_led_handle_init()/set_level 全程成功。
+ *   6 = VFS 节点注册失败（表满 / 路径重复）：那条设备不会出现在 /dev；
+ *   7 = key app 任务初始化失败；8 = AT/日志串口 bsl_serial_init() 失败；
+ *   9 = shell app 任务初始化失败；
+ *   0 = apl_core_init() 与四个 app 任务（led/key/at/shell）全部初始化成功。
  *
- * main 第一行写 0xFFFFFFFF，apl_core_init 成功后再写 5，LED 成功后才写 0；否则 LED
- * 窗口内 fault 会和“启动成功”混在一起。细分错误码见 g_bsl_last_error。
+ * main 第一行写 0xFFFFFFFF，apl_core_init 成功后再写 5；只有四个任务都就绪才可能
+ * 停在 0。4/6/7/8/9 都是失败码：不许被 0/5 覆盖，且彼此保留第一个（一次启动只
+ * 报最先出问题的子系统，4 B 装不下全部）。细分错误码见 g_bsl_last_error。
  *
  * 为什么不塞进 g_panic_record：g_panic_record 是跨复位现场，128 B 之后又追加过
  * seq / reset / ipsr / wd_sync_fail / heap / stack 等字段，现为 144 B；再往里塞
@@ -52,13 +56,24 @@ volatile uint32_t g_iwdg_sync_fail;
  */
 volatile uint32_t g_boot_stage __attribute__((section(".noinit")));
 
+/* 代表“某个子系统没起来”的码。只有它们粘滞，0/1/3/5 这些过程码仍可正常推进。 */
+static int osl_boot_stage_is_fail(uint32_t stage)
+{
+    return (stage == OSL_BOOT_STAGE_LED_FAIL) ||
+           (stage == OSL_BOOT_STAGE_VFS_FAIL) ||
+           (stage == OSL_BOOT_STAGE_KEY_FAIL) ||
+           (stage == OSL_BOOT_STAGE_AT_FAIL) ||
+           (stage == OSL_BOOT_STAGE_SHELL_FAIL);
+}
+
 void osl_boot_stage_note(uint32_t stage)
 {
-    /* 多 app 任务时，某个任务创建失败会先由 main 写 4；如果 LED 任务随后
-     * 初始化成功又写 0，故障就被“成功”覆盖了。4 是粘滞失败态：一旦置位，
-     * 除 4 以外的任何 stage（0/1/3/5…）都不允许回写。 */
-    if ((g_boot_stage == OSL_BOOT_STAGE_LED_FAIL)
-            && (stage != OSL_BOOT_STAGE_LED_FAIL)) {
+    /* 4/6/7/8/9 是失败码。规则两条：
+     *   ① 已经失败就不许再被成功/进行中的码（0/5…）覆盖；
+     *   ② 失败码之间保留第一个 —— 一次启动只留最先出问题的子系统，后到的
+     *      故障不能把先到的现场顶掉（一次只有 4 B，装不下全部）。 */
+    if (osl_boot_stage_is_fail(g_boot_stage) &&
+        (!osl_boot_stage_is_fail(stage) || g_boot_stage != stage)) {
         return;
     }
     g_boot_stage = stage;

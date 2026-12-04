@@ -12,7 +12,7 @@ void apl_log_mod_puts(uint8_t level, const char *mod, const char *s)
     fml_log_layer_mod_puts(level, "APL", mod, s);
 }
 
-void apl_log_startup_banner(void)
+int apl_log_startup_banner(void)
 {
-    fml_log_startup_banner();
+    return fml_log_startup_banner();
 }

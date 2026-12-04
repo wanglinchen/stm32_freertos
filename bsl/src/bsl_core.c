@@ -19,6 +19,14 @@ struct bsl_core_dev {
 static bsl_node_t *s_node_head;
 static bsl_node_t *s_node_tail;
 
+/*
+ * 现场错误码：**只记录失败**，成功路径一律不写。
+ *
+ * 以前每条成功返回都写一次 BSL_OK，而按键 10 ms 轮询一次 —— 于是任何真实
+ * 错误码只活到下一次成功调用为止，调试器连上来几乎只能读到 0，这个变量等于
+ * 白设。现在它表示“上电以来最近一次失败码”，成功不会把它洗掉；要清零只有
+ * 复位。bsp 各模块的失败分支照旧写它，不许在成功分支写 BSL_OK。
+ */
 volatile bsl_err_t g_bsl_last_error;
 
 static int bsl_name_eq(const char *a, const char *b)
@@ -90,7 +98,6 @@ static bsl_err_t bsl_core_dev_peripheral_init(void)
         g_bsl_last_error = (bsl_err_t)rc;
         return (bsl_err_t)rc;
     }
-    g_bsl_last_error = BSL_OK;
     return BSL_OK;
 }
 

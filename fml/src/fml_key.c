@@ -77,33 +77,76 @@ static unsigned push_event(fml_key_event_t *events,
 
 static void update_key(key_state_t *key, int raw, uint32_t now_ms)
 {
-    if (key->raw != (uint8_t)(raw != 0)) {
-        key->raw = (uint8_t)(raw != 0);
+    uint8_t level = (uint8_t)(raw != 0);
+
+    if (key->raw != level) {
+        key->raw = level;
         key->raw_change_ms = now_ms;
-    }
-    if (key->raw != key->stable &&
-        (uint32_t)(now_ms - key->raw_change_ms) >= FML_KEY_DEBOUNCE_MS) {
-        key->stable = key->raw;
-        if (key->stable != 0U) {
+        if (level != 0U) {
+            /*
+             * 按下沿立刻起算。消抖管的是“认电平”，不是“认按压”：若等 stable
+             * 才记时刻，短于消抖窗的轻触在松手时 stable 仍为 0，整次按压会被
+             * 当成“从未按下”，60~90 ms 的正常轻触就这么丢了。
+             */
             key->pressed_ms = now_ms;
             key->long_sent = 0U;
             key->suppressed = 0U;
         }
     }
+    if (key->raw != key->stable &&
+        (uint32_t)(now_ms - key->raw_change_ms) >= FML_KEY_DEBOUNCE_MS) {
+        key->stable = key->raw;
+    }
 }
 
-static void emit_release_event(const key_state_t *key,
-                               fml_key_event_t short_event,
-                               uint32_t now_ms,
-                               fml_key_event_t *events,
-                               unsigned max,
-                               unsigned *count)
+/*
+ * 一次按压的结算点。
+ *
+ * 稳定按住过的（stable 曾经为 1）在消抖后的松开沿结算，保留原有的松开消抖
+ * 抗噪；没等到消抖就松开的轻触在原始松开沿结算。held_ms 只用来跟
+ * FML_KEY_TAP_MIN_MS 比大小，短按/长按/组合的判据都另有其门，所以这里不必
+ * 精确到毫秒，也不会把“稳定按住”的 100 ms 消抖尾巴算成一次误判。
+ */
+static void settle_press(key_state_t *key,
+                         fml_key_event_t short_event,
+                         uint32_t now_ms,
+                         fml_key_event_t *events,
+                         unsigned max,
+                         unsigned *count)
 {
     uint32_t held_ms = (uint32_t)(now_ms - key->pressed_ms);
 
     if (key->long_sent == 0U && key->suppressed == 0U &&
-        held_ms >= FML_KEY_DEBOUNCE_MS) {
+        held_ms >= FML_KEY_TAP_MIN_MS) {
         *count = push_event(events, max, *count, short_event);
+    }
+    key->long_sent = 0U;
+    key->suppressed = 0U;
+}
+
+/* 单键一拍：更新电平，并在“这一拍刚好松开”时结算一次按压。 */
+static void poll_one_key(key_state_t *key,
+                         int raw,
+                         uint32_t now_ms,
+                         fml_key_event_t short_event,
+                         fml_key_event_t *events,
+                         unsigned max,
+                         unsigned *count)
+{
+    uint8_t raw_was = key->raw;
+    uint8_t stable_was = key->stable;
+
+    update_key(key, raw, now_ms);
+
+    /*
+     * 两个入口都收敛到“raw 与 stable 同时为 0”这一状态：
+     *   - 稳定按住后松开：stable_was=1 → stable 落到 0；
+     *   - 轻触：raw_was=1 → raw 落到 0，而 stable 从头到尾是 0。
+     * 按下过程中的单点低电平毛刺不满足（stable 仍为 1），因此不会误结算。
+     */
+    if (key->raw == 0U && key->stable == 0U &&
+        (raw_was != 0U || stable_was != 0U)) {
+        settle_press(key, short_event, now_ms, events, max, count);
     }
 }
 
@@ -179,34 +222,11 @@ static int fml_key_dev_poll(fml_key_handle_t self,
     {
         key_state_t *k1 = &self->key[0];
         key_state_t *k2 = &self->key[1];
-        uint8_t k1_was = k1->stable;
-        uint8_t k2_was = k2->stable;
 
-        update_key(k1, raw1, now_ms);
-        update_key(k2, raw2, now_ms);
-
-        if (k1_was != 0U && k1->stable == 0U) {
-            emit_release_event(
-                k1,
-                FML_KEY_EVENT_KEY1_SHORT,
-                now_ms,
-                events,
-                max,
-                &count);
-            k1->long_sent = 0U;
-            k1->suppressed = 0U;
-        }
-        if (k2_was != 0U && k2->stable == 0U) {
-            emit_release_event(
-                k2,
-                FML_KEY_EVENT_KEY2_SHORT,
-                now_ms,
-                events,
-                max,
-                &count);
-            k2->long_sent = 0U;
-            k2->suppressed = 0U;
-        }
+        poll_one_key(k1, raw1, now_ms, FML_KEY_EVENT_KEY1_SHORT,
+                     events, max, &count);
+        poll_one_key(k2, raw2, now_ms, FML_KEY_EVENT_KEY2_SHORT,
+                     events, max, &count);
 
         /* 双键组合优先：两键都按住时先压掉单键长按，满 5 s 只发一次组合。
          * 任何一键松开就撤销组合候选；组合候选期间松开也不补发短按。 */

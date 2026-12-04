@@ -379,6 +379,11 @@ void fml_shell_poll(void)
                 if (s_fml_shell_line_len > 0U) {
                     s_fml_shell_line_len--;
                     shell_puts("\b \b");
+                    /* 退回到装得下为止就撤销溢出标记：否则用户把超长行删短了，
+                     * 回车仍然只回 "line too long"，整行白打。 */
+                    if (s_fml_shell_line_len + 1U < sizeof(s_fml_shell_line)) {
+                        s_fml_shell_overflow = 0U;
+                    }
                 }
             } else if (c >= ' ' && c <= '~') {
                 if (s_fml_shell_overflow != 0U) {

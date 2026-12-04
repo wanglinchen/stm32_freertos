@@ -156,11 +156,13 @@ void fml_log_dump_ring(void)
     s_ring_count = 0U;
 }
 
-void fml_log_startup_banner(void)
+int fml_log_startup_banner(void)
 {
-    /* 串口实例/波特率来自 DTB；UART 没起来就什么都不打，也不记账。 */
+    /* 串口实例/波特率来自 DTB；UART 没起来就什么都不打，也不记账。
+     * 但要返回失败，让 main 把 g_boot_stage 落到 8 —— 否则“AT/日志口没起来”
+     * 这件事只剩一个空白的启动日志，没有任何读数指向它。 */
     if (bsl_serial_init() != BSL_OK) {
-        return;
+        return -1;
     }
     /* newlib `_write` 的出口在 osl，真正的板级写口由 fml 接到 bsl。 */
     osl_debug_uart_set_writer(bsl_serial_write_bytes);
@@ -174,4 +176,5 @@ void fml_log_startup_banner(void)
     fml_log_puts("[FML][fw] version ");
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
+    return 0;
 }

@@ -238,6 +238,11 @@ void fml_at_poll(void)
         } else if (c == '\b' || c == (char)0x7F) {
             if (s_line_len > 0U) {
                 s_line_len--;
+                /* 删回到装得下就撤销溢出标记，与 fml_shell 同一口径：
+                 * 否则超长行退格改短后，回车仍判 ERROR，整行白打。 */
+                if (s_line_len + 1U < FML_AT_LINE_MAX) {
+                    s_overflow = 0U;
+                }
             }
         } else if (s_line_len + 1U < FML_AT_LINE_MAX) {
             s_line[s_line_len] = c;

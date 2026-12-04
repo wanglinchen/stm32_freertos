@@ -30,6 +30,13 @@ const fml_vfs_node_t *fml_vfs_lookup(const char *path);
 unsigned fml_vfs_count(void);
 const fml_vfs_node_t *fml_vfs_at(unsigned index);
 
+/*
+ * 注册失败次数（表满 / 路径重复）。所有调用点都在构造函数里，失败时那台设备
+ * 只是不出现在 /dev，没有返回值可传；这个计数让 fml_core_init() 能把“有设备
+ * 没挂上”变成 g_boot_stage=6，而不是静默少一行 ls。
+ */
+unsigned fml_vfs_register_errors(void);
+
 /* 分发到节点自己的 read/write；节点或回调为空时返回 BSL_ERR_INVAL。 */
 int fml_vfs_read(const fml_vfs_node_t *node, char *buf, unsigned cap);
 int fml_vfs_write(const fml_vfs_node_t *node, const char *value);
