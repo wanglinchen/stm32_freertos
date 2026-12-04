@@ -89,3 +89,6 @@ tool\test\pyenv\Scripts\puncover.exe --elf out\userdebug\objects\target\stm32f42
    其余工具树随仓库走，保证离线可用。
 3. **不要手改工具树**：`update` 只生成 `out/` 与 Kconfig/Makefile，工具目录由安装命令维护，
    手工塞文件会在下次 `install-*` 时被合并覆盖。
+4. **pip 临时目录会漏在 CWD**：Windows 上 `pip install` 偶尔留下空的 `pip-install-*` /
+   `pip-build-tracker-*` / `pip-ephem-wheel-cache-*`，直接删即可（已加 `.gitignore`）。
+   装依赖前把临时目录指到存在的路径可避免：`$env:TEMP = "$PWD\out\msys-tmp\pip"`。
