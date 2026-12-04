@@ -5,6 +5,7 @@
 #include "fml_version.h"
 #include "bsl_serial.h"
 #include "osl_boot.h"
+#include "osl_thread.h"
 
 #define FML_LOG_RING_SIZE 256U
 
@@ -12,13 +13,33 @@ static char s_ring[FML_LOG_RING_SIZE];
 static unsigned s_ring_head;
 static unsigned s_ring_count;
 
+/*
+ * 环形缓冲的写入方是多个任务（key/AT/shell 各自打日志）与 panic 现场，
+ * 读走的是 AT 任务里的 dump。`s_ring[head] = c; head++; count++` 三条语句
+ * 之间只要被切走一次，另一个写者就会拿到同一个 head —— 后写的字符盖掉前一个，
+ * head 只前进了 1，count 却前进了 2，dump 出来就是错位的一行。
+ * 临界区只包这三条，不包 bsl_serial_write（发字节在锁外做，见 osl_thread.h）。
+ */
 static void ring_put(char c)
 {
+    uint32_t key = osl_critical_enter();
+
     s_ring[s_ring_head] = c;
     s_ring_head = (s_ring_head + 1U) % FML_LOG_RING_SIZE;
     if (s_ring_count < FML_LOG_RING_SIZE) {
         s_ring_count++;
     }
+    osl_critical_exit(key);
+}
+
+/* 丢掉最老的 n 字节。start 是由 head 与 count 反推的，所以 count 减小
+ * 就等于从队头丢弃 —— 这正是 dump 已经发出去的那一段。 */
+static void ring_drop(unsigned n)
+{
+    uint32_t key = osl_critical_enter();
+
+    s_ring_count = (s_ring_count >= n) ? (s_ring_count - n) : 0U;
+    osl_critical_exit(key);
 }
 
 static void put_serial_name(const char *label)
@@ -134,26 +155,38 @@ void fml_log_dump_ring(void)
 {
     unsigned start;
     unsigned first;
+    unsigned total;
+    unsigned sent = 0U;
+    uint32_t key;
 
-    if (s_ring_count == 0U) {
+    key = osl_critical_enter();
+    total = s_ring_count;
+    start = (s_ring_head + FML_LOG_RING_SIZE - total) % FML_LOG_RING_SIZE;
+    osl_critical_exit(key);
+    if (total == 0U) {
         return;
     }
-    start = (s_ring_head + FML_LOG_RING_SIZE - s_ring_count) % FML_LOG_RING_SIZE;
     first = FML_LOG_RING_SIZE - start;
-    if (first > s_ring_count) {
-        first = s_ring_count;
+    if (first > total) {
+        first = total;
     }
+    /* 已经发出去的字节要从环里扣掉。只 return 不扣的话，第二次 dump 会把
+     * 前半段重打一遍（UART 没起时首段就失败，等于整段重来；首段成功、次段
+     * 失败时则是半段重复）。raw 写的契约是"要么全写、要么 0"，
+     * 所以按块记账就够，不需要处理部分写。 */
     if (bsl_serial_write_bytes_raw(&s_ring[start], (int)first) != (int)first) {
-        return; /* UART 未就绪：保留 ring，等下一次可用的出口。 */
+        return; /* 一个字节都没出去：环原样保留，等下一个可用出口。 */
     }
-    if (s_ring_count > first) {
+    sent = first;
+    if (total > first) {
         if (bsl_serial_write_bytes_raw(
-                &s_ring[0], (int)(s_ring_count - first)) !=
-            (int)(s_ring_count - first)) {
+                &s_ring[0], (int)(total - first)) != (int)(total - first)) {
+            ring_drop(sent);
             return;
         }
+        sent = total;
     }
-    s_ring_count = 0U;
+    ring_drop(sent);
 }
 
 int fml_log_startup_banner(void)

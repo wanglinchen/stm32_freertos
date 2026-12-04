@@ -40,8 +40,4 @@ bsl_err_t bsl_led_handle_init(bsl_led_handle_t self);
 bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
                                    uint8_t red, uint8_t green, uint8_t blue);
 
-/* 兼容旧调用点：等价于 bsl_led_handle_* (bsl_led_open())。 */
-bsl_err_t bsl_led_init(void);
-bsl_err_t bsl_led_set_level(uint8_t red, uint8_t green, uint8_t blue);
-
 #endif

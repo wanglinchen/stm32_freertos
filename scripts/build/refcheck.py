@@ -67,9 +67,9 @@ _REQUIRED_SYMBOLS = (
     "bsl_fdt_init",          # DTB 解析层被链进来
     "bsl_fdt_prop_flag",     # 极性按值判
     "bsl_core_init",         # bsl 核心节点链表/板级初始化入口
-    "bsl_led_init",          # LED DTB 解析 + GPIO 配置
+    "bsl_led_handle_init",   # LED 句柄初始化 + DTB 解析
     "fml_core_init",         # fml 核心节点链表入口，串 bsl core
-    "fml_led_init",          # fml 颜色控制入口
+    "fml_led_handle_init",   # fml 颜色控制入口
     "apl_core_init",         # apl 核心节点链表入口，串 fml
     "apl_led_register_task", # apl LED 组合入口：只注册任务，能力在 fml
     "fml_beep_init",         # fml 蜂鸣器能力入口

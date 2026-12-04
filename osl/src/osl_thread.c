@@ -24,7 +24,8 @@
  * `prvInitialiseNewTask` 里会把栈顶向下取整到 8 字节（ARM_CM4F），如果数组
  * 只按 4 字节对齐，栈顶会比数组末尾低 4 字节，128 字任务实际只剩 127 字；
  * 最深一次压栈会写到数组前 4 字节，越界不报却已经踩坏相邻对象。
- */#define OSL_THREAD_STACK_ATTR __attribute__((aligned(portBYTE_ALIGNMENT)))
+ */
+#define OSL_THREAD_STACK_ATTR __attribute__((aligned(portBYTE_ALIGNMENT)))
 
 static StaticTask_t s_task_tcb[OSL_THREAD_MAX];
 static StackType_t s_task_stack[OSL_THREAD_MAX][OSL_THREAD_STACK_WORDS_DEFAULT]
@@ -144,4 +145,20 @@ uint32_t osl_thread_stack_high_watermark(void)
         return 0xFFFFFFFFUL;
     }
     return (uint32_t)uxTaskGetStackHighWaterMark(NULL);
+}
+
+uint32_t osl_critical_enter(void)
+{
+    uint32_t primask;
+
+    /* 存 PRIMASK 而不是单纯 cpsid i：调用方可能本身就在关中断上下文（panic，
+     * 或另一个临界区里），无脑 cpsie i 会把外层刚关掉的中断重新打开。 */
+    __asm volatile("mrs %0, primask" : "=r"(primask)::"memory");
+    __asm volatile("cpsid i" ::: "memory");
+    return primask;
+}
+
+void osl_critical_exit(uint32_t key)
+{
+    __asm volatile("msr primask, %0" ::"r"(key) : "memory");
 }

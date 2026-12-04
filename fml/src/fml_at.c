@@ -156,7 +156,10 @@ static void at_handle_line(char *line)
         bsl_serial_set_log_enabled(1);
         at_reply("OK\r\n");
         if (!was_enabled) {
-            /* 上电 banner/version 已写进 ring；打开后补发一次。 */
+            /* 补发的是 ring 里此刻留下的**最近 256 B**，不是整段启动日志：
+             * ring 是滚动缓冲，上电 banner/version 早就可能被后续日志挤掉了，
+             * 从中间开始的那一截也可能是半行。要完整的启动记录请开日志后复位，
+             * 让 banner 直接走串口，而不是靠这里补。 */
             fml_log_dump_ring();
         }
         return;

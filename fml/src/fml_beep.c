@@ -93,16 +93,6 @@ int fml_beep_handle_set(fml_beep_handle_t self, int on)
     return fml_beep_dev_set(self, on);
 }
 
-int fml_beep_handle_on(fml_beep_handle_t self)
-{
-    return fml_beep_handle_set(self, 1);
-}
-
-int fml_beep_handle_off(fml_beep_handle_t self)
-{
-    return fml_beep_handle_set(self, 0);
-}
-
 int fml_beep_handle_get(fml_beep_handle_t self, int *on)
 {
     if (self == 0 || on == 0) {
@@ -112,45 +102,9 @@ int fml_beep_handle_get(fml_beep_handle_t self, int *on)
     return 0;
 }
 
-int fml_beep_handle_beep(fml_beep_handle_t self, uint32_t on_ms,
-                         fml_beep_delay_fn delay)
-{
-    int rc;
-
-    if (self == 0 || delay == 0) {
-        return (int)BSL_ERR_INVAL;
-    }
-    rc = fml_beep_handle_on(self);
-    if (rc != 0) {
-        return rc;
-    }
-    delay(on_ms);
-    return fml_beep_handle_off(self);
-}
-
 int fml_beep_init(void)
 {
     return fml_beep_handle_init(fml_beep_open());
-}
-
-int fml_beep_set(int on)
-{
-    return fml_beep_handle_set(fml_beep_open(), on);
-}
-
-int fml_beep_on(void)
-{
-    return fml_beep_handle_on(fml_beep_open());
-}
-
-int fml_beep_off(void)
-{
-    return fml_beep_handle_off(fml_beep_open());
-}
-
-int fml_beep_beep(uint32_t on_ms, fml_beep_delay_fn delay)
-{
-    return fml_beep_handle_beep(fml_beep_open(), on_ms, delay);
 }
 
 /* ---- /dev/beep VFS 节点：由 beep 模块自己创建并注册 ---- */

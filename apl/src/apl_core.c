@@ -34,8 +34,10 @@ int apl_core_register_task(apl_task_t *task)
         return 1;
     }
     for (p = s_task_head; p != 0; p = p->next) {
-        if (p == task ||
-            (apl_name_eq(p->name, task->name) && p->entry == task->entry)) {
+        /* 名字就是 FreeRTOS 里的 pxTaskGetName()，也是 g_panic_record.task_name
+         * 的内容。允许同名不同入口，会让"栈溢出发生在哪个任务"在记录里无法
+         * 区分（两个任务共用同一行名字），所以按名字去重，不看 entry。 */
+        if (p == task || apl_name_eq(p->name, task->name)) {
             return 1;
         }
     }

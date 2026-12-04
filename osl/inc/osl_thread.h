@@ -30,4 +30,11 @@ void osl_scheduler_start(void);
  * 调度器未启动时返回 0xFFFFFFFF（未采样），不会解引用空 pxCurrentTCB。 */
 uint32_t osl_thread_stack_high_watermark(void);
 
+/* 关中断临界区：返回进入前的 PRIMASK，退出时原样写回，因此可嵌套，也可在
+ * panic（已关中断）里用而不把外层的关中断打开。任务与 ISR 都能调。
+ * 只包住"改共享计数/环形缓冲头尾"这类几行代码，**不要**把 UART 发送包进来：
+ * 关中断期间发一个字节就是几百微秒，串口还没就绪时更久。 */
+uint32_t osl_critical_enter(void);
+void osl_critical_exit(uint32_t key);
+
 #endif

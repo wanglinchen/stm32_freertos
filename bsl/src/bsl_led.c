@@ -499,16 +499,6 @@ bsl_err_t bsl_led_handle_set_level(bsl_led_handle_t self,
     return bsl_led_dev_set_level(red, green, blue);
 }
 
-bsl_err_t bsl_led_init(void)
-{
-    return bsl_led_handle_init(bsl_led_open());
-}
-
-bsl_err_t bsl_led_set_level(uint8_t red, uint8_t green, uint8_t blue)
-{
-    return bsl_led_handle_set_level(bsl_led_open(), red, green, blue);
-}
-
 void bsl_led_register_node(void)
 {
     (void)bsl_core_register_node(&s_bsl_led_node);

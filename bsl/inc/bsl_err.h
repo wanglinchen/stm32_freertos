@@ -19,7 +19,7 @@ typedef enum {
 
     BSL_ERR_LED_NODE = -11,     /* leds 节点/子节点名/数量不符合契约 */
     BSL_ERR_LED_GPIO = -12,     /* gpios/phandle/端口/引脚解析失败 */
-    BSL_ERR_LED_NOT_READY = -13,/* 未初始化就调用 bsl_led_set_level */
+    BSL_ERR_LED_NOT_READY = -13,/* 未初始化就调用 bsl_led_handle_set_level */
     BSL_ERR_LED_PWM = -14,      /* timer/phandle/频率/通道/定时器初始化失败 */
 
     BSL_ERR_KEY_NODE = -15,     /* keys 节点/子节点名/数量不符合契约 */

@@ -47,7 +47,7 @@
 | TC-L01 | 按节点名映射 | 板子运行 | 读 `out/dts/fire.dts` 的 `leds` 节点 + 目视 | `led-r`/`led-g`/`led-b` 三个子节点各命中一次；顺序无关，`led-r@...` 的 unit address 允许；未知/重复名称返回 `BSL_ERR_LED_NODE (-11)` | B/M | 手工 |
 | TC-L02 | 启动成功呼吸渐变 | 同上 | 目视 + 读 `TIM5->CCR1..3` | `apl_core_init` 成功后 `apl_core_start_tasks()` 遍历任务链表创建 LED 一个 app 任务（自注册）；LED 入口先 `fml_led_open()` 取 fml 句柄，再 `fml_led_handle_init()` 并清空三通道，随后 `fml_led_handle_play(..., osl_thread_delay_ms)` 循环播放红呼吸 → 绿呼吸 → 蓝呼吸 → 彩灯渐变；TIM5 CEN=1、`ARR=4199`、CCR1..3 在 0..4200 内随动画变化 | B/M | 手工+自动 |
 | TC-L03 | 引脚错误细分 | 人为把 DTS 一个 led 的 gpios 指向不存在的端口 | `update` + `build` + 上板 | 不 panic：`g_boot_stage=4`、`g_bsl_last_error=BSL_ERR_LED_GPIO (-12)`，串口 banner 仍可能已打出 | B | 手工 |
-| TC-L04 | 未初始化设色 | — | 直接调 `bsl_led_set_level(0, 0, 0)`（host 侧或临时任务） | 返回 `BSL_ERR_LED_NOT_READY (-13)`，不写寄存器 | H | 手工 |
+| TC-L04 | 未初始化设色 | — | 直接调 `bsl_led_handle_set_level(bsl_led_open(), 0, 0, 0)` 且不先 `bsl_led_handle_init()`（host 侧或临时任务） | 返回 `BSL_ERR_LED_NOT_READY (-13)`，不写寄存器（传 `NULL` 句柄则返回 `BSL_ERR_INVAL (-3)`，是参数错不是未初始化） | H | 手工 |
 | TC-L05 | PWM DTB 契约 | 改 `project/generate.py` 的 `leds`/`tim5` 节点 | `update` 后读 `out/dts/fire.dts` | `timer=<&tim5>`、`pwm-frequency=<20000>`、三个子节点各带 `pwm-channel=<1/2/3>` 且与 PH10/11/12 一一对应；缺失/重复/错配返回 `BSL_ERR_LED_PWM (-14)` | B | 手工 |
 | TC-L06 | PWM 寄存器契约 | 板子运行 | `test.py --only all` | `led-pwm` PASS：`TIM5_CR1.CEN=1`、`ARR=4199`、`CCR=4200/4200/0`、`GPIOH MODER=0x2a`、`AFRH=0x222`，频率 20 kHz | B | 自动 |
 

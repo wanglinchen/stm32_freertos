@@ -29,18 +29,6 @@ typedef struct {
     uint8_t blue;
 } fml_led_level_t;
 
-/* 颜色枚举 -> 三通道亮度；bsl 只接收通道级数值，不再解释颜色名。 */
-static const fml_led_level_t s_fml_led_colors[FML_LED_WHITE + 1U] = {
-    {0U, 0U, 0U},       /* FML_LED_OFF */
-    {100U, 0U, 0U},     /* FML_LED_RED */
-    {0U, 100U, 0U},     /* FML_LED_GREEN */
-    {100U, 100U, 0U},   /* FML_LED_YELLOW */
-    {0U, 0U, 100U},     /* FML_LED_BLUE */
-    {100U, 0U, 100U},   /* FML_LED_MAGENTA */
-    {0U, 100U, 100U},   /* FML_LED_CYAN */
-    {100U, 100U, 100U}, /* FML_LED_WHITE */
-};
-
 struct fml_led_dev {
     bsl_led_handle_t bsl;
     uint8_t red;
@@ -61,28 +49,6 @@ static int fml_led_dev_init(fml_led_handle_t self)
         return (int)BSL_ERR_INVAL;
     }
     return (int)bsl_led_handle_init(self->bsl);
-}
-
-static int fml_led_dev_set(fml_led_handle_t self, fml_led_color_t color)
-{
-    const fml_led_level_t *level;
-    int rc;
-
-    if (self == 0 || self->bsl == 0) {
-        return (int)BSL_ERR_INVAL;
-    }
-    if ((unsigned)color > (unsigned)FML_LED_WHITE) {
-        return (int)BSL_ERR_INVAL;
-    }
-    level = &s_fml_led_colors[(unsigned)color];
-    rc = (int)bsl_led_handle_set_level(
-        self->bsl, level->red, level->green, level->blue);
-    if (rc == 0) {
-        self->red = level->red;
-        self->green = level->green;
-        self->blue = level->blue;
-    }
-    return rc;
 }
 
 static int fml_led_dev_set_level(fml_led_handle_t self,
@@ -154,15 +120,6 @@ int fml_led_handle_init(fml_led_handle_t self)
     return fml_led_dev_init(self);
 }
 
-int fml_led_handle_set(fml_led_handle_t self, fml_led_color_t color)
-{
-    if (self == 0) {
-        return (int)BSL_ERR_INVAL;
-    }
-    self->manual = 0U;
-    return fml_led_dev_set(self, color);
-}
-
 int fml_led_handle_set_level(fml_led_handle_t self,
                              uint8_t red, uint8_t green, uint8_t blue)
 {
@@ -210,21 +167,6 @@ int fml_led_handle_release_manual(fml_led_handle_t self)
     }
     self->manual = 0U;
     return 0;
-}
-
-int fml_led_init(void)
-{
-    return fml_led_handle_init(fml_led_open());
-}
-
-int fml_led_set(fml_led_color_t color)
-{
-    return fml_led_handle_set(fml_led_open(), color);
-}
-
-int fml_led_set_level(uint8_t red, uint8_t green, uint8_t blue)
-{
-    return fml_led_handle_set_level(fml_led_open(), red, green, blue);
 }
 
 /* 单色呼吸：0 -> 100% -> 0，只点亮一个通道。 */

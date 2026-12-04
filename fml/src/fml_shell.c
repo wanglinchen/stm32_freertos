@@ -12,6 +12,7 @@
 #include "fml_vfs.h"
 
 #include "bsl_shell.h"
+#include "bsl_err.h"
 #include "fml_beep.h"
 
 #include "fml_vfs_util.h"
@@ -96,12 +97,66 @@ static char *shell_next_token(char **cursor)
     return start;
 }
 
+/* 错误码 → 短名。shell 只有一行输出，"ERROR" 之外必须再给出原因，否则
+ * 现场只能看到"写失败了"，得回去翻 bsl_err.h 才知道是 INVAL（参数不对）
+ * 还是 NOT_READY（节点没 init）——这两种的处置完全不同。 */
+static const char *shell_err_name(int rc)
+{
+    switch (rc) {
+    case BSL_ERR_IO:
+        return " IO";
+    case BSL_ERR_TIMEOUT:
+        return " TIMEOUT";
+    case BSL_ERR_INVAL:
+        return " EINVAL";
+    case BSL_ERR_FDT_SHORT:
+        return " FDT_SHORT";
+    case BSL_ERR_FDT_MAGIC:
+        return " FDT_MAGIC";
+    case BSL_ERR_FDT_TOTAL:
+        return " FDT_TOTAL";
+    case BSL_ERR_FDT_VERSION:
+        return " FDT_VERSION";
+    case BSL_ERR_FDT_STRUCT:
+        return " FDT_STRUCT";
+    case BSL_ERR_FDT_STRINGS:
+        return " FDT_STRINGS";
+    case BSL_ERR_FDT_LAYOUT:
+        return " FDT_LAYOUT";
+    case BSL_ERR_LED_NODE:
+        return " LED_NODE";
+    case BSL_ERR_LED_GPIO:
+        return " LED_GPIO";
+    case BSL_ERR_LED_NOT_READY:
+        return " LED_NOT_READY";
+    case BSL_ERR_LED_PWM:
+        return " LED_PWM";
+    case BSL_ERR_KEY_NODE:
+        return " KEY_NODE";
+    case BSL_ERR_KEY_GPIO:
+        return " KEY_GPIO";
+    case BSL_ERR_KEY_NOT_READY:
+        return " KEY_NOT_READY";
+    case BSL_ERR_BEEP_NODE:
+        return " BEEP_NODE";
+    case BSL_ERR_BEEP_GPIO:
+        return " BEEP_GPIO";
+    case BSL_ERR_BEEP_NOT_READY:
+        return " BEEP_NOT_READY";
+    default:
+        /* 不认识的码保持旧的 "ERROR" 单字，避免脚本按前缀匹配时多出一段。
+         * 正数来自 VFS 的 util（如字数），不是错误码，也走这里。 */
+        return "";
+    }
+}
+
 static void shell_node_status(int rc)
 {
     if (rc == 0) {
         shell_puts("OK");
     } else {
         shell_puts("ERROR");
+        shell_puts(shell_err_name(rc));
     }
     shell_crlf();
 }
