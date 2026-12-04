@@ -3,9 +3,7 @@
  * 这是一个缩微的 /dev 设备节点控制台，不是完整 POSIX 文件系统：
  *   - 行缓冲 96 B，按空格分词；
  *   - 路径查找与节点枚举交给 fml_vfs，节点由各功能模块自己注册；
- *   - cat 只做设备读取，echo/write 只做设备写入；
- *   - dmesg 不走 VFS，直接倒 fml_log 的 2 KB 历史环——它是"回看已发生的日志"，
- *     不是设备节点，硬塞成 /dev/dmesg 反而会被 cat 的单次 96 B 读切成碎片。
+ *   - cat 只做设备读取，echo/write 只做设备写入。
  *
  * 输出直接走 bsl_shell，不受 AT+LOG / AT+LOGLEVEL 影响。
  */
@@ -16,7 +14,6 @@
 #include "bsl_shell.h"
 #include "bsl_err.h"
 #include "fml_beep.h"
-#include "fml_log.h"
 
 #include "fml_vfs_util.h"
 
@@ -172,7 +169,6 @@ static void shell_cmd_help(void)
     shell_puts("  cat <path>\r\n");
     shell_puts("  echo <value> > <path>\r\n");
     shell_puts("  write <path> <value>\r\n");
-    shell_puts("  dmesg [-c]\r\n");
 }
 
 static void shell_cmd_ls(const char *path)
@@ -280,59 +276,6 @@ static void shell_cmd_write_cmd(char *args)
     shell_cmd_write(path, value);
 }
 
-/* dmesg：把 fml 历史环（2 KB）整段倒到 shell 口。Linux 的 dmesg 是"再看一遍
- * 内核打过的行"，这里同理——内容就是 UART1 上已经出过的那些字节，另外还可能
- * 包含 user 档没打出来、只进了环的 banner（这正是它最有用的地方：只接 shell
- * 线也能回看完整启动日志）。
- * 分块 64 B 是因为历史环里可能没有 NUL，不能整体当字符串交给 shell_puts。 */
-#define FML_SHELL_DMESG_CHUNK 64U
-
-static void shell_cmd_dmesg(const char *arg)
-{
-    char chunk[FML_SHELL_DMESG_CHUNK + 1U];
-    unsigned count;
-    unsigned offset = 0U;
-    unsigned n;
-    char last = 0;
-    int clear = 0;
-
-    if (arg != 0) {
-        if (shell_streq(arg, "-c") != 0) {
-            clear = 1;
-        } else {
-            shell_puts("usage: dmesg [-c]\r\n");
-            return;
-        }
-    }
-    count = fml_log_history_count();
-    shell_puts("[dmesg] ");
-    shell_put_u32(count);
-    shell_puts(" B, lost ");
-    shell_put_u32(fml_log_history_lost());
-    shell_puts(" B, uptime ");
-    shell_put_u32(fml_log_history_uptime_ms());
-    shell_puts(" ms");
-    shell_crlf();
-    while (offset < count) {
-        n = fml_log_history_read(offset, chunk, FML_SHELL_DMESG_CHUNK);
-        if (n == 0U) {
-            break;
-        }
-        last = chunk[n - 1U];
-        chunk[n] = '\0';
-        shell_puts(chunk);
-        offset += n;
-    }
-    if (count > 0U && last != '\n') {
-        shell_crlf();
-    }
-    if (clear != 0) {
-        fml_log_history_clear();
-        shell_puts("dmesg cleared");
-        shell_crlf();
-    }
-}
-
 static void shell_execute(char *line)
 {
     char *cursor = line;
@@ -352,8 +295,6 @@ static void shell_execute(char *line)
         shell_cmd_echo(args);
     } else if (shell_streq(cmd, "write") != 0) {
         shell_cmd_write_cmd(args);
-    } else if (shell_streq(cmd, "dmesg") != 0) {
-        shell_cmd_dmesg(shell_next_token(&args));
     } else {
         shell_puts("unknown command; type 'help'\r\n");
     }

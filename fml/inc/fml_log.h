@@ -50,27 +50,6 @@ const char *fml_log_level_name(uint8_t level);
 void fml_log_dump_ring(void);
 
 /*
- * dmesg：历史环（2 KB）的读取接口。它与上面 256 B 的 panic 环是两份独立的
- * 缓冲——panic 环只服务"现场倒一次"，历史环服务"事后回看"，谁也不会把谁挤掉。
- *
- * 记录的是经 fml 日志门面输出的字节（banner、[FML]/[APL] 带标签的日志）。
- * BSL/OSL 那极少数直写 hal_log 的行不经这里，因为它们的写口在 bsl_serial。
- * 环满后最老的字节被覆盖，丢弃量记在 lost 里，只增不减直到 clear()。
- *
- * 读是按 offset 无状态切片：调用方自己推进 offset，每次拿到 <= cap 字节；
- * offset >= count() 时返回 0，代表读完。读期间新写入的字节不会破坏已经读过的
- * 位置，但如果环被写满并覆盖，剩余部分的 offset 语义会随之滑移（2 KB 在
- * 115200 下倒完约 180 ms，正常量级下不会撞到）。
- */
-unsigned fml_log_history_count(void);
-unsigned fml_log_history_lost(void);
-unsigned fml_log_history_read(unsigned offset, char *buf, unsigned cap);
-void fml_log_history_clear(void);
-
-/* 读这一刻的 tick（ms），给 dmesg 头行做时间锚点。 */
-unsigned fml_log_history_uptime_ms(void);
-
-/*
  * 启动 banner（"<工程名>: <实例> <波特率> debug ready"），随后追加
  * `[FML][fw] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
  *

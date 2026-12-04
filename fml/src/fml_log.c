@@ -11,20 +11,9 @@
 
 #define FML_LOG_RING_SIZE 256U
 
-/* dmesg 用的历史环：比 panic 环大得多，目的是"上电那几百字节还查得到"。
- * 2 KB 约等于 20~40 行带标签的日志，装得下 banner + 四任务的初始化过程。
- * 两个环各管一件事：256 B 那份只服务 panic 现场的一次性倒出，这份服务
- * shell 的 `dmesg` 回看，互不覆盖对方的语义。 */
-#define FML_LOG_HIST_SIZE 2048U
-
 static char s_ring[FML_LOG_RING_SIZE];
 static unsigned s_ring_head;
 static unsigned s_ring_count;
-
-static char s_hist[FML_LOG_HIST_SIZE];
-static unsigned s_hist_head;
-static unsigned s_hist_count;
-static unsigned s_hist_lost; /* 已因环满被覆盖的字节数（只增不减，clear 时清零） */
 
 /*
  * 环形缓冲的写入方是多个任务（key/AT/shell 各自打日志）与 panic 现场，
@@ -32,7 +21,6 @@ static unsigned s_hist_lost; /* 已因环满被覆盖的字节数（只增不减
  * 之间只要被切走一次，另一个写者就会拿到同一个 head —— 后写的字符盖掉前一个，
  * head 只前进了 1，count 却前进了 2，dump 出来就是错位的一行。
  * 临界区只包这三条，不包 bsl_serial_write（发字节在锁外做，见 osl_thread.h）。
- * 两个环在同一个临界区里推进：多写一个字节不值当再进出一次关中断。
  */
 static void ring_put(char c)
 {
@@ -42,14 +30,6 @@ static void ring_put(char c)
     s_ring_head = (s_ring_head + 1U) % FML_LOG_RING_SIZE;
     if (s_ring_count < FML_LOG_RING_SIZE) {
         s_ring_count++;
-    }
-
-    s_hist[s_hist_head] = c;
-    s_hist_head = (s_hist_head + 1U) % FML_LOG_HIST_SIZE;
-    if (s_hist_count < FML_LOG_HIST_SIZE) {
-        s_hist_count++;
-    } else {
-        s_hist_lost++;
     }
     osl_critical_exit(key);
 }
@@ -209,67 +189,6 @@ void fml_log_dump_ring(void)
         sent = total;
     }
     ring_drop(sent);
-}
-
-/* ---- dmesg：历史环的读取接口（shell 的 `dmesg` 命令用） ---- */
-
-unsigned fml_log_history_count(void)
-{
-    uint32_t key = osl_critical_enter();
-    unsigned count = s_hist_count;
-
-    osl_critical_exit(key);
-    return count;
-}
-
-unsigned fml_log_history_lost(void)
-{
-    uint32_t key = osl_critical_enter();
-    unsigned lost = s_hist_lost;
-
-    osl_critical_exit(key);
-    return lost;
-}
-
-unsigned fml_log_history_read(unsigned offset, char *buf, unsigned cap)
-{
-    unsigned start;
-    unsigned avail;
-    unsigned n;
-    unsigned i;
-    uint32_t key;
-
-    if (buf == 0 || cap == 0U) {
-        return 0U;
-    }
-    key = osl_critical_enter();
-    if (offset >= s_hist_count) {
-        osl_critical_exit(key);
-        return 0U;
-    }
-    start = (s_hist_head + FML_LOG_HIST_SIZE - s_hist_count) % FML_LOG_HIST_SIZE;
-    avail = s_hist_count - offset;
-    n = (avail < cap) ? avail : cap;
-    for (i = 0U; i < n; i++) {
-        buf[i] = s_hist[(start + offset + i) % FML_LOG_HIST_SIZE];
-    }
-    osl_critical_exit(key);
-    return n;
-}
-
-void fml_log_history_clear(void)
-{
-    uint32_t key = osl_critical_enter();
-
-    s_hist_head = 0U;
-    s_hist_count = 0U;
-    s_hist_lost = 0U;
-    osl_critical_exit(key);
-}
-
-unsigned fml_log_history_uptime_ms(void)
-{
-    return (unsigned)osl_tick_now();
 }
 
 int fml_log_startup_banner(void)
