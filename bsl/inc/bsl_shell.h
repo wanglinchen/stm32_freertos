@@ -32,4 +32,7 @@ int bsl_shell_read_byte(char *out);
 uint32_t bsl_shell_rx_dropped(void);
 uint32_t bsl_shell_rx_errors(void);
 
+/* TX 环满时被丢掉的字节数（发送走中断，写者从不阻塞）。 */
+uint32_t bsl_shell_tx_dropped(void);
+
 #endif

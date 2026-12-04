@@ -480,8 +480,12 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
             buf, cap, "rx_drop", bsl_shell_rx_dropped()) != 0) {
         return -1;
     }
+    if (shell_vfs_append_stat(
+            buf, cap, "rx_err", bsl_shell_rx_errors()) != 0) {
+        return -1;
+    }
     return shell_vfs_append_stat(
-        buf, cap, "rx_err", bsl_shell_rx_errors());
+        buf, cap, "tx_drop", bsl_shell_tx_dropped());
 }
 
 static const fml_vfs_node_t s_fml_shell_vfs_uart_node = {

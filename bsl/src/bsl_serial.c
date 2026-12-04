@@ -156,28 +156,34 @@ void bsl_serial_write(const char *s)
     bsl_uart_puts(&s_port, s);
 }
 
-static int serial_write_bytes(const char *buf, int len, int gated)
+int bsl_serial_write_bytes(const char *buf, int len)
 {
-    if (gated != 0 && s_log_enabled == 0U) {
+    if (s_log_enabled == 0U) {
         return 0;
     }
     return bsl_uart_write_bytes(&s_port, buf, len);
 }
 
-int bsl_serial_write_bytes(const char *buf, int len)
-{
-    return serial_write_bytes(buf, len, 1);
-}
-
 int bsl_serial_write_bytes_raw(const char *buf, int len)
 {
-    /* panic 倒环与 AT 应答共用：日志关了也必须出字节，否则故障现场只剩闪灯。 */
-    return serial_write_bytes(buf, len, 0);
+    /* panic 倒环与 AT 应答共用：日志关了也必须出字节，否则故障现场只剩闪灯。
+     * 这条出口不排队：先把 TX 环里残留的日志忙等发完，再忙等直写这段，
+     * 保证"按调用顺序立刻出现在线上"。panic 时中断可能已被关，忙等是唯一可靠路径。 */
+    bsl_uart_tx_flush(&s_port);
+    return bsl_uart_write_poll(&s_port, buf, len);
 }
 
 void bsl_serial_write_raw(const char *s)
 {
-    bsl_uart_puts(&s_port, s);
+    unsigned len = 0U;
+
+    if (s == NULL) {
+        return;
+    }
+    while (s[len] != '\0') {
+        len++;
+    }
+    (void)bsl_serial_write_bytes_raw(s, (int)len);
 }
 
 int bsl_serial_read_byte(char *out)
