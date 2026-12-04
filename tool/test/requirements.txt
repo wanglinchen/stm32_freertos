@@ -1,4 +1,4 @@
-# host 侧测试依赖（`tool/test/pyenv/`）
+# host 侧测试/分析依赖（`tool/test/pyenv/`）
 #
 # 重建：python -m venv tool/test/pyenv
 #       tool/test/pyenv/Scripts/python -m pip install -r tool/test/requirements.txt
@@ -10,3 +10,14 @@ iniconfig==2.3.1
 packaging==26.4
 Pygments==2.21.0
 colorama==0.4.6
+
+# puncover 0.8.0：代码体积 / 静态变量 / 栈占用分析（本地 Flask UI + JSON 报告）
+puncover==0.8.0
+ConfigArgParse==1.10.2
+Flask==2.2.5
+Werkzeug==3.1.5
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+itsdangerous==2.2.0
+click==8.5.1
+PyYAML==6.0.4
