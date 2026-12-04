@@ -7,7 +7,10 @@
  * bsl_serial 的字节出口；ring/格式化仍归 fml_log。
  * 模块名必须显式传入；为空时输出 `[?]`，保证每行都能看出模块归属。
  *
- * 等级阈值只有一份，在 hal_log；bsl_serial 提供查询入口，本层按等级过滤。
+ * 等级阈值只有一份，在 hal_log；本层按等级过滤。
+ * 查询走同层的 bsl_serial_log_level() 而不是直接 include hal_log.h：bsl_serial
+ * 本来就是 bsl 的 UART 门口，等级读口挂在那里，省下一条 bsl_log.c → hal 的
+ * 文件级层边（osl 没有对应门口，所以 osl_log 直查）。两种写法查的是同一份状态。
  * 0 CRITICAL < 1 ERROR < 2 WARN < 3 INFO < 4 DEBUG。
  */
 

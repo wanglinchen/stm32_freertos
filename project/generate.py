@@ -182,7 +182,6 @@ API_KEEP_SYMBOLS = (
     "bsl_shell_rx_errors",
     "fml_at_init",
     "fml_at_poll",
-    "fml_log_layer_mod_puts",
     "fml_log_mod_puts",
     "fml_log_set_level",
     "fml_log_get_level",

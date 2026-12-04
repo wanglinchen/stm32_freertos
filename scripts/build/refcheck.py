@@ -404,6 +404,44 @@ def _check_header_guards(problems: list[str], notes: list[str]) -> None:
         notes.append(f"自研头 {count} 个守卫齐全且不重名")
 
 
+_LOG_TAG_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\["')
+_LAYER_TAGS = {"apl": "APL", "fml": "FML", "bsl": "BSL", "osl": "OSL", "hal": "HAL"}
+
+
+def _check_log_tags(problems: list[str], notes: list[str]) -> None:
+    """H. 日志标签归属：`[层][` 字面量只能出现在本层目录。
+
+    标签是给人看的"这行是谁打的"。跨层出现（比如 bsl 里写 `[APL][`）不会
+    改动任何 include，层边查不出来，但会把人引到错误的目录去翻代码。既然
+    四层前端都是"本层拼前缀"，就让这条约定变成可验证的：按目录查字面量。
+    """
+    bad: list[str] = []
+    count = 0
+    for layer, tag in _LAYER_TAGS.items():
+        base = _ROOT / layer
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*.c"):
+            if not p.is_file() or _is_vendored(p):
+                continue
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            for m in _LOG_TAG_RE.finditer(text):
+                count += 1
+                if m.group(1) == tag:
+                    continue
+                line = text.count("\n", 0, m.start()) + 1
+                rel = p.relative_to(_ROOT).as_posix()
+                bad.append(
+                    f"{rel}:{line} 打 [{m.group(1)}] 标签，但文件在 {layer}/（应为 [{tag}]）"
+                )
+    if bad:
+        problems.extend(bad[:6])
+        if len(bad) > 6:
+            problems.append(f"…另有 {len(bad) - 6} 处标签归属不符")
+    else:
+        notes.append(f"日志标签 {count} 处，全部落在各自层目录")
+
+
 _MUST_IGNORE = (
     "out/dts/fire.dts",       # 由 dtsi 合成，可随时重生成
     "out/dts/fire.dtb",       # 由 dtc 编译，且已 .incbin 进镜像
@@ -680,6 +718,7 @@ def run() -> int:
     _check_public_naming(problems, notes)
     _check_ignore_rules(problems, notes)
     _check_api_surface(problems, notes)
+    _check_log_tags(problems, notes)
     _check_test_contract(problems, notes)
 
     print("== 只读盘查（不是门禁，不改任何文件） ==")

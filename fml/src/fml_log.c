@@ -150,33 +150,22 @@ const char *fml_log_level_name(uint8_t level)
     }
 }
 
-void fml_log_layer_mod_puts(uint8_t level, const char *layer,
-                            const char *mod, const char *s)
+void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
     const char *module = "?";
 
     if (level > fml_log_get_level()) {
         return;
     }
-    if (layer == NULL || layer[0] == '\0') {
-        return;
-    }
     if (mod != NULL && mod[0] != '\0') {
         module = mod;
     }
-    fml_log_puts("[");
-    fml_log_puts(layer);
-    fml_log_puts("][");
+    fml_log_puts("[FML][");
     fml_log_puts(module);
     fml_log_puts("] ");
     if (s != NULL) {
         fml_log_puts(s);
     }
-}
-
-void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
-{
-    fml_log_layer_mod_puts(level, "FML", mod, s);
 }
 
 void fml_log_dump_ring(void)

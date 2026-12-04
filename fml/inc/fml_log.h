@@ -34,12 +34,13 @@ void fml_log_put_dec(int value);
 void fml_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
 /*
- * 带层标签和模块标签的输出：`[LAYER][mod] msg`。
- * APL/BSL/OSL/HAL 的日志前端各自传入自己的层名；FML 自己的宏固定传 "FML"。
- * mod 为空时输出 `[?]`，保证每行都能看出模块归属。
+ * 层标签由各层前端自己拼，本层不再提供"替别人打标签"的接口：
+ * `apl_log` / `bsl_log` / `osl_log` 各自写死 `[APL]` / `[BSL]` / `[OSL]`，
+ * 本层的 `fml_log_mod_puts` 写死 `[FML]`。这样"日志里的层名"只由文件所在
+ * 目录决定，不可能靠传参伪造（`check` 有一条按目录的标签归属断言）。
+ * 共用的是 fml_log_puts（裸字节出口，同时进 panic 环与 logcat 缓冲）
+ * 和 fml_log_get_level（唯一阈值）。
  */
-void fml_log_layer_mod_puts(uint8_t level, const char *layer,
-                            const char *mod, const char *s);
 
 /* 运行期日志等级；非法值钳到 0..4。 */
 void fml_log_set_level(uint8_t level);
