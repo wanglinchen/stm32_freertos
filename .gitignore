@@ -5,3 +5,4 @@ project/.build-version.json
 .memsearch/
 # Python 缓存，不入库
 __pycache__/
+.pytest_cache/
