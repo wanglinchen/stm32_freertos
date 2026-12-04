@@ -69,15 +69,12 @@ void bsl_uart_irq(bsl_uart_t *u);
 void bsl_uart_puts(bsl_uart_t *u, const char *s);
 int bsl_uart_write_bytes(bsl_uart_t *u, const char *buf, int len);
 
-/* 忙等直写，绕过 TX 环；给 panic 倒环与 AT 应答这类"必须按调用顺序
- * 立刻出现在线上"的出口用。调用前先 bsl_uart_tx_flush() 排空环，
- * 否则直写的字节会插到环里残留之前。返回真正写出的字节数：
- * 全是它，或 0（TXE 卡死超时）。 */
-int bsl_uart_write_poll(bsl_uart_t *u, const char *buf, int len);
-
-/* 把 TX 环里剩下的字节用忙等发完（不依赖中断）。中断被关时也能用，
- * 这是 panic 路径能保证"环里已有的日志不丢"的原因。 */
-void bsl_uart_tx_flush(bsl_uart_t *u);
+/* raw 出口：先排空 TX 环，再忙等直写，两步一体。
+ * 给 panic 倒环与 AT 应答这类"必须按调用顺序立刻出现在线上"的出口用。
+ * 顺序反了就失去意义（直写的字节会插到环里残留之前），所以不再单独
+ * 暴露 flush / 直写两个半成品。返回真正写出的字节数：全是它，或 0
+ * （TXE 卡死超时）；中途卡死时是前缀长度，调用方据此回滚。 */
+int bsl_uart_write_raw(bsl_uart_t *u, const char *buf, int len);
 
 int bsl_uart_read_byte(bsl_uart_t *u, char *out);
 

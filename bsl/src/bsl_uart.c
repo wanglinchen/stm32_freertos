@@ -257,7 +257,9 @@ int bsl_uart_write_bytes(bsl_uart_t *u, const char *buf, int len)
     return len;
 }
 
-void bsl_uart_tx_flush(bsl_uart_t *u)
+/* 把 TX 环里剩下的字节用忙等发完（不依赖中断）。只给 raw 出口用：
+ * 中断被关时也能用，这是 panic 路径能保证"环里已有的日志不丢"的原因。 */
+static void tx_flush(bsl_uart_t *u)
 {
     uint32_t primask;
 
@@ -286,7 +288,7 @@ void bsl_uart_tx_flush(bsl_uart_t *u)
     }
 }
 
-int bsl_uart_write_poll(bsl_uart_t *u, const char *buf, int len)
+static int write_poll(bsl_uart_t *u, const char *buf, int len)
 {
     int i;
     uint32_t primask;
@@ -313,6 +315,17 @@ int bsl_uart_write_poll(bsl_uart_t *u, const char *buf, int len)
     /* 返回真正写进 DR 的字节数：中途卡死时是前缀长度，调用方据此回滚，
      * 不再把"半写"当成"全写"。 */
     return i;
+}
+
+int bsl_uart_write_raw(bsl_uart_t *u, const char *buf, int len)
+{
+    if (u == NULL || u->hw == NULL || u->ready == 0U || buf == NULL || len <= 0) {
+        return 0;
+    }
+    /* 两步必须按这个顺序，所以合成一个函数：只调直写就丢了"先排空环"的
+     * 前提，raw 的字节会插到已入环的日志字节之前，顺序被破坏。 */
+    tx_flush(u);
+    return write_poll(u, buf, len);
 }
 
 int bsl_uart_read_byte(bsl_uart_t *u, char *out)

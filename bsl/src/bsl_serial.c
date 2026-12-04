@@ -168,9 +168,9 @@ int bsl_serial_write_bytes_raw(const char *buf, int len)
 {
     /* panic 倒环与 AT 应答共用：日志关了也必须出字节，否则故障现场只剩闪灯。
      * 这条出口不排队：先把 TX 环里残留的日志忙等发完，再忙等直写这段，
-     * 保证"按调用顺序立刻出现在线上"。panic 时中断可能已被关，忙等是唯一可靠路径。 */
-    bsl_uart_tx_flush(&s_port);
-    return bsl_uart_write_poll(&s_port, buf, len);
+     * 保证"按调用顺序立刻出现在线上"。两步的顺序收在 bsl_uart_write_raw()
+     * 里，这里不再自己拼——只调直写会丢掉"先排空环"的前提。 */
+    return bsl_uart_write_raw(&s_port, buf, len);
 }
 
 void bsl_serial_write_raw(const char *s)
