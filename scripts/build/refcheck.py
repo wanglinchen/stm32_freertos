@@ -442,6 +442,183 @@ def _check_log_tags(problems: list[str], notes: list[str]) -> None:
         notes.append(f"日志标签 {count} 处，全部落在各自层目录")
 
 
+# RCC_CSR 的 7 个复位标志 → osl_reset_cause_t 的枚举后缀（手册 RM0090 §6.3.21）。
+# 少判一位、两位映射到同一个枚举、或顺序判反，都会让 panic 记录里的 reset=
+# 说假话，而静态检查与复位回归都看不出来：复位回归只比 banner 与 RAM 不变量，
+# 复位原因字段它不参与。
+_RCC_RSTF_EXPECT: dict[str, str] = {
+    "PORRSTF": "POWER_ON",
+    "BORRSTF": "BOR",
+    "PINRSTF": "PIN",
+    "SFTRSTF": "SOFTWARE",
+    "IWDGRSTF": "IWDG",
+    "WWDGRSTF": "WWDG",
+    "LPWRRSTF": "LOW_POWER",
+}
+
+
+def _strip_c_comments(text: str) -> str:
+    """去掉 /* */ 与 //，保留字符串/字符字面量：按代码匹配，不按注释匹配。
+
+    注释里逐条写着 `RCC_CSR_PORRSTF` 这些名字（解释为什么这么判），不剥就会
+    把注释当成代码，漏判反而变成"通过"。
+    """
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif text.startswith("//", i):
+            j = text.find("\n", i + 2)
+            i = n if j < 0 else j
+            out.append(" ")
+        elif text[i] in "\"'":
+            quote = text[i]
+            j = i + 1
+            while j < n:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                if text[j] == quote:
+                    j += 1
+                    break
+                j += 1
+            out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _check_reset_cause(problems: list[str], notes: list[str]) -> None:
+    """I. 复位原因映射：`RCC->CSR` 的 7 个标志 ↔ `osl_reset_cause_t` 一一对应。
+
+    三件事只有静态检查能守住：
+
+    1. **七位齐全**。漏一位（比如 IWDGRSTF）时，看门狗复位会被记成
+       `OSL_RESET_UNKNOWN`，panic 现场就失去"这次是谁咬的"这条信息；
+    2. **一位一因**。两位映射到同一个枚举，后一条分支永远到不了；
+    3. **判定顺序**。上电/欠压会同时置 PINRSTF（NRST 被拉低），POR 判在 PIN
+       之后，上电就被记成"按了复位键"——顺序错了不会报错，只是答案静默变假。
+
+    另加一条历史坑：`RCC_CSR_RMVF` 必须在所有判定之后才写。写在前面，标志被
+    提前清掉，同一函数第二次进来（HAL_RCC_ClockConfig 还会再调一次
+    HAL_InitTick）读到全零，`g_reset_cause` 被覆写成 UNKNOWN。
+    """
+    src = _ROOT / "osl" / "src" / "osl_boot.c"
+    hdr = _ROOT / "osl" / "inc" / "osl_boot.h"
+    if not src.is_file() or not hdr.is_file():
+        notes.append("跳过复位原因校验：osl_boot.c/.h 不存在")
+        return
+
+    htext = _strip_c_comments(hdr.read_text(encoding="utf-8", errors="ignore"))
+    enum_names = set(re.findall(r"\bOSL_RESET_([A-Z][A-Z0-9_]*)\s*=\s*\d+", htext))
+
+    ctext = _strip_c_comments(src.read_text(encoding="utf-8", errors="ignore"))
+    m = re.search(
+        r"void\s+osl_reset_cause_capture\s*\(\s*void\s*\)\s*\{(.*?)\n\}",
+        ctext,
+        re.S,
+    )
+    if m is None:
+        problems.append(
+            "osl_boot.c 里找不到 osl_reset_cause_capture() 的函数体，"
+            "复位原因映射无法校验（函数改名或定义形态变化时同步这里）"
+        )
+        return
+    body = m.group(1)
+
+    pairs = re.findall(
+        r"csr\s*&\s*RCC_CSR_([A-Z]+)\s*\)\s*!=\s*0U\s*\)\s*\{\s*"
+        r"g_reset_cause\s*=\s*OSL_RESET_([A-Z][A-Z0-9_]*)\s*;",
+        body,
+    )
+
+    local: list[str] = []
+    seen: dict[str, str] = {}
+    for rsts, cause in pairs:
+        if rsts in seen:
+            local.append(
+                f"复位原因映射重复：RCC_CSR_{rsts} 判了两次"
+                f"（OSL_RESET_{seen[rsts]} 与 OSL_RESET_{cause}），后一条到不了"
+            )
+            continue
+        seen[rsts] = cause
+        expected = _RCC_RSTF_EXPECT.get(rsts)
+        if expected is None:
+            local.append(f"未知的复位标志 RCC_CSR_{rsts}：手册里没有这一位，或拼写错")
+        elif cause != expected:
+            local.append(
+                f"RCC_CSR_{rsts} 映射到 OSL_RESET_{cause}，应为 OSL_RESET_{expected}"
+            )
+
+    missing = [k for k in _RCC_RSTF_EXPECT if k not in seen]
+    if missing:
+        local.append(
+            "复位原因漏判："
+            + "、".join(f"RCC_CSR_{k}" for k in missing)
+            + "；这些位置位时会被记成 OSL_RESET_UNKNOWN"
+        )
+    cause_count: dict[str, int] = {}
+    for _, cause in pairs:
+        cause_count[cause] = cause_count.get(cause, 0) + 1
+    for cause, cnt in cause_count.items():
+        if cnt > 1:
+            local.append(
+                f"{cnt} 个复位标志都映射到 OSL_RESET_{cause}："
+                f"至少有一个来源永远读不出来"
+            )
+    absent = [k for k in _RCC_RSTF_EXPECT.values() if k not in enum_names]
+    if absent:
+        local.append("枚举里缺复位来源：" + "、".join(f"OSL_RESET_{k}" for k in absent))
+    if "UNKNOWN" not in enum_names:
+        local.append("枚举里缺 OSL_RESET_UNKNOWN（复位标志全零时的兜底值）")
+
+    order = [k for k, _ in pairs]
+    for first, second, why in (
+        ("PORRSTF", "PINRSTF", "上电会同时置 PINRSTF（NRST 被拉低）"),
+        ("BORRSTF", "PINRSTF", "欠压掉电会同时置 PINRSTF"),
+    ):
+        if first in order and second in order and order.index(first) > order.index(second):
+            local.append(
+                f"复位原因判定顺序反了：{second} 判在 {first} 之前；{why}，"
+                f"会把它记成按键复位"
+            )
+
+    rmvf = body.find("RCC_CSR_RMVF")
+    if rmvf < 0:
+        local.append(
+            "osl_reset_cause_capture() 没有写 RCC_CSR_RMVF：旧标志会留到下一次复位，"
+            "读不出新增的那一位"
+        )
+    else:
+        last_rstf = max((body.rfind(f"RCC_CSR_{k}") for k in seen), default=-1)
+        last_assign = body.rfind("g_reset_cause")
+        if rmvf < last_rstf:
+            local.append(
+                "RCC_CSR_RMVF 写在复位标志判定之前：标志被提前清掉，后面判的都是零"
+            )
+        if rmvf < last_assign:
+            local.append(
+                "RCC_CSR_RMVF 写在 g_reset_cause 赋值之前：第二次进来读到全零 CSR，"
+                "复位原因会被覆写成 UNKNOWN"
+            )
+
+    if local:
+        problems.extend(local[:6])
+        if len(local) > 6:
+            problems.append(f"…另有 {len(local) - 6} 处复位原因问题")
+    else:
+        notes.append(
+            f"复位原因映射 {len(seen)} 位与枚举一一对应，POR/BOR 先于 PIN，"
+            f"RMVF 在判定之后（IWDGRSTF→OSL_RESET_IWDG）"
+        )
+
+
 _MUST_IGNORE = (
     "out/dts/fire.dts",       # 由 dtsi 合成，可随时重生成
     "out/dts/fire.dtb",       # 由 dtc 编译，且已 .incbin 进镜像
@@ -719,6 +896,7 @@ def run() -> int:
     _check_ignore_rules(problems, notes)
     _check_api_surface(problems, notes)
     _check_log_tags(problems, notes)
+    _check_reset_cause(problems, notes)
     _check_test_contract(problems, notes)
 
     print("== 只读盘查（不是门禁，不改任何文件） ==")

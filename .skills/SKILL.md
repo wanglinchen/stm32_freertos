@@ -39,13 +39,17 @@ python scripts/build/build.py install-toolchain  # 工具链
    否则说明生成链里混进了时间戳或未初始化顺序。
 5. 动过度层边界（新增 include / 跨层调用）：按 [架构缺陷.md](./架构缺陷.md) 第三轮第 6 节的方法重扫
    层边与 SCC，层边数变化要同步 `docs/design/系统设计.md` 与 `工程规格.md`。
-6. 收尾跑一次 `python scripts/build/build.py check`：八块判据 —— A 层边/越级、B 文件级与层间环、C DTB 与 elf 内容等长 + 关键符号、
+6. 收尾跑一次 `python scripts/build/build.py check`：十二项判据 —— A 层边/越级、B 文件级与层间环、C DTB 与 elf 内容等长 + 关键符号、
    D DTS 派生链（`gen_dts.py` 重跑到系统 temp 目录，与 `project/dts` 两份 dtsi 逐字节比，再用
    `generate.build_dts_text()` 复算 `out/dts/fire.dts`）、E 自研头守卫、F 忽略规则（`out/` 整目录都必须被 `.gitignore` 覆盖，
    含 `out/<档位>/.config`）、G 公开命名（层前缀只出现一次，`bsl_board_*` / `bsl_bsl_*` 判失败）、
    H API 面（头里声明的函数必须在 `nm` 里有符号 —— `--gc-sections` 会把零调用函数丢掉，
-   只剩一条悬空声明）。它只读盘查、幂等、不设基线数字（不是门禁）；层边处数变了只打印不判失败，
-   越级、成环、产物不一致、派生链过期、守卫缺陷、命名前缀重复、假 API 才失败。
+   只剩一条悬空声明）、I 日志标签归属（`"[层]["` 只能出现在本层目录）、
+   J 复位原因映射（`RCC_CSR` 七位 RSTF ↔ 枚举一一对应、POR/BOR 先于 PIN、`RMVF` 在判定之后）、
+   K 测试契约（`test.py` 的 `SYMS` 与 `capture.py` 的 GPIO 地址必须真存在）。
+   它只读盘查、幂等、不设基线数字（不是门禁）；层边处数变了只打印不判失败，
+   越级、成环、产物不一致、派生链过期、守卫缺陷、命名前缀重复、假 API、层标签错位、
+   复位原因错配才失败。
 7. 增删公开 API：`arm-none-eabi-nm out/<variant>/objects/target/stm32-freertos.elf | findstr <符号>`
    确认它到底进没进镜像。**判死代码不能只看 `name(` 出现次数** —— `board_led_*` / `board_key_*` /
    `board_beep_*` 只通过 `bsl_devapi_*()` 的函数指针表被调，文本计数是 1，但不是死代码。

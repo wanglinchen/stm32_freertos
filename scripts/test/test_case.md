@@ -27,7 +27,8 @@
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
 | TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 161 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
-| TC-B08 | 判据不是空转（破坏性自检） | 已编 userdebug | `python scripts\test\negative_check.py` | 四条判据（越级引用 / 层标签归属 / API 面 / 头守卫）逐个注入坏样本后 `check` 均 `== 不通过 ==` 且报出预期原因；还原后复跑通过，`git status` 干净 | H | 已覆盖（2026-12-05，4/4 PASS，约 12 s） |
+| TC-B08 | 判据不是空转（破坏性自检） | 已编 userdebug | `python scripts\test\negative_check.py` | 五条判据（越级引用 / 层标签归属 / API 面 / 头守卫 / 复位原因映射）逐个注入坏样本后 `check` 均 `== 不通过 ==` 且报出预期原因；还原后复跑通过，`git status` 干净 | H | 已覆盖（2026-12-05，5/5 PASS，约 12 s） |
+| TC-B09 | 复位原因映射与枚举一一对应 | 已 `update` | `build.py check` | `复位原因映射 7 位与枚举一一对应，POR/BOR 先于 PIN，RMVF 在判定之后（IWDGRSTF→OSL_RESET_IWDG）`；漏一位、两位映射同一枚举、顺序判反、RMVF 提前写，任一出现即 `== 不通过 ==` | H | 已覆盖（2026-12-05 新增） |
 
 ## B. 启动、时钟、复位原因、看门狗
 
