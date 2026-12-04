@@ -89,14 +89,15 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-SH01 | 串口连通 | V37 + 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 出现 `shell> ` | H | 待上板 |
-| TC-SH02 | 设备枚举 | 同上 | `help`、`ls /dev` | 列出 `led`、`led/r`、`led/g`、`led/b`、`beep`、`key/key1`、`key/key2`、`board`、`version`、`uart/shell` | H | 待上板 |
+| TC-SH02 | 设备枚举 | 同上 | `help`、`ls /dev` | 列出 `led`、`led/r`、`led/g`、`led/b`、`beep`、`key/key1`、`key/key2`、`board`、`version`、`uart/shell`、`log` | H | 待上板 |
 | TC-SH03 | 只读节点 | 同上 | `cat /dev/board`、`cat /dev/version`、`cat /dev/uart/shell`、`cat /dev/key/key1` | 返回板卡标识、`YYYYMMDD_VNN`、`USART3_SHELL 115200`、按键 0/1 | H | 待上板 |
 | TC-SH04 | 蜂鸣器写 | 同上 | `echo 1 > /dev/beep`，再 `echo 0 > /dev/beep` | 第一声蜂鸣器持续响；第二条关闭；`cat /dev/beep` 返回最近状态 | H | 待上板 |
 | TC-SH05 | LED 手动接管 | 同上 | `echo 50 > /dev/led/r`；`cat /dev/led`；`echo auto > /dev/led` | 红灯固定 50%，`cat` 返回 `manual`；写 `auto` 后动画恢复、`cat` 返回 `auto` | H | 待上板 |
 | TC-SH06 | 参数校验 | 同上 | `echo 101 > /dev/led/r`、`echo 2 > /dev/beep`、`cat /dev/nope`、`write /dev/led 50` | 前三条回 `EINVAL`/`ENOENT`，最后一条回用法错误；不改变硬件状态 | H | 待上板 |
 | TC-SH07 | 不占 USART1 | 同上 | shell 连续执行 `ls` 的同时，USART1 发 `AT`/`AT+LOG?` | USART1 的 AT 应答和日志不受影响；shell 输出只从 USART3 出 | H | 待上板 |
 | TC-SH08 | 启动回归 | V37 | `python scripts\test\test.py --only reset --port COM3 --cycles 3 --probe dap` | `PASS 5 / FAIL 0`，每轮 `boot_stage=0`、`bsl_err=0` | H | 已通过（V37） |
-| TC-SH09 | 节点归属与枚举顺序 | 已构建 | 源码检查各 `fml_*.c` 的 `fml_vfs_register()`；上板 `ls /dev` | `fml_shell.c` 无集中节点表；节点由功能模块各自注册；`ls` 仍按旧顺序 LED 4 项 → beep → key1/key2 → board → version → uart | H | 源码已核对；顺序待上板 |
+| TC-SH09a | 日志开关（shell 侧） | `user` 档上电，shell 接 USART3 | `cat /dev/log`；`echo 1 > /dev/log`；USART1 侧看日志；`echo 0 > /dev/log`；再 `cat /dev/log` | 依次得到 `0` → `OK`（USART1 开始出五层日志，并补发 ring 里最近 ≤256 B）→ `OK`（USART1 静默）→ `0`；与 `AT+LOG=1/0` 效果一致；写 `2` 回 `EINVAL` | H | 待上板 |
+| TC-SH09 | 节点归属与枚举顺序 | 已构建 | 源码检查各 `fml_*.c` 的 `fml_vfs_register()`；上板 `ls /dev` | `fml_shell.c` 无集中节点表；节点由功能模块各自注册；`ls` 仍按旧顺序 LED 4 项 → beep → key1/key2 → board → version → uart → log | H | 源码已核对；顺序待上板 |
 
 ## G. panic 播报与记录
 

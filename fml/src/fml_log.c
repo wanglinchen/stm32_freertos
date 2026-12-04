@@ -3,6 +3,8 @@
 
 #include "fml_log.h"
 #include "fml_version.h"
+#include "fml_vfs.h"
+#include "fml_vfs_util.h"
 #include "bsl_serial.h"
 #include "osl_boot.h"
 #include "osl_thread.h"
@@ -210,4 +212,55 @@ int fml_log_startup_banner(void)
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
     return 0;
+}
+
+/* ---- /dev/log 节点：shell 口控制 USART1 日志总开关 ----
+ *
+ * 为什么要有它：`user` 档默认 `BSL_SERIAL_LOG_DEFAULT=0`，上电静默，唯一开关是
+ * USART1 上的 `AT+LOG=1`。现场只接了 shell 那根线（USART3 / FT232）、或者对面是
+ * 不发言的抓取器时，就没有任何入口能打开日志。这个节点把同一个开关复制到 shell
+ * 控制面：`echo 1 > /dev/log` 等价 `AT+LOG=1`，`cat /dev/log` 等价 `AT+LOG?`。
+ *
+ * 它只管"打不打"，不管"打到哪"：日志仍走 USART1，所以 USART1 没接线时开了也看不见。
+ * 要让日志从 shell 口出来，得换 writer，那是另一件事（两份 UART 驱动的结构项）。
+ */
+
+static int fml_log_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    (void)ctx;
+    (void)arg;
+    if (buf == 0 || cap == 0U) {
+        return -1;
+    }
+    return fml_vfs_util_u32(buf, cap,
+                            (uint32_t)((bsl_serial_log_enabled() != 0) ? 1U : 0U));
+}
+
+static int fml_log_vfs_write(void *ctx, int arg, const char *value)
+{
+    uint32_t parsed;
+    int was_enabled;
+
+    (void)ctx;
+    (void)arg;
+    if (fml_vfs_util_parse_u32(value, &parsed) != 0 || parsed > 1U) {
+        return -1;
+    }
+    was_enabled = bsl_serial_log_enabled();
+    bsl_serial_set_log_enabled((int)parsed);
+    if (parsed != 0U && was_enabled == 0) {
+        /* 与 AT+LOG=1 同口径：补发 ring 里此刻剩下的最近 256 B。 */
+        fml_log_dump_ring();
+    }
+    return 0;
+}
+
+static const fml_vfs_node_t s_fml_log_vfs_node = {
+    "/dev/log", "rw", "USART1 log 0|1",
+    fml_log_vfs_read, fml_log_vfs_write, 0, 0, 10,
+};
+
+static void __attribute__((constructor)) fml_log_vfs_register_ctor(void)
+{
+    (void)fml_vfs_register(&s_fml_log_vfs_node);
 }
