@@ -98,6 +98,7 @@
 | TC-SH08 | 启动回归 | V37 | `python scripts\test\test.py --only reset --port COM3 --cycles 3 --probe dap` | `PASS 5 / FAIL 0`，每轮 `boot_stage=0`、`bsl_err=0` | H | 已通过（V37） |
 | TC-SH09a | 日志开关（shell 侧） | `user` 档上电，shell 接 USART3 | `cat /dev/log`；`echo 1 > /dev/log`；USART1 侧看日志；`echo 0 > /dev/log`；再 `cat /dev/log` | 依次得到 `0` → `OK`（USART1 开始出五层日志，并补发 ring 里最近 ≤256 B）→ `OK`（USART1 静默）→ `0`；与 `AT+LOG=1/0` 效果一致；写 `2` 回 `EINVAL` | H | 待上板 |
 | TC-SH09 | 节点归属与枚举顺序 | 已构建 | 源码检查各 `fml_*.c` 的 `fml_vfs_register()`；上板 `ls /dev` | `fml_shell.c` 无集中节点表；节点由功能模块各自注册；`ls` 仍按旧顺序 LED 4 项 → beep → key1/key2 → board → version → uart → log | H | 源码已核对；顺序待上板 |
+| TC-SH10 | dmesg 历史环回看 | `user` 档上电，只接 USART3 | `dmesg`；`dmesg -c`；立刻再 `dmesg` | 首行 `[dmesg] <n> B, lost 0 B, uptime <ms> ms`，`n` 为数百字节；随后能读到 banner 与 `[FML]`/`[APL]` 启动行（USART1 在 `user` 档完全静默，仍须读到）；`dmesg -c` 打完后回 `dmesg cleared`，紧随的 `dmesg` 的 `n` 归零或只剩期间新增的几行；`dmesg foo` 回 `usage: dmesg [-c]` | H | 待上板 |
 
 ## G. panic 播报与记录
 
