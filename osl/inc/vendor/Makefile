@@ -1,5 +1,5 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-PROJECT_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../../..)
+PROJECT_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../..)
 BUILD_VARIANT ?= userdebug
 BUILD_DIR := $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/objects
 TARGET_DIR := $(BUILD_DIR)/target
@@ -9,8 +9,8 @@ include $(PROJECT_ROOT)/toolchain.make
 
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
@@ -23,7 +23,7 @@ LOCAL_OBJS :=
 .PHONY: all clean subdirs
 
 all: $(LOCAL_OBJS)
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/inc/vendor/freertos all
 
 clean:
-	@$(PYTHON_RM) "$(BUILD_DIR)/osl/inc/freertos/portable"
+	@$(PYTHON_RM) "$(BUILD_DIR)/osl/inc/vendor"

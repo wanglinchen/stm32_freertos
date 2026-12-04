@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "inc"
 
-config OSL_INC_FREERTOS
-	bool "freertos"
+config OSL_INC_VENDOR
+	bool "vendor"
 	default y
-if OSL_INC_FREERTOS
-source "osl/inc/freertos/Kconfig"
+if OSL_INC_VENDOR
+source "osl/inc/vendor/Kconfig"
 endif
 
 endmenu

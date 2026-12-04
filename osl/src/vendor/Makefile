@@ -9,8 +9,8 @@ include $(PROJECT_ROOT)/toolchain.make
 
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/freertos/portable/GCC/ARM_CM4F
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
@@ -23,7 +23,7 @@ LOCAL_OBJS :=
 .PHONY: all clean subdirs
 
 all: $(LOCAL_OBJS)
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/inc/freertos/portable all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/src/vendor/freertos all
 
 clean:
-	@$(PYTHON_RM) "$(BUILD_DIR)/osl/inc/freertos"
+	@$(PYTHON_RM) "$(BUILD_DIR)/osl/src/vendor"
