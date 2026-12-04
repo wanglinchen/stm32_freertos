@@ -21,6 +21,10 @@ bsl_err_t bsl_shell_init(void);
 const char *bsl_shell_label(void);
 uint32_t bsl_shell_baud(void);
 
+/* 引脚展示串（`TX=PC10 RX=PC11`）按 DTB 在 init 时生成；
+ * 展示层不要再写第二份板级常量。 */
+const char *bsl_shell_pins(void);
+
 /* Shell 出口：不经过日志开关/等级过滤。 */
 void bsl_shell_write(const char *s);
 int bsl_shell_write_bytes(const char *buf, int len);

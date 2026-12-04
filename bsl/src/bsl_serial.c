@@ -200,3 +200,8 @@ uint32_t bsl_serial_rx_errors(void)
 {
     return bsl_uart_rx_errors(&s_port);
 }
+
+uint32_t bsl_serial_tx_dropped(void)
+{
+    return bsl_uart_tx_dropped(&s_port);
+}

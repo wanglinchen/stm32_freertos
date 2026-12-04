@@ -19,9 +19,40 @@
 static bsl_uart_hw_t s_hw;
 static bsl_uart_t s_port;
 static char s_label[16] = "USART3";
+static char s_pins[20] = "TX=PC10 RX=PC11";
 static uint32_t s_baud = 115200U;
 
 void USART3_IRQHandler(void);
+
+/* 引脚展示串也在 init 时按 DTB 生成一份，别在 fml 里写死 PC10/PC11：
+ * 这个口现在是硬校验 PC10/PC11，但换板或换口时只改 DTB 才是对的路径，
+ * 展示层不该是第二份板级常量。 */
+static void pins_text(char *dst, char tx_port, uint32_t tx_pin,
+                      char rx_port, uint32_t rx_pin)
+{
+    unsigned n = 0U;
+    static const char head[4] = { 'T', 'X', '=', 'P' };
+    static const char mid[5] = { ' ', 'R', 'X', '=', 'P' };
+    unsigned i;
+
+    for (i = 0U; i < sizeof(head); i++) {
+        dst[n++] = head[i];
+    }
+    dst[n++] = tx_port;
+    if (tx_pin >= 10U) {
+        dst[n++] = (char)('0' + (tx_pin / 10U));
+    }
+    dst[n++] = (char)('0' + (tx_pin % 10U));
+    for (i = 0U; i < sizeof(mid); i++) {
+        dst[n++] = mid[i];
+    }
+    dst[n++] = rx_port;
+    if (rx_pin >= 10U) {
+        dst[n++] = (char)('0' + (rx_pin / 10U));
+    }
+    dst[n++] = (char)('0' + (rx_pin % 10U));
+    dst[n] = '\0';
+}
 
 static int port_is_c(const char *name)
 {
@@ -90,6 +121,7 @@ bsl_err_t bsl_shell_init(void)
         s_label[i] = '\0';
     }
     s_baud = baud;
+    pins_text(s_pins, tx_port[0], tx_pin, rx_port[0], rx_pin);
 
     s_hw.regs = (USART_TypeDef *)base;
     s_hw.port = GPIOC;
@@ -112,6 +144,11 @@ const char *bsl_shell_label(void)
 uint32_t bsl_shell_baud(void)
 {
     return s_baud;
+}
+
+const char *bsl_shell_pins(void)
+{
+    return s_pins;
 }
 
 void bsl_shell_write(const char *s)

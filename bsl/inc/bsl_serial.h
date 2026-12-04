@@ -54,4 +54,9 @@ int bsl_serial_read_byte(char *out);
 uint32_t bsl_serial_rx_dropped(void);
 uint32_t bsl_serial_rx_errors(void);
 
+/* 发送环的累计丢弃字节数。日志口是多任务写日志的主战场，环满丢掉的
+ * 字节在串口上只表现为"少几行"，没有读数就查不出来——所以必须能问。
+ * 由 `AT+TX?` 暴露。 */
+uint32_t bsl_serial_tx_dropped(void);
+
 #endif

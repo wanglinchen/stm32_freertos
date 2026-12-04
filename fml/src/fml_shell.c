@@ -473,7 +473,10 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
     if (fml_vfs_util_append(buf, cap, baud) != 0) {
         return -1;
     }
-    if (fml_vfs_util_append(buf, cap, " 8N1 TX=PC10 RX=PC11") != 0) {
+    if (fml_vfs_util_append(buf, cap, " 8N1 ") != 0) {
+        return -1;
+    }
+    if (fml_vfs_util_append(buf, cap, bsl_shell_pins()) != 0) {
         return -1;
     }
     if (shell_vfs_append_stat(

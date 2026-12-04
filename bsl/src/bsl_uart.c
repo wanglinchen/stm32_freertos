@@ -36,17 +36,21 @@ static void tx_unlock(uint32_t primask)
 }
 
 /* 忙等一个字节出去。只给 poll 直写与 flush 用 —— 它们已经决定放弃
- * "不阻塞"的代价，换取"按顺序、确定发生"。 */
-static void poll_byte(bsl_uart_t *u, char c)
+ * "不阻塞"的代价，换取"按顺序、确定发生"。
+ * 1 = 已写进 DR，0 = 等到上限 TXE 仍为 0（引脚短接 / 时钟没配）。
+ * 返回值必须往上传：`fml_log_dump_ring()` 靠它判断"这段到底出去没有"，
+ * 吞掉就变成静默半写——环被扣掉，线上却没有字节。 */
+static int poll_byte(bsl_uart_t *u, char c)
 {
     uint32_t guard = BSL_UART_TXE_GUARD;
 
     while ((u->hw->regs->SR & USART_SR_TXE) == 0U) {
         if (guard-- == 0U) {
-            return;
+            return 0;
         }
     }
     u->hw->regs->DR = (uint16_t)(unsigned char)c;
+    return 1;
 }
 
 /* 把一段字节放进 TX 环，返回入环的字节数。
@@ -93,7 +97,12 @@ static unsigned tx_push(bsl_uart_t *u, const char *buf, unsigned len)
             break;
         }
         u->hw->regs->CR1 &= ~USART_CR1_TXEIE;
-        poll_byte(u, u->tx[u->tx_tail & TX_MASK]);
+        if (poll_byte(u, u->tx[u->tx_tail & TX_MASK]) == 0) {
+            /* 一个字节都出不去：剩下的按丢弃记账，别让调用方以为写成了。 */
+            u->tx_dropped += (len - off);
+            tx_unlock(primask);
+            break;
+        }
         u->tx_tail = (u->tx_tail + 1U) & TX_MASK;
         tx_unlock(primask);
         if (guard-- == 0U) {
@@ -262,8 +271,12 @@ void bsl_uart_tx_flush(bsl_uart_t *u)
             return;
         }
         c = u->tx[u->tx_tail & TX_MASK];
+        if (poll_byte(u, c) == 0) {
+            /* 发不出去就不许推进 tail：否则这个字节被扣掉、线上却没有。 */
+            tx_unlock(primask);
+            return;
+        }
         u->tx_tail = (u->tx_tail + 1U) & TX_MASK;
-        poll_byte(u, c);
         tx_unlock(primask);
     }
 }
@@ -283,10 +296,14 @@ int bsl_uart_write_poll(bsl_uart_t *u, const char *buf, int len)
     primask = tx_lock();
     u->hw->regs->CR1 &= ~USART_CR1_TXEIE;
     for (i = 0; i < len; i++) {
-        poll_byte(u, buf[i]);
+        if (poll_byte(u, buf[i]) == 0) {
+            break;
+        }
     }
     tx_unlock(primask);
-    return len;
+    /* 返回真正写进 DR 的字节数：中途卡死时是前缀长度，调用方据此回滚，
+     * 不再把"半写"当成"全写"。 */
+    return i;
 }
 
 int bsl_uart_read_byte(bsl_uart_t *u, char *out)

@@ -203,10 +203,21 @@ static void at_handle_line(char *line)
         return;
     }
 
+    if (at_equal(line, "AT+TX?")) {
+        char digits[12];
+
+        /* 日志口发送环的累计丢弃量：非 0 就说明日志被丢过字节，
+         * 串口上只会表现为"少了几行"，没有这条命令就查不出来。 */
+        at_reply("+TX:");
+        at_reply(at_u32_text(digits, sizeof(digits), bsl_serial_tx_dropped()));
+        at_reply("\r\nOK\r\n");
+        return;
+    }
+
     if (at_equal(line, "AT+HELP")) {
         at_reply("+HELP:AT,AT+LOG?,AT+LOG=0,AT+LOG=1,"
                  "AT+LOGLEVEL?,AT+LOGLEVEL=CRITICAL|ERROR|WARN|INFO|DEBUG,"
-                 "AT+RX?\r\n");
+                 "AT+RX?,AT+TX?\r\n");
         at_reply("OK\r\n");
         return;
     }
