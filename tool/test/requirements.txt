@@ -1,0 +1,12 @@
+# host 侧测试依赖（`tool/test/pyenv/`）
+#
+# 重建：python -m venv tool/test/pyenv
+#       tool/test/pyenv/Scripts/python -m pip install -r tool/test/requirements.txt
+# 说明见同目录 README.md。pyenv/ 不入库（含本机绝对路径），只锁版本。
+
+pytest==9.2.0
+pluggy==1.7.0
+iniconfig==2.3.1
+packaging==26.4
+Pygments==2.21.0
+colorama==0.4.6

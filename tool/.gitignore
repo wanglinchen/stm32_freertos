@@ -3,3 +3,7 @@
 build/arm-gnu-toolchain-*/
 # STM32CubeProgrammer 解压体含 >100MB 可执行文件，仅本地使用（见挂载说明 / 搭建环境.md）
 flash/*/STM32CubeProgrammer/
+
+# host 测试 venv：pyvenv.cfg 写死本机解释器路径，按 requirements.txt 重建
+test/pyenv/
+.pytest_cache/
