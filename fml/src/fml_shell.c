@@ -3,7 +3,10 @@
  * 这是一个缩微的 /dev 设备节点控制台，不是完整 POSIX 文件系统：
  *   - 行缓冲 96 B，按空格分词；
  *   - 路径查找与节点枚举交给 fml_vfs，节点由各功能模块自己注册；
- *   - cat 只做设备读取，echo/write 只做设备写入。
+ *   - cat 只做设备读取，echo/write 只做设备写入；
+ *   - logcat 不走 VFS，直接读 fml_log 的 2 KB 日志缓冲——硬塞成 /dev/logcat
+ *     会被 cat 的单次 96 B 读切成碎片；`logcat` 默认就是跟随（tail -f 语义），
+ *     靠绝对游标只在有新字节时续吐，`-d` 才是"倒一次就走"。
  *
  * 输出直接走 bsl_shell，不受 AT+LOG / AT+LOGLEVEL 影响。
  */
@@ -14,6 +17,7 @@
 #include "bsl_shell.h"
 #include "bsl_err.h"
 #include "fml_beep.h"
+#include "fml_log.h"
 
 #include "fml_vfs_util.h"
 
@@ -169,6 +173,7 @@ static void shell_cmd_help(void)
     shell_puts("  cat <path>\r\n");
     shell_puts("  echo <value> > <path>\r\n");
     shell_puts("  write <path> <value>\r\n");
+    shell_puts("  logcat [-d|-c]\r\n");
 }
 
 static void shell_cmd_ls(const char *path)
@@ -276,6 +281,98 @@ static void shell_cmd_write_cmd(char *args)
     shell_cmd_write(path, value);
 }
 
+/* logcat：把 fml 日志缓冲（2 KB）喂到 shell 口，语义照抄 Android logcat：
+ *   - 不带参数：先补已有缓冲，再一直跟随新日志（这就是用户要的"实时看"），
+ *     按任意键停止；
+ *   - `-d`：只补已有缓冲就返回（dump）；
+ *   - `-c`：清空缓冲。
+ * 内容就是 UART1 上已经出过的那些字节，另外还可能包含 user 档没打出来、
+ * 只进了缓冲的 banner——只接 shell 线也能看到完整启动过程。
+ * 不走 VFS 的原因：`cat` 是单次 80 B 读且没有 offset，节点式实现只会吐碎片。
+ * 分块 64 B 是因为缓冲里可能没有 NUL，不能整体当字符串交给 shell_puts。 */
+#define FML_SHELL_LOGCAT_CHUNK 64U
+/* 一个 poll 周期最多吐这么多：bsl_shell_write 是 TXE 忙等，115200 下 96 B 约
+ * 8.3 ms，正好卡在 shell 的 10 ms 周期内，跟随期间不至于把任务按死。 */
+#define FML_SHELL_LOGCAT_BURST 96U
+
+static uint8_t s_fml_shell_logcat_follow;
+static unsigned s_fml_shell_logcat_cursor;
+
+/* 从 *cursor 起最多吐 budget 字节，返回吐出的字节数，*last 记最后一个字节
+ * （调用方据此决定要不要补换行）。 */
+static unsigned shell_logcat_drain(unsigned *cursor, unsigned budget, char *last)
+{
+    char chunk[FML_SHELL_LOGCAT_CHUNK + 1U];
+    unsigned dumped = 0U;
+    unsigned n;
+    unsigned skipped;
+
+    while (dumped < budget) {
+        n = fml_log_buffer_pump(cursor, chunk, FML_SHELL_LOGCAT_CHUNK,
+                                &skipped);
+        if (skipped != 0U) {
+            shell_puts("[logcat] skipped ");
+            shell_put_u32(skipped);
+            shell_puts(" B (buffer overwritten)");
+            shell_crlf();
+        }
+        if (n == 0U) {
+            break;
+        }
+        if (last != 0) {
+            *last = chunk[n - 1U];
+        }
+        chunk[n] = '\0';
+        shell_puts(chunk);
+        dumped += n;
+    }
+    return dumped;
+}
+
+static void shell_cmd_logcat(const char *arg)
+{
+    unsigned count;
+    char last = 0;
+    int dump_only = 0;
+    int clear = 0;
+
+    if (arg != 0) {
+        if (shell_streq(arg, "-d") != 0) {
+            dump_only = 1;
+        } else if (shell_streq(arg, "-c") != 0) {
+            clear = 1;
+        } else {
+            shell_puts("usage: logcat [-d|-c]\r\n");
+            return;
+        }
+    }
+    if (clear != 0) {
+        fml_log_buffer_clear();
+        shell_puts("logcat: buffer cleared");
+        shell_crlf();
+        return;
+    }
+    count = fml_log_buffer_count();
+    s_fml_shell_logcat_cursor = fml_log_buffer_seq() - count;
+    shell_puts("[logcat] ");
+    shell_put_u32(count);
+    shell_puts(" B, lost ");
+    shell_put_u32(fml_log_buffer_lost());
+    shell_puts(" B, uptime ");
+    shell_put_u32(fml_log_uptime_ms());
+    shell_puts(" ms");
+    shell_crlf();
+    (void)shell_logcat_drain(&s_fml_shell_logcat_cursor, 0xFFFFFFFFU, &last);
+    if (count > 0U && last != '\n') {
+        shell_crlf();
+    }
+    if (dump_only == 0) {
+        s_fml_shell_logcat_follow = 1U;
+        shell_puts("-- logcat: following, any key to stop --");
+        shell_crlf();
+    }
+}
+
 static void shell_execute(char *line)
 {
     char *cursor = line;
@@ -295,6 +392,8 @@ static void shell_execute(char *line)
         shell_cmd_echo(args);
     } else if (shell_streq(cmd, "write") != 0) {
         shell_cmd_write_cmd(args);
+    } else if (shell_streq(cmd, "logcat") != 0) {
+        shell_cmd_logcat(shell_next_token(&args));
     } else {
         shell_puts("unknown command; type 'help'\r\n");
     }
@@ -414,10 +513,37 @@ int fml_shell_init(void)
     return 0;
 }
 
+/* 跟随模式：每个 poll 周期续吐新日志，读到任意键就收尾回提示符。
+ * 期间的按键不参与命令解析——否则敲退出键会先被行缓冲吃掉，退不出去。 */
+static void shell_logcat_follow_poll(void)
+{
+    char c;
+    char last = 0;
+
+    (void)shell_logcat_drain(&s_fml_shell_logcat_cursor, FML_SHELL_LOGCAT_BURST,
+                             &last);
+    if (bsl_shell_read_byte(&c) == 0) {
+        return;
+    }
+    while (bsl_shell_read_byte(&c) != 0) {
+    }
+    s_fml_shell_logcat_follow = 0U;
+    s_fml_shell_saw_cr = 0U;
+    shell_line_reset();
+    shell_crlf();
+    shell_puts("-- logcat stopped --");
+    shell_crlf();
+    shell_prompt();
+}
+
 void fml_shell_poll(void)
 {
     char c;
 
+    if (s_fml_shell_logcat_follow != 0U) {
+        shell_logcat_follow_poll();
+        return;
+    }
     while (bsl_shell_read_byte(&c) != 0) {
         if (c == '\r') {
             s_fml_shell_saw_cr = 1U;

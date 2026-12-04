@@ -11,16 +11,33 @@
 
 #define FML_LOG_RING_SIZE 256U
 
+/* logcat 的日志缓冲：比 panic 环大得多，目的是"上电那几百字节还查得到"，
+ * 并且让 shell 的 logcat 能先补一段再跟。2 KB 约 20~40 行带标签的日志，
+ * 装得下 banner + 四任务的初始化过程。两个环各管一件事：256 B 那份只服务
+ * panic 现场的一次性倒出，这份服务 logcat，谁也不覆盖对方的语义。 */
+#define FML_LOG_BUFFER_SIZE 2048U
+
 static char s_ring[FML_LOG_RING_SIZE];
 static unsigned s_ring_head;
 static unsigned s_ring_count;
 
+static char s_logcat[FML_LOG_BUFFER_SIZE];
+static unsigned s_logcat_head;
+static unsigned s_logcat_count;
+static unsigned s_logcat_lost; /* 已因环满被覆盖的字节数（clear 时清零） */
+/* 累计写入字节数，logcat 的绝对游标坐标系：下标 = 位置 % SIZE，
+ * 所以 s_logcat_head == s_logcat_total % SIZE；跟随靠它判新字节，
+ * 环满滑移时不会把旧位置当新内容重放。 */
+static uint32_t s_logcat_total;
+
 /*
  * 环形缓冲的写入方是多个任务（key/AT/shell 各自打日志）与 panic 现场，
- * 读走的是 AT 任务里的 dump。`s_ring[head] = c; head++; count++` 三条语句
- * 之间只要被切走一次，另一个写者就会拿到同一个 head —— 后写的字符盖掉前一个，
- * head 只前进了 1，count 却前进了 2，dump 出来就是错位的一行。
- * 临界区只包这三条，不包 bsl_serial_write（发字节在锁外做，见 osl_thread.h）。
+ * 读走的是 AT 任务里的 dump 与 shell 任务里的 logcat。`s_ring[head] = c;
+ * head++; count++` 三条语句之间只要被切走一次，另一个写者就会拿到同一个
+ * head —— 后写的字符盖掉前一个，head 只前进了 1，count 却前进了 2，
+ * dump 出来就是错位的一行。
+ * 临界区只包这几条，不包 bsl_serial_write（发字节在锁外做，见 osl_thread.h）。
+ * 两个环在同一个临界区里推进：多写一个字节不值当再进出一次关中断。
  */
 static void ring_put(char c)
 {
@@ -31,6 +48,15 @@ static void ring_put(char c)
     if (s_ring_count < FML_LOG_RING_SIZE) {
         s_ring_count++;
     }
+
+    s_logcat[s_logcat_head] = c;
+    s_logcat_head = (s_logcat_head + 1U) % FML_LOG_BUFFER_SIZE;
+    if (s_logcat_count < FML_LOG_BUFFER_SIZE) {
+        s_logcat_count++;
+    } else {
+        s_logcat_lost++;
+    }
+    s_logcat_total++;
     osl_critical_exit(key);
 }
 
@@ -189,6 +215,93 @@ void fml_log_dump_ring(void)
         sent = total;
     }
     ring_drop(sent);
+}
+
+/* ---- logcat：日志缓冲的读取接口（shell 的 `logcat` 命令用） ---- */
+
+unsigned fml_log_buffer_count(void)
+{
+    uint32_t key = osl_critical_enter();
+    unsigned count = s_logcat_count;
+
+    osl_critical_exit(key);
+    return count;
+}
+
+unsigned fml_log_buffer_lost(void)
+{
+    uint32_t key = osl_critical_enter();
+    unsigned lost = s_logcat_lost;
+
+    osl_critical_exit(key);
+    return lost;
+}
+
+unsigned fml_log_buffer_seq(void)
+{
+    uint32_t key = osl_critical_enter();
+    unsigned seq = (unsigned)s_logcat_total;
+
+    osl_critical_exit(key);
+    return seq;
+}
+
+unsigned fml_log_buffer_pump(unsigned *cursor, char *buf, unsigned cap,
+                             unsigned *skipped)
+{
+    unsigned oldest;
+    unsigned end;
+    unsigned n = 0U;
+    unsigned i;
+    unsigned skip = 0U;
+    uint32_t key;
+
+    if (skipped != 0) {
+        *skipped = 0U;
+    }
+    if (cursor == 0 || buf == 0 || cap == 0U) {
+        return 0U;
+    }
+    key = osl_critical_enter();
+    oldest = (unsigned)(s_logcat_total - s_logcat_count);
+    /* 无符号差值判先后：跟随者被抢占很久、游标已被环绕过的情形，差值会
+     * 回绕成大数，据此把游标推到最老字节并吐出被丢掉的字节数。 */
+    if ((unsigned)(*cursor - oldest) > 0x7FFFFFFFU) {
+        skip = oldest - *cursor;
+        *cursor = oldest;
+    }
+    end = (unsigned)s_logcat_total;
+    if ((unsigned)(*cursor - end) < 0x7FFFFFFFU) {
+        unsigned avail = end - *cursor;
+
+        n = (avail < cap) ? avail : cap;
+        for (i = 0U; i < n; i++) {
+            buf[i] = s_logcat[(*cursor + i) % FML_LOG_BUFFER_SIZE];
+        }
+        *cursor += n;
+    }
+    osl_critical_exit(key);
+    if (skipped != 0) {
+        *skipped = skip;
+    }
+    return n;
+}
+
+void fml_log_buffer_clear(void)
+{
+    uint32_t key = osl_critical_enter();
+
+    /* 只把 count 清零，不动 s_logcat_total：head 必须始终等于 total % SIZE，
+     * 否则跟随者的绝对游标会和下标映射错开。 */
+    s_logcat_head = (unsigned)(s_logcat_total % FML_LOG_BUFFER_SIZE);
+    s_logcat_count = 0U;
+    s_logcat_lost = 0U;
+    osl_critical_exit(key);
+}
+
+unsigned fml_log_uptime_ms(void)
+{
+    return (unsigned)osl_tick_now();
 }
 
 int fml_log_startup_banner(void)

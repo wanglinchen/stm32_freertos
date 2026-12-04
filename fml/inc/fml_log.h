@@ -50,6 +50,36 @@ const char *fml_log_level_name(uint8_t level);
 void fml_log_dump_ring(void);
 
 /*
+ * logcat：日志缓冲（2 KB）的读取接口。它与上面 256 B 的 panic 环是两份独立的
+ * 缓冲——panic 环只服务"现场倒一次"，日志缓冲服务"回看 + 跟随"，谁也不会
+ * 把谁挤掉。
+ *
+ * 缓冲里记的是经 fml 日志门面输出的字节（banner、[FML]/[APL] 带标签的日志）；
+ * BSL/OSL 那极少数直写 hal_log 的行不经这里，因为它们的字节出口在 bsl_serial。
+ * 环满后最老的字节被覆盖，丢弃量记在 lost 里，clear() 时清零。
+ *
+ * 读按"绝对游标"推进：seq() 给出现在已写入的总字节数，游标落在
+ * [seq-count, seq) 区间内就是还能读到的窗口。环满覆盖后游标不会重放旧内容，
+ * pump() 会把落后的游标推到最老字节并通过 skipped 告知丢了多少——这是
+ * `logcat` 能长时间跟随而不重复的前提。
+ */
+unsigned fml_log_buffer_count(void);
+unsigned fml_log_buffer_lost(void);
+/* 累计写入字节数（绝对坐标，4 GB 回绕；窗口远小于 2^31，故差值判先后仍成立）。 */
+unsigned fml_log_buffer_seq(void);
+/*
+ * 从 *cursor 起最多取 cap 字节；取到的字节数由返回值给出，*cursor 随之推进。
+ * 返回 0 表示"没有新内容了"——跟随模式据此空转。skipped 可为 NULL，
+ * 非 NULL 时写入本次因环覆盖被迫跳过的字节数。
+ */
+unsigned fml_log_buffer_pump(unsigned *cursor, char *buf, unsigned cap,
+                             unsigned *skipped);
+void fml_log_buffer_clear(void);
+
+/* 读这一刻的 tick（ms），给 logcat 头行做时间锚点。 */
+unsigned fml_log_uptime_ms(void);
+
+/*
  * 启动 banner（"<工程名>: <实例> <波特率> debug ready"），随后追加
  * `[FML][fw] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
  *
