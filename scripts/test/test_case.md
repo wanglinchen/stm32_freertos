@@ -106,6 +106,7 @@
 | TC-SH13 | 相对路径读写 | 同上 | `cd /dev/led`；`cat r`；`echo 40 > r`；`cat r`；`cat .`；`cat ..`；`cat /dev` | 相对路径解析到 `/dev/led/r`，写入回 `OK` 且 `cat r` 读到写入值；`cat .` 回当前目录内容（`EISDIR`），`cat ..`、`cat /dev` 均回 `EISDIR: is a directory` | H | 已通过（V112） |
 | TC-SH14 | 基础命令 | 同上 | `uname`；`uptime`；`clear`；`ls /none`；`ls /dev/../dev/uart`；`cat /dev/./led/r` | `uname` 回 `stm32f429 freertos <YYYYMMDD_VNN>`；`uptime` 回 `up <s>.<mmm> s` 且随上电时间增长；`clear` 回 `ESC[2J ESC[H`（ANSI 终端清屏）；`ls /none` 回 `ENOENT`；`..`/`.` 归一后 `ls /dev/../dev/uart` 回 `shell`、`cat /dev/./led/r` 读到当前红灯值 | H | 已通过（V112） |
 | TC-SH15 | 只读目录语义 | 同上 | `mkdir /dev/x`；`rm /dev/log`；`touch /a` | 三条均回 `unknown command; type 'help'`（目录由节点路径合成，没有建/删语义，命令不提供） | H | 已通过（V112） |
+| TC-SH16 | read 命令 | 同上 | `read /dev/version`；`cd /dev/led` 后 `read r`；`read`；`read /dev`；`read nope` | `read` 与 `cat` 同一套读路径：版本号、相对路径灯值都能读到；无参回 `EINVAL`，指目录回 `EISDIR: is a directory`，不存在回 `ENOENT`；`help` 里列 `read <path>` | H | 已通过（V113） |
 ## G. panic 播报与记录
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |

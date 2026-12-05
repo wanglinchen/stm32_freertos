@@ -8,7 +8,7 @@
  *     所以 cd/ls 能看到目录，但建不了目录，mkdir/rm 之类一律没有；
  *   - 相对路径、"." 、".." 在 shell 这一层归一（shell_path_resolve），
  *     当前目录只存在 shell 里，不污染 VFS；
- *   - cat 只做设备读取，echo/write 只做设备写入；
+ *   - cat / read 只做设备读取，echo/write 只做设备写入；
  *   - logcat 不走 VFS，直接读 fml_log 的 2 KB 日志缓冲——硬塞成 /dev/logcat
  *     会被 cat 的单次 96 B 读切成碎片；`logcat` 默认就是跟随（tail -f 语义），
  *     靠绝对游标只在有新字节时续吐，`-d` 才是"倒一次就走"。
@@ -389,6 +389,7 @@ static void shell_cmd_help(void)
     shell_puts("  cd [path]           enter dir, '..' up, no arg = /\r\n");
     shell_puts("  ls [-a] [path]      list one level, -a adds mode\r\n");
     shell_puts("  cat <path>\r\n");
+    shell_puts("  read <path>         read a node (same as cat)\r\n");
     shell_puts("  echo <value> > <path>\r\n");
     shell_puts("  write <path> <value>\r\n");
     shell_puts("  uname               firmware version\r\n");
@@ -491,7 +492,11 @@ static void shell_cmd_ls(int long_format, const char *arg)
     }
 }
 
-static void shell_cmd_cat(const char *path)
+/* 读节点：cat 和 read 共用这一条读路径。
+ * 两个名字都留：cat 是 Linux 习惯（读文件/设备），read 与 write 成对，
+ * 记住 write 而想不起 cat 时也能用。错误码同一套：EINVAL（没给路径）、
+ * ENAMETOOLONG、EISDIR（指到目录）、ENOENT、EACCES（只写节点）、EIO。 */
+static void shell_read_node(const char *path)
 {
     const fml_vfs_node_t *node;
     char real[FML_SHELL_PATH_MAX];
@@ -780,7 +785,9 @@ static void shell_execute(char *line)
         }
         shell_cmd_ls(long_format, arg);
     } else if (shell_streq(cmd, "cat") != 0) {
-        shell_cmd_cat(shell_next_token(&args));
+        shell_read_node(shell_next_token(&args));
+    } else if (shell_streq(cmd, "read") != 0) {
+        shell_read_node(shell_next_token(&args));
     } else if (shell_streq(cmd, "echo") != 0) {
         shell_cmd_echo(args);
     } else if (shell_streq(cmd, "write") != 0) {
