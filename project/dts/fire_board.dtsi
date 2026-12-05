@@ -90,9 +90,14 @@
         sda-gpios = <&gpiob 7 0>;
         clock-frequency = <100000>;
 
+        /* 具体型号串在前、通用串在后：驱动按 "atmel,at24" 找片，型号差异
+         * 全部由 size / page-size / addr-bytes 表达（换 24C64 只改这三行）。 */
         eeprom: at24c02@50 {
-            compatible = "atmel,24c02";
-            reg = <80>;
+            compatible = "atmel,24c02", "atmel,at24";
+            reg = <0x50>;
+            size = <256>;
+            page-size = <8>;
+            addr-bytes = <1>;
         };
     };
 

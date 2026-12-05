@@ -28,11 +28,12 @@ struct bsl_i2c_dev {
     GPIO_TypeDef *sda_port;
     uint16_t sda_pin;
     uint32_t half_us;
+    uint8_t index; /* DTB 里第几个 "brd,i2c-gpio"，决定 init 时解析哪个节点 */
     uint8_t ready;
     uint8_t busy;
 };
 
-static struct bsl_i2c_dev s_i2c_dev;
+static struct bsl_i2c_dev s_i2c_devs[BSL_I2C_MAX_BUSES];
 
 void bsl_i2c_delay_us(uint32_t us)
 {
@@ -149,7 +150,7 @@ static uint8_t i2c_read_byte(struct bsl_i2c_dev *d, int ack)
     return value;
 }
 
-static bsl_err_t bsl_i2c_dev_init(void)
+static bsl_err_t bsl_i2c_dev_init(struct bsl_i2c_dev *d)
 {
     bsl_fdt_node_t node;
     bsl_fdt_node_t port_node;
@@ -159,7 +160,11 @@ static bsl_err_t bsl_i2c_dev_init(void)
     unsigned i;
     int rc;
 
-    if (s_i2c_dev.ready != 0U) {
+    if (d == NULL) {
+        g_bsl_last_error = BSL_ERR_INVAL;
+        return BSL_ERR_INVAL;
+    }
+    if (d->ready != 0U) {
         return BSL_OK;
     }
 
@@ -168,7 +173,8 @@ static bsl_err_t bsl_i2c_dev_init(void)
         g_bsl_last_error = (bsl_err_t)rc;
         return (bsl_err_t)rc;
     }
-    node = bsl_fdt_find(I2C_NODE_COMPATIBLE, 0U);
+    /* 第 index 个节点：同一条定义同时服务第一条和第二条总线，不写第二套解析。 */
+    node = bsl_fdt_find(I2C_NODE_COMPATIBLE, (unsigned)d->index);
     if (node == NULL) {
         g_bsl_last_error = BSL_ERR_I2C_NODE;
         return BSL_ERR_I2C_NODE;
@@ -192,19 +198,19 @@ static bsl_err_t bsl_i2c_dev_init(void)
             return BSL_ERR_I2C_GPIO;
         }
         if (i == 0U) {
-            s_i2c_dev.scl_port = bsl_gpio_port_from_base(base);
-            if (s_i2c_dev.scl_port == NULL) {
+            d->scl_port = bsl_gpio_port_from_base(base);
+            if (d->scl_port == NULL) {
                 g_bsl_last_error = BSL_ERR_I2C_GPIO;
                 return BSL_ERR_I2C_GPIO;
             }
-            s_i2c_dev.scl_pin = (uint16_t)(1U << cells[1]);
+            d->scl_pin = (uint16_t)(1U << cells[1]);
         } else {
-            s_i2c_dev.sda_port = bsl_gpio_port_from_base(base);
-            if (s_i2c_dev.sda_port == NULL) {
+            d->sda_port = bsl_gpio_port_from_base(base);
+            if (d->sda_port == NULL) {
                 g_bsl_last_error = BSL_ERR_I2C_GPIO;
                 return BSL_ERR_I2C_GPIO;
             }
-            s_i2c_dev.sda_pin = (uint16_t)(1U << cells[1]);
+            d->sda_pin = (uint16_t)(1U << cells[1]);
         }
     }
 
@@ -212,22 +218,20 @@ static bsl_err_t bsl_i2c_dev_init(void)
         hz = I2C_DEFAULT_HZ;
     }
     /* 半周期向上取整：100 kHz → 5 µs。宁可慢一点也不超速。 */
-    s_i2c_dev.half_us = (1000000U / hz + 1U) / 2U;
-    if (s_i2c_dev.half_us == 0U) {
-        s_i2c_dev.half_us = 1U;
+    d->half_us = (1000000U / hz + 1U) / 2U;
+    if (d->half_us == 0U) {
+        d->half_us = 1U;
     }
 
-    bsl_gpio_clock_enable(s_i2c_dev.scl_port);
-    bsl_gpio_clock_enable(s_i2c_dev.sda_port);
-    bsl_gpio_output(s_i2c_dev.scl_port, s_i2c_dev.scl_pin,
-                    GPIO_MODE_OUTPUT_OD, GPIO_PULLUP);
-    bsl_gpio_output(s_i2c_dev.sda_port, s_i2c_dev.sda_pin,
-                    GPIO_MODE_OUTPUT_OD, GPIO_PULLUP);
-    i2c_sda_write(&s_i2c_dev, 1);
-    i2c_scl_write(&s_i2c_dev, 1);
+    bsl_gpio_clock_enable(d->scl_port);
+    bsl_gpio_clock_enable(d->sda_port);
+    bsl_gpio_output(d->scl_port, d->scl_pin, GPIO_MODE_OUTPUT_OD, GPIO_PULLUP);
+    bsl_gpio_output(d->sda_port, d->sda_pin, GPIO_MODE_OUTPUT_OD, GPIO_PULLUP);
+    i2c_sda_write(d, 1);
+    i2c_scl_write(d, 1);
     bsl_i2c_delay_us(I2C_IDLE_US);
 
-    s_i2c_dev.ready = 1U;
+    d->ready = 1U;
     return BSL_OK;
 }
 
@@ -325,7 +329,7 @@ bsl_err_t bsl_i2c_handle_probe(bsl_i2c_handle_t self, uint8_t addr)
 
 static bsl_node_t s_bsl_i2c_node = {
     "i2c",
-    &s_i2c_dev,
+    &s_i2c_devs[0],
     0,
 };
 
@@ -339,16 +343,16 @@ void bsl_i2c_register_node(void)
     (void)bsl_core_register_node(&s_bsl_i2c_node);
 }
 
-bsl_i2c_handle_t bsl_i2c_open(void)
+bsl_i2c_handle_t bsl_i2c_open(unsigned index)
 {
-    const bsl_node_t *node;
-
-    (void)bsl_i2c_register_node();
-    node = bsl_core_find_node("i2c");
-    if (node == 0 || node->data == 0) {
+    if (index >= BSL_I2C_MAX_BUSES) {
         return 0;
     }
-    return (bsl_i2c_handle_t)node->data;
+    /* index 记在描述符里，init 用它决定解析 DTB 的第几个节点。
+     * 这里就把 index 写进去，保证"先 open 再 init"和"重复 open"都对。 */
+    s_i2c_devs[index].index = (uint8_t)index;
+    (void)bsl_i2c_register_node();
+    return &s_i2c_devs[index];
 }
 
 bsl_err_t bsl_i2c_handle_init(bsl_i2c_handle_t self)
@@ -357,5 +361,5 @@ bsl_err_t bsl_i2c_handle_init(bsl_i2c_handle_t self)
         g_bsl_last_error = BSL_ERR_INVAL;
         return BSL_ERR_INVAL;
     }
-    return bsl_i2c_dev_init();
+    return bsl_i2c_dev_init(self);
 }

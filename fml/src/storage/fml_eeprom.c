@@ -32,7 +32,7 @@ static const char *eeprom_err_text(int rc)
     case (int)BSL_ERR_EEPROM_NODE:
         return "node/reg invalid";
     case (int)BSL_ERR_EEPROM_RANGE:
-        return "offset+len beyond 256";
+        return "offset+len beyond size";
     case (int)BSL_ERR_EEPROM_NOT_READY:
         return "not initialized";
     case (int)BSL_ERR_I2C_NACK:
@@ -58,7 +58,7 @@ static int fml_eeprom_dev_init(fml_eeprom_handle_t self)
         return (int)BSL_ERR_INVAL;
     }
     if (self->bsl == 0) {
-        self->bsl = bsl_eeprom_open();
+        self->bsl = bsl_eeprom_open(0U);
     }
     if (self->bsl == 0) {
         return (int)BSL_ERR_INVAL;
@@ -79,13 +79,20 @@ static int fml_eeprom_dev_selftest(fml_eeprom_handle_t self)
     };
     uint8_t saved[FML_EEPROM_SELFTEST_LEN];
     uint8_t verify[FML_EEPROM_SELFTEST_LEN];
-    uint16_t base = (uint16_t)(BSL_EEPROM_SIZE - FML_EEPROM_SELFTEST_LEN);
+    uint16_t base;
+    unsigned cap;
     unsigned i;
     int ok = 1;
 
     if (self == 0 || self->ready == 0U || self->bsl == 0) {
         return 0;
     }
+    /* 末尾 8 字节按实际容量定位，24C02 与 24C64 用同一段代码。 */
+    cap = bsl_eeprom_handle_size(self->bsl);
+    if (cap < FML_EEPROM_SELFTEST_LEN) {
+        return 0;
+    }
+    base = (uint16_t)(cap - FML_EEPROM_SELFTEST_LEN);
     if (bsl_eeprom_handle_read(self->bsl, base, saved, FML_EEPROM_SELFTEST_LEN)
         != (int)BSL_OK) {
         return 0;
@@ -123,6 +130,19 @@ static int eeprom_append_hex(char *buf, unsigned cap, uint8_t value)
     return fml_vfs_util_append(buf, cap, text);
 }
 
+/* "at24c02 256B"：型号与容量都来自驱动解析的 DTB，换型号不用改这里。 */
+static int fml_eeprom_write_info(fml_eeprom_handle_t self, char *buf, unsigned cap)
+{
+    char text[24];
+
+    (void)fml_vfs_util_text(text, sizeof text, bsl_eeprom_handle_model(self->bsl));
+    (void)fml_vfs_util_append(text, sizeof text, " ");
+    (void)fml_vfs_util_u32(text, sizeof text,
+                           (uint32_t)bsl_eeprom_handle_size(self->bsl));
+    (void)fml_vfs_util_append(text, sizeof text, "B");
+    return fml_vfs_util_text(buf, cap, text);
+}
+
 static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_eeprom_handle_t self = (fml_eeprom_handle_t)ctx;
@@ -140,7 +160,7 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
             bsl_eeprom_handle_probe(self->bsl) != (int)BSL_OK) {
             return fml_vfs_util_text(buf, cap, "absent");
         }
-        return fml_vfs_util_text(buf, cap, "at24c02 256B");
+        return fml_eeprom_write_info(self, buf, cap);
 
     case 1: /* dump：从 0 起转储 24 字节 */
         if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
@@ -176,7 +196,7 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_eeprom_vfs_nodes[] = {
-    {"/dev/eeprom/info", "r", "probe: at24c02 256B | absent",
+    {"/dev/eeprom/info", "r", "probe: model + capacity | absent",
      fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 11},
     {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
      fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 12},
@@ -244,6 +264,12 @@ int fml_eeprom_selftest(void)
         fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eeprom", eeprom_err_text(rc));
         return rc;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "eeprom", "at24c02 256B ready");
+    {
+        char text[32];
+
+        (void)fml_eeprom_write_info(&s_fml_eeprom_dev, text, sizeof text);
+        (void)fml_vfs_util_append(text, sizeof text, " ready");
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "eeprom", text);
+    }
     return 0;
 }
