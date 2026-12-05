@@ -21,6 +21,10 @@ config FML_SRC_CORE_FML_SHELL
 	bool "fml_shell.c"
 	default y
 
+config FML_SRC_CORE_FML_SN
+	bool "fml_sn.c"
+	default y
+
 config FML_SRC_CORE_FML_VERSION
 	bool "fml_version.c"
 	default y

@@ -23,6 +23,7 @@
 #include "bsl_err.h"
 #include "fml_beep.h"
 #include "fml_log.h"
+#include "fml_sn.h"
 #include "fml_version.h"
 
 #include "fml_vfs_util.h"
@@ -805,10 +806,14 @@ static void shell_execute(char *line)
     }
 }
 
-/* 提示符 = ":" + 当前目录 + "> "，开机在 / 上就是 ":/> "，进到 /dev/led 就是
- * ":/dev/led> "。切一次目录就跟着变，不用单独 pwd。 */
+/* 提示符 = SN + ":" + 当前目录 + "> "：
+ *   F429-A1B2C3D4E5F6:/>         开机在根
+ *   F429-A1B2C3D4E5F6:/dev/led>  进到 LED 目录
+ * SN 贴在 ':' 前面，多块板子同时开着终端也不会串（SN 由芯片 UID 派生，
+ * 见 fml_sn.c；提示符里不重复计算，直接取缓存好的字符串）。 */
 static void shell_prompt(void)
 {
+    shell_puts(fml_sn_text());
     shell_puts(":");
     shell_puts(s_fml_shell_cwd);
     shell_puts("> ");
@@ -818,6 +823,9 @@ static void shell_banner(void)
 {
     shell_crlf();
     shell_puts("================ shell mode ================\r\n");
+    shell_puts("[sn] ");
+    shell_puts(fml_sn_text());
+    shell_crlf();
     shell_puts("[shell] ");
     shell_puts(bsl_shell_label());
     shell_puts(" ");

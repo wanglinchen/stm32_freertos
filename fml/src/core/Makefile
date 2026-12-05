@@ -27,6 +27,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/src/core/fml_log.d
 -include $(BUILD_DIR)/fml/src/core/fml_panic.d
 -include $(BUILD_DIR)/fml/src/core/fml_shell.d
+-include $(BUILD_DIR)/fml/src/core/fml_sn.d
 -include $(BUILD_DIR)/fml/src/core/fml_version.d
 -include $(BUILD_DIR)/fml/src/core/fml_vfs.d
 
@@ -100,6 +101,21 @@ $(BUILD_DIR)/fml/src/core/fml_shell.o: $(PROJECT_ROOT)/fml/src/core/fml_shell.c 
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/src/core/fml_shell.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/src/core/fml_shell.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_SN),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/src/core/fml_sn.o
+$(BUILD_DIR)/fml/src/core/fml_sn.o: $(PROJECT_ROOT)/fml/src/core/fml_sn.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/src/core/fml_sn.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/src/core/fml_sn.d
 endif
 endif
 endif
