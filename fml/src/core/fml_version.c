@@ -51,7 +51,7 @@ static int fml_version_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 static const fml_vfs_node_t s_fml_version_vfs_node = {
     "/dev/version", "r", "firmware version",
     fml_version_vfs_read, 0,
-    0, 0, 8, FML_CLASS_CORE,
+    0, 0, 8,
 };
 
 static void __attribute__((constructor)) fml_version_vfs_register_ctor(void)

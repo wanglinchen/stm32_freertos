@@ -503,7 +503,7 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
 static const fml_vfs_node_t s_fml_shell_vfs_uart_node = {
     "/dev/uart/shell", "r", "shell UART",
     shell_vfs_read_uart, 0,
-    0, 0, 9, FML_CLASS_COMM,
+    0, 0, 9,
 };
 
 static void __attribute__((constructor)) fml_shell_vfs_register_ctor(void)

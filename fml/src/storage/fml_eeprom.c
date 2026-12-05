@@ -177,11 +177,11 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 
 static const fml_vfs_node_t s_fml_eeprom_vfs_nodes[] = {
     {"/dev/eeprom/info", "r", "probe: at24c02 256B | absent",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 11, FML_CLASS_STORAGE},
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 11},
     {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 12, FML_CLASS_STORAGE},
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 12},
     {"/dev/eeprom/selftest", "r", "write-read-restore 1|0",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 13, FML_CLASS_STORAGE},
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 13},
 };
 
 static void __attribute__((constructor)) fml_eeprom_vfs_register_ctor(void)

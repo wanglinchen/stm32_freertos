@@ -5,10 +5,6 @@ config FML_SRC_CORE_FML_AT
 	bool "fml_at.c"
 	default y
 
-config FML_SRC_CORE_FML_CLASS
-	bool "fml_class.c"
-	default y
-
 config FML_SRC_CORE_FML_CORE
 	bool "fml_core.c"
 	default y

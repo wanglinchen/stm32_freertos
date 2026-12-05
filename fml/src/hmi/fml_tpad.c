@@ -208,13 +208,13 @@ static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 static const fml_vfs_node_t s_fml_tpad_vfs_nodes[] = {
     {"/dev/tpad", "r", "raw charge ticks",
      fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 0, 8, FML_CLASS_HMI},
+     &s_fml_tpad_dev, 0, 8},
     {"/dev/tpad/baseline", "r", "baseline ticks",
      fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 1, 9, FML_CLASS_HMI},
+     &s_fml_tpad_dev, 1, 9},
     {"/dev/tpad/prox", "r", "proximity 0|1",
      fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 2, 10, FML_CLASS_HMI},
+     &s_fml_tpad_dev, 2, 10},
 };
 
 static void __attribute__((constructor)) fml_tpad_vfs_register_ctor(void)
