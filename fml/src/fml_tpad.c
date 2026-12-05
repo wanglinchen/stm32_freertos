@@ -1,0 +1,291 @@
+/* 电容键功能层：fml_tpad.c
+ * 在 bsl_tpad 的原始充电 tick 上做三件事：
+ *   1) 上电取 5 次中值定基线，并判基线是否落在合理窗口（J78 未盖 / 焊盘开路 / 短路）；
+ *   2) 每次采样按相对基线的增量判"有手靠近"，绝对数值不参与判定；
+ *   3) 非触摸样本上按 1/32 慢跟踪基线，吸收温漂与板面污染。
+ * 业务动作（亮屏、提示音）不在这里。
+ */
+
+#include "fml_tpad.h"
+#include "fml_vfs.h"
+
+#include "bsl_tpad.h"
+
+#include "fml_core.h"
+#include "fml_log.h"
+#include "fml_vfs_util.h"
+
+#include <stdint.h>
+
+/* 基线合理窗口（10 MHz 时基的 tick 数）：
+ *   下限 50 ≈ 5 µs，再短说明感应焊盘被短路或时基没在跑；
+ *   上限 400000 ≈ 40 ms，再长说明焊盘开路或 J78 跳帽没盖。
+ * 正常值通常在 100–2000 之间（约 10–200 µs）。 */
+#define FML_TPAD_VALID_MIN 50U
+#define FML_TPAD_VALID_MAX 400000U
+/* 慢跟踪：只在线差小于基线 1/16 的样本上更新，避免把按住的手指学成新基线。 */
+#define FML_TPAD_TRACK_DIV 16U
+#define FML_TPAD_TRACK_SHIFT 5
+#define FML_TPAD_INIT_SAMPLES 5U
+
+struct fml_tpad_dev {
+    bsl_tpad_handle_t bsl;
+    uint32_t baseline;
+    uint8_t prox;
+    uint8_t ready;
+    uint8_t busy;
+};
+
+static struct fml_tpad_dev s_fml_tpad_dev = {
+    0, 0U, 0U, 0U, 0U,
+};
+
+static void tpad_log_u32(uint8_t level, const char *msg, uint32_t value)
+{
+    char line[96];
+    char num[12];
+    unsigned n = 0U;
+    unsigned i = 0U;
+
+    if (fml_vfs_util_u32(num, sizeof(num), value) != 0) {
+        return;
+    }
+    while (msg[i] != '\0' && n + 1U < sizeof(line)) {
+        line[n++] = msg[i++];
+    }
+    i = 0U;
+    while (num[i] != '\0' && n + 1U < sizeof(line)) {
+        line[n++] = num[i++];
+    }
+    line[n] = '\0';
+    fml_log_mod_puts(level, "tpad", line);
+}
+
+static const char *tpad_err_text(int rc)
+{
+    switch (rc) {
+    case (int)BSL_ERR_TPAD_NODE:
+        return "node/channel/discharge missing or invalid";
+    case (int)BSL_ERR_TPAD_GPIO:
+        return "gpios or timer phandle not TIM2_CH1/PA5";
+    case (int)BSL_ERR_TPAD_TIMEOUT:
+        return "capture timeout: pad open or shorted";
+    case (int)BSL_ERR_TPAD_RANGE:
+        return "baseline out of window: J78 jumper open?";
+    case (int)BSL_ERR_TPAD_NOT_READY:
+        return "not initialized";
+    default:
+        return "init failed";
+    }
+}
+
+static int fml_tpad_dev_init(fml_tpad_handle_t self)
+{
+    uint32_t samples[FML_TPAD_INIT_SAMPLES];
+    uint32_t tmp;
+    unsigned i;
+    unsigned j;
+    int rc;
+
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (self->bsl == 0) {
+        self->bsl = bsl_tpad_open();
+    }
+    if (self->bsl == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    rc = (int)bsl_tpad_handle_init(self->bsl);
+    if (rc != (int)BSL_OK) {
+        return rc;
+    }
+
+    for (i = 0U; i < FML_TPAD_INIT_SAMPLES; i++) {
+        rc = (int)bsl_tpad_handle_sample(self->bsl, &samples[i]);
+        if (rc != (int)BSL_OK) {
+            return rc;
+        }
+    }
+    /* 取中值而不是均值：单次读数会被调度切走和上一次残留电荷带偏，
+     * 一旦偏到高侧，均值会把基线整体抬高，之后所有"接近"都判不出来。 */
+    for (i = 1U; i < FML_TPAD_INIT_SAMPLES; i++) {
+        tmp = samples[i];
+        j = i;
+        while (j > 0U && samples[j - 1U] > tmp) {
+            samples[j] = samples[j - 1U];
+            j--;
+        }
+        samples[j] = tmp;
+    }
+    tmp = samples[FML_TPAD_INIT_SAMPLES / 2U];
+    if (tmp < FML_TPAD_VALID_MIN || tmp > FML_TPAD_VALID_MAX) {
+        return (int)BSL_ERR_TPAD_RANGE;
+    }
+
+    self->baseline = tmp;
+    self->prox = 0U;
+    self->busy = 0U;
+    self->ready = 1U;
+    return (int)BSL_OK;
+}
+
+/* 一次采样 + 基线跟踪；返回 bsl 码。 */
+static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
+{
+    uint32_t raw = 0U;
+    uint32_t baseline;
+    uint32_t band;
+    int rc;
+
+    if (self == 0 || self->bsl == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (self->ready == 0U) {
+        return (int)BSL_ERR_TPAD_NOT_READY;
+    }
+    /* 采样要 1–20 ms 放电，不放临界区；用忙标志挡住并发读，
+     * 否则两个调用方会把同一次充电的 CCR1 读成两个不同的值。 */
+    if (self->busy != 0U) {
+        return (int)BSL_ERR_IO;
+    }
+
+    self->busy = 1U;
+    rc = (int)bsl_tpad_handle_sample(self->bsl, &raw);
+    if (rc != (int)BSL_OK) {
+        self->busy = 0U;
+        return rc;
+    }
+
+    baseline = self->baseline;
+    self->prox = (raw > baseline &&
+                  (raw - baseline) > baseline / FML_TPAD_PROX_DIV) ? 1U : 0U;
+
+    band = baseline / FML_TPAD_TRACK_DIV;
+    if (raw + band >= baseline && raw <= baseline + band) {
+        int32_t diff = (int32_t)raw - (int32_t)baseline;
+
+        self->baseline = (uint32_t)((int32_t)baseline +
+                                    (diff >> FML_TPAD_TRACK_SHIFT));
+    }
+    self->busy = 0U;
+
+    if (raw_out != NULL) {
+        *raw_out = raw;
+    }
+    return (int)BSL_OK;
+}
+
+/* ---- VFS 节点：/dev/tpad（原始 tick）、/dev/tpad/baseline、/dev/tpad/prox ---- */
+
+static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    fml_tpad_handle_t self = (fml_tpad_handle_t)ctx;
+    uint32_t raw = 0U;
+    int prox = 0;
+
+    if (self == 0 || buf == 0 || cap == 0U) {
+        return -1;
+    }
+    switch (arg) {
+    case 0:
+        if (fml_tpad_handle_read(self, &raw, 0) != (int)BSL_OK) {
+            return -1;
+        }
+        return fml_vfs_util_u32(buf, cap, raw);
+    case 1:
+        return fml_vfs_util_u32(buf, cap, self->baseline);
+    case 2:
+        if (fml_tpad_handle_read(self, &raw, &prox) != (int)BSL_OK) {
+            return -1;
+        }
+        return fml_vfs_util_u32(buf, cap, (uint32_t)prox);
+    default:
+        return -1;
+    }
+}
+
+static const fml_vfs_node_t s_fml_tpad_vfs_nodes[] = {
+    {"/dev/tpad", "r", "raw charge ticks",
+     fml_tpad_vfs_read, 0,
+     &s_fml_tpad_dev, 0, 8},
+    {"/dev/tpad/baseline", "r", "baseline ticks",
+     fml_tpad_vfs_read, 0,
+     &s_fml_tpad_dev, 1, 9},
+    {"/dev/tpad/prox", "r", "proximity 0|1",
+     fml_tpad_vfs_read, 0,
+     &s_fml_tpad_dev, 2, 10},
+};
+
+static void __attribute__((constructor)) fml_tpad_vfs_register_ctor(void)
+{
+    unsigned i;
+
+    for (i = 0U; i < (unsigned)(sizeof(s_fml_tpad_vfs_nodes) /
+                               sizeof(s_fml_tpad_vfs_nodes[0])); i++) {
+        (void)fml_vfs_register(&s_fml_tpad_vfs_nodes[i]);
+    }
+}
+
+static fml_node_t s_fml_tpad_node = {
+    "tpad",
+    &s_fml_tpad_dev,
+    0,
+};
+
+static void __attribute__((constructor)) fml_tpad_register_node_ctor(void)
+{
+    fml_tpad_register_node();
+}
+
+fml_tpad_handle_t fml_tpad_open(void)
+{
+    const fml_node_t *node;
+
+    fml_tpad_register_node();
+    node = fml_core_find_node("tpad");
+    if (node == 0 || node->data == 0) {
+        return 0;
+    }
+    return (fml_tpad_handle_t)node->data;
+}
+
+int fml_tpad_handle_init(fml_tpad_handle_t self)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    return fml_tpad_dev_init(self);
+}
+
+int fml_tpad_handle_read(fml_tpad_handle_t self, uint32_t *raw, int *prox)
+{
+    int rc;
+
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    rc = fml_tpad_dev_update(self, raw);
+    if (rc == (int)BSL_OK && prox != NULL) {
+        *prox = (int)self->prox;
+    }
+    return rc;
+}
+
+void fml_tpad_register_node(void)
+{
+    (void)fml_core_register_node(&s_fml_tpad_node);
+}
+
+int fml_tpad_selftest(void)
+{
+    fml_tpad_handle_t self = fml_tpad_open();
+    int rc = fml_tpad_handle_init(self);
+
+    if (rc != (int)BSL_OK) {
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "tpad", tpad_err_text(rc));
+        return rc;
+    }
+    tpad_log_u32(FML_LOG_LEVEL_INFO, "baseline ticks:", s_fml_tpad_dev.baseline);
+    return 0;
+}

@@ -1,6 +1,7 @@
 #include "apl_core.h"
 #include "apl_log.h"
 #include "fml_panic.h"
+#include "fml_tpad.h"
 #include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_thread.h"
@@ -38,6 +39,11 @@ int main(void)
         if (apl_log_startup_banner() != 0) {
             osl_boot_stage_note(OSL_BOOT_STAGE_AT_FAIL);
         }
+
+        /* 电容键上电自检：只判基线是否落在合理窗口（J78 跳帽未盖、焊盘开路/
+         * 短路都会越界）。失败只打一行日志，不动 g_boot_stage —— 单颗非接触
+         * 键异常不该把整机判成启动失败，读数仍可从 /dev/tpad* 继续查。 */
+        (void)fml_tpad_selftest();
 
         /* 按 apl_core 任务链表遍历创建全部 app 任务（当前 4 个：led/key/at/shell）；
          * 创建失败等于少一条腿，写 4（粘滞失败态）后直接 fml_panic(4)：三灯播报

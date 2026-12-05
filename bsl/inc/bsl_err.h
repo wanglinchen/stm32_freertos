@@ -29,6 +29,12 @@ typedef enum {
     BSL_ERR_BEEP_NODE = -18,    /* beep 节点缺失/重复 */
     BSL_ERR_BEEP_GPIO = -19,    /* gpios/phandle/端口/引脚解析失败 */
     BSL_ERR_BEEP_NOT_READY = -20,/* 未初始化就调用 bsl_beep_set */
+
+    BSL_ERR_TPAD_NODE = -21,    /* tpad 节点/通道/放电时间不符合契约 */
+    BSL_ERR_TPAD_GPIO = -22,    /* gpios/timer phandle/端口/引脚解析失败 */
+    BSL_ERR_TPAD_TIMEOUT = -23, /* 放电或捕获超时：焊盘开路/短路/时基没跑 */
+    BSL_ERR_TPAD_NOT_READY = -24,/* 未初始化就采样 */
+    BSL_ERR_TPAD_RANGE = -25,   /* 基线落在合理窗口外：跳帽未盖/焊盘开路/时基错 */
 } bsl_err_t;
 
 #endif

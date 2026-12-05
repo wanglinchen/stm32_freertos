@@ -9,6 +9,7 @@
  *
  * LED-R/G/B = PH10/PH11/PH12（共阳、低有效，TIM5_CH1/2/3 的 AF2 PWM，20 kHz），
  * KEY1 = PA0 / KEY2 = PC13（按下为高），
+ * 电容键 = PA5（J78 跳帽，TIM2_CH1 输入捕获，RC 充电时间法），
  * EEPROM I2C1 = PB6/PB7，蜂鸣器 = PI11（高有效），
  * 调试串口 = USART1 PA9/PA10（CH340，115200），
  * shell 串口 = USART3 PC10/PC11（AF7，115200；PC10/PC11 与 SDIO_D2/D3 复用，
@@ -25,6 +26,13 @@
     tim5: tim5@40000c00 {
         compatible = "st,stm32-tim5";
         reg = <0x40000C00 0x400>;
+    };
+
+    /* 电容键专用时基：PA5 的 AF1 是 TIM2_CH1，与 TIM5 的 LED PWM 互不相干。
+     * TIM2 是 32 位计数器，放电与捕获超时都不必处理回绕。 */
+    tim2: tim2@40000000 {
+        compatible = "st,stm32-tim2";
+        reg = <0x40000000 0x400>;
     };
 
     leds {
@@ -91,6 +99,17 @@
         compatible = "brd,gpio-beep";
         gpios = <&gpioi 11 0>;
         label = "BEEP_PI11";
+    };
+
+    /* 电容键：盖 J78 跳帽后 PA5 才接到感应焊盘；AF1 = TIM2_CH1 做输入捕获。
+     * 放电时长是硬件事实（要放净 RC 上残留电荷），改板时按焊盘/电阻重新标。 */
+    tpad {
+        compatible = "brd,capacitive-key";
+        gpios = <&gpioa 5 0>;
+        timer = <&tim2>;
+        capture-channel = <1>;
+        discharge-ms = <5>;
+        label = "TPAD_PA5";
     };
 
     debug_serial: debug_serial@40011000 {

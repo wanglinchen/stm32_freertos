@@ -27,6 +27,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/src/bsl_log.d
 -include $(BUILD_DIR)/bsl/src/bsl_serial.d
 -include $(BUILD_DIR)/bsl/src/bsl_shell.d
+-include $(BUILD_DIR)/bsl/src/bsl_tpad.d
 -include $(BUILD_DIR)/bsl/src/bsl_uart.d
 
 ifeq ($(CONFIG_BSL),y)
@@ -142,6 +143,19 @@ $(BUILD_DIR)/bsl/src/bsl_shell.o: $(PROJECT_ROOT)/bsl/src/bsl_shell.c $(FLAG_DEP
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_shell.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_shell.d
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_TPAD),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/src/bsl_tpad.o
+$(BUILD_DIR)/bsl/src/bsl_tpad.o: $(PROJECT_ROOT)/bsl/src/bsl_tpad.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/src/bsl_tpad.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/src/bsl_tpad.d
 endif
 endif
 endif

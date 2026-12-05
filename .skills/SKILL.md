@@ -39,7 +39,7 @@ python scripts/build/build.py install-toolchain  # 工具链
    否则说明生成链里混进了时间戳或未初始化顺序。
 5. 动过度层边界（新增 include / 跨层调用）：按 [架构缺陷.md](./架构缺陷.md) 第三轮第 6 节的方法重扫
    层边与 SCC，层边数变化要同步 `docs/design/系统设计.md` 与 `工程规格.md`。
-6. 收尾跑一次 `python scripts/build/build.py check`：十二项判据 —— A 层边/越级、B 文件级与层间环、C DTB 与 elf 内容等长 + 关键符号、
+6. 收尾跑一次 `python scripts/build/build.py check`：A–K 十一组判据（输出 14 条明细）—— A 层边/越级、B 文件级与层间环、C DTB 与 elf 内容等长 + 关键符号、
    D DTS 派生链（`gen_dts.py` 重跑到系统 temp 目录，与 `project/dts` 两份 dtsi 逐字节比，再用
    `generate.build_dts_text()` 复算 `out/dts/fire.dts`）、E 自研头守卫、F 忽略规则（`out/` 整目录都必须被 `.gitignore` 覆盖，
    含 `out/<档位>/.config`）、G 公开命名（层前缀只出现一次，`bsl_board_*` / `bsl_bsl_*` 判失败）、

@@ -84,6 +84,13 @@ endif
 endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_SRC),y)
+ifeq ($(CONFIG_BSL_SRC_BSL_TPAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_tpad.o
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_SRC),y)
 ifeq ($(CONFIG_BSL_SRC_BSL_UART),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_uart.o
 endif
