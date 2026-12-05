@@ -90,8 +90,8 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-SH01 | 串口连通 | V37 + 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 出现 `shell> ` | H | 待上板 |
-| TC-SH02 | 设备枚举 | 同上 | `help`、`ls /dev` | 列出 `led`、`led/r`、`led/g`、`led/b`、`beep`、`key/key1`、`key/key2`、`board`、`version`、`uart/shell`、`log` | H | 待上板 |
+| TC-SH01 | 串口连通 | 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 提示符为 `:/> `（`:` + 当前目录 + `> `，开机在根） | H | 已通过（V112） |
+| TC-SH02 | 设备枚举（按层） | 同上 | `help`；`ls`；`cd /dev`；`ls`；`cd led`；`ls` | `help` 含 `pwd`/`cd`/`ls [-a]`/`uname`/`uptime`/`clear`；根下 `ls` 只回 `dev/`；`/dev` 下回 `led/` `beep` `key/` `board` `version` `tpad/` `uart/` `log` `eeprom/`（9 项，目录带 `/`）；`/dev/led` 下回 `r` `g` `b` | H | 已通过（V112） |
 | TC-SH03 | 只读节点 | 同上 | `cat /dev/board`、`cat /dev/version`、`cat /dev/uart/shell`、`cat /dev/key/key1` | 返回板卡标识、`YYYYMMDD_VNN`、`USART3_SHELL 115200`、按键 0/1 | H | 待上板 |
 | TC-SH04 | 蜂鸣器写 | 同上 | `echo 1 > /dev/beep`，再 `echo 0 > /dev/beep` | 第一声蜂鸣器持续响；第二条关闭；`cat /dev/beep` 返回最近状态 | H | 待上板 |
 | TC-SH05 | LED 手动接管 | 同上 | `echo 50 > /dev/led/r`；`cat /dev/led`；`echo auto > /dev/led` | 红灯固定 50%，`cat` 返回 `manual`；写 `auto` 后动画恢复、`cat` 返回 `auto` | H | 待上板 |
@@ -101,7 +101,11 @@
 | TC-SH09a | 日志开关（shell 侧） | `user` 档上电，shell 接 USART3 | `cat /dev/log`；`echo 1 > /dev/log`；USART1 侧看日志；`echo 0 > /dev/log`；再 `cat /dev/log` | 依次得到 `0` → `OK`（USART1 开始出五层日志，并补发 ring 里最近 ≤256 B）→ `OK`（USART1 静默）→ `0`；与 `AT+LOG=1/0` 效果一致；写 `2` 回 `EINVAL` | H | 待上板 |
 | TC-SH09 | 节点归属与枚举顺序 | 已构建 | 源码检查各 `fml_*.c` 的 `fml_vfs_register()`；上板 `ls /dev` | `fml_shell.c` 无集中节点表；节点由功能模块各自注册；`ls` 仍按旧顺序 LED 4 项 → beep → key1/key2 → board → version → uart → log | H | 源码已核对；顺序待上板 |
 | TC-SH10 | logcat 回看与跟随 | `user` 档上电，只接 USART3 | `logcat -d`；`logcat`；触发一条日志；按任意键；`logcat -c`；`logcat -d` | `-d` 首行 `[logcat] <n> B, lost 0 B, uptime <ms> ms`，`n` 数百字节，随后读出 banner 与 `[FML]`/`[APL]` 启动行（USART1 在 `user` 档完全静默，仍须读到），读完即回提示符；`logcat` 先补同内容再打 `-- logcat: following, any key to stop --`，新日志实时出现，按键回 `-- logcat stopped --`；`-c` 回 `logcat: buffer cleared`，随后 `-d` 的 `n` 为 0；`logcat -x` 回 `usage: logcat [-d\|-c]` | H | 待上板 |
-
+| TC-SH11 | 目录切换 | 同上 | `pwd`；`cd /dev/led`；`pwd`；`cd ..`；`cd`；`cd /dev/version`；`cd nope` | `pwd` 依次为 `/`、`/dev/led`、`/dev`、`/`；提示符从 `:/>` 变 `:/dev/led>` 再退回；`cd /dev/version` 回 `ENOTDIR: not a directory`；`cd nope` 回 `ENOENT: no such directory`；`cd` 无参回根 | H | 已通过（V112） |
+| TC-SH12 | ls 权限列 | 同上 | `ls -a /dev`；`cd /dev/led` 后 `ls -a` | 每行形如 `<权限> <名字>[<描述>]`：目录 `dr-x`（名字带 `/`），只读节点 `r--`，可读写节点 `rw-`；`/dev` 下 `dr-x led/  LED mode: auto|manual`、`rw-  beep  beep 0|1` 在列；`ls -l` 之类的非法开关回 `usage: ls [-a] [path]` | H | 已通过（V112） |
+| TC-SH13 | 相对路径读写 | 同上 | `cd /dev/led`；`cat r`；`echo 40 > r`；`cat r`；`cat .`；`cat ..`；`cat /dev` | 相对路径解析到 `/dev/led/r`，写入回 `OK` 且 `cat r` 读到写入值；`cat .` 回当前目录内容（`EISDIR`），`cat ..`、`cat /dev` 均回 `EISDIR: is a directory` | H | 已通过（V112） |
+| TC-SH14 | 基础命令 | 同上 | `uname`；`uptime`；`clear`；`ls /none`；`ls /dev/../dev/uart`；`cat /dev/./led/r` | `uname` 回 `stm32f429 freertos <YYYYMMDD_VNN>`；`uptime` 回 `up <s>.<mmm> s` 且随上电时间增长；`clear` 回 `ESC[2J ESC[H`（ANSI 终端清屏）；`ls /none` 回 `ENOENT`；`..`/`.` 归一后 `ls /dev/../dev/uart` 回 `shell`、`cat /dev/./led/r` 读到当前红灯值 | H | 已通过（V112） |
+| TC-SH15 | 只读目录语义 | 同上 | `mkdir /dev/x`；`rm /dev/log`；`touch /a` | 三条均回 `unknown command; type 'help'`（目录由节点路径合成，没有建/删语义，命令不提供） | H | 已通过（V112） |
 ## G. panic 播报与记录
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
