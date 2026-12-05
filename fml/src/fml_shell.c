@@ -27,6 +27,11 @@
 #define FML_SHELL_LINE_MAX 96U
 #define FML_SHELL_CAT_MAX 80U
 #define FML_SHELL_PROMPT "shell> "
+/* 光标控制：串口字节里没有"光标"这个概念，这两条是 VT100 / xterm 私有序列，
+ * 只有解析 ANSI 的终端才照做；不解析的工具会当控制字符跳过（少数会显成
+ * "?[25h"）。DECTCEM 负责让光标可见，DECSCUSR n=5 请求闪烁块状光标。 */
+#define FML_SHELL_CURSOR_SHOW "\x1b[?25h"
+#define FML_SHELL_CURSOR_BLINK "\x1b[5 q"
 
 static char s_fml_shell_line[FML_SHELL_LINE_MAX];
 static unsigned s_fml_shell_line_len;
@@ -521,15 +526,19 @@ static void shell_prompt(void)
 static void shell_banner(void)
 {
     shell_crlf();
+    shell_puts("================ shell mode ================\r\n");
     shell_puts("[shell] ");
     shell_puts(bsl_shell_label());
     shell_puts(" ");
     shell_put_u32(bsl_shell_baud());
-    shell_puts(" 8N1 ready");
-    shell_crlf();
-    shell_puts("type 'help' for commands");
-    shell_crlf();
+    shell_puts(" 8N1 ready\r\n");
+    shell_puts("============================================\r\n");
+    shell_cmd_help();
     shell_prompt();
+    /* 提示符后面挂一个可见光标：串口字节本身不会"闪"，这两条是
+     * VT100 / xterm 私有序列，解析 ANSI 的终端才会照做。 */
+    shell_puts(FML_SHELL_CURSOR_SHOW);
+    shell_puts(FML_SHELL_CURSOR_BLINK);
 }
 
 static void shell_line_reset(void)
