@@ -361,16 +361,16 @@ static int fml_led_vfs_write_channel(void *ctx, int arg, const char *value)
 static const fml_vfs_node_t s_fml_led_vfs_nodes[] = {
     {"/dev/led", "rw", "LED mode: auto|manual",
      fml_led_vfs_read_mode, fml_led_vfs_write_mode,
-     &s_fml_led_dev, 0, 0},
+     &s_fml_led_dev, 0, 0, FML_CLASS_HMI},
     {"/dev/led/r", "rw", "LED red 0..100",
      fml_led_vfs_read_channel, fml_led_vfs_write_channel,
-     &s_fml_led_dev, 0, 1},
+     &s_fml_led_dev, 0, 1, FML_CLASS_HMI},
     {"/dev/led/g", "rw", "LED green 0..100",
      fml_led_vfs_read_channel, fml_led_vfs_write_channel,
-     &s_fml_led_dev, 1, 2},
+     &s_fml_led_dev, 1, 2, FML_CLASS_HMI},
     {"/dev/led/b", "rw", "LED blue 0..100",
      fml_led_vfs_read_channel, fml_led_vfs_write_channel,
-     &s_fml_led_dev, 2, 3},
+     &s_fml_led_dev, 2, 3, FML_CLASS_HMI},
 };
 
 static void __attribute__((constructor)) fml_led_vfs_register_ctor(void)

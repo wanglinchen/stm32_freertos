@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "fml_class.h"
+
 /* 功能层极简 VFS：只做“路径 -> 节点”的静态注册与读写分发，
  * 不提供目录树、inode、缓存或挂载语义。
  *
@@ -22,6 +24,7 @@ typedef struct {
     void *ctx;
     int arg;
     unsigned order;   /* 枚举顺序，升序；用于保持既有 ls /dev 排列 */
+    fml_class_t cls;  /* 设备分类，见 fml_class.h；/dev/class 按它统计 */
 } fml_vfs_node_t;
 
 /* 注册/查找/枚举。重复路径或注册表满时返回负错误码。 */

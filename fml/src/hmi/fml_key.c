@@ -336,10 +336,10 @@ static int fml_key_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 static const fml_vfs_node_t s_fml_key_vfs_nodes[] = {
     {"/dev/key/key1", "r", "KEY1 0|1",
      fml_key_vfs_read, 0,
-     &s_fml_key_dev, 0, 5},
+     &s_fml_key_dev, 0, 5, FML_CLASS_HMI},
     {"/dev/key/key2", "r", "KEY2 0|1",
      fml_key_vfs_read, 0,
-     &s_fml_key_dev, 1, 6},
+     &s_fml_key_dev, 1, 6, FML_CLASS_HMI},
 };
 
 static void __attribute__((constructor)) fml_key_vfs_register_ctor(void)

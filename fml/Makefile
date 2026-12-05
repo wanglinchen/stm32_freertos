@@ -25,85 +25,118 @@ LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_AT),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_at.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_AT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_at.o
 endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_BEEP),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_beep.o
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_CORE),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_core.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_CLASS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_class.o
 endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_EEPROM),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_eeprom.o
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_KEY),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_key.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_CORE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_core.o
 endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_LED),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_led.o
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_LOG),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_log.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_log.o
 endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_PANIC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_panic.o
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_SHELL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_shell.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_PANIC),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_panic.o
 endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_TPAD),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_tpad.o
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_VERSION),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_version.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_shell.o
+endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_FML_VFS),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/fml_vfs.o
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_VERSION),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_version.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_CORE),y)
+ifeq ($(CONFIG_FML_SRC_CORE_FML_VFS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_vfs.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_HMI),y)
+ifeq ($(CONFIG_FML_SRC_HMI_FML_BEEP),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_beep.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_HMI),y)
+ifeq ($(CONFIG_FML_SRC_HMI_FML_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_key.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_HMI),y)
+ifeq ($(CONFIG_FML_SRC_HMI_FML_LED),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_led.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_HMI),y)
+ifeq ($(CONFIG_FML_SRC_HMI_FML_TPAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_tpad.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SRC),y)
+ifeq ($(CONFIG_FML_SRC_STORAGE),y)
+ifeq ($(CONFIG_FML_SRC_STORAGE_FML_EEPROM),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/storage/fml_eeprom.o
+endif
 endif
 endif
 endif

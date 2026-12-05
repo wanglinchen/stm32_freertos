@@ -395,7 +395,7 @@ static int fml_log_vfs_write(void *ctx, int arg, const char *value)
 
 static const fml_vfs_node_t s_fml_log_vfs_node = {
     "/dev/log", "rw", "USART1 log 0|1",
-    fml_log_vfs_read, fml_log_vfs_write, 0, 0, 10,
+    fml_log_vfs_read, fml_log_vfs_write, 0, 0, 10, FML_CLASS_CORE,
 };
 
 static void __attribute__((constructor)) fml_log_vfs_register_ctor(void)

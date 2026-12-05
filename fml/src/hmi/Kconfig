@@ -1,0 +1,20 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "hmi"
+
+config FML_SRC_HMI_FML_BEEP
+	bool "fml_beep.c"
+	default y
+
+config FML_SRC_HMI_FML_KEY
+	bool "fml_key.c"
+	default y
+
+config FML_SRC_HMI_FML_LED
+	bool "fml_led.c"
+	default y
+
+config FML_SRC_HMI_FML_TPAD
+	bool "fml_tpad.c"
+	default y
+
+endmenu
