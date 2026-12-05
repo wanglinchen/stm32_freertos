@@ -146,6 +146,17 @@ uint32_t bsl_shell_baud(void)
     return s_baud;
 }
 
+bsl_err_t bsl_shell_set_baud(uint32_t baud)
+{
+    int rc = bsl_uart_set_baud(&s_port, baud);
+
+    if (rc != BSL_OK) {
+        return (bsl_err_t)rc;
+    }
+    s_baud = baud;
+    return BSL_OK;
+}
+
 const char *bsl_shell_pins(void)
 {
     return s_pins;

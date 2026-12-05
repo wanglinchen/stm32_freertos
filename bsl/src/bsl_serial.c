@@ -128,6 +128,17 @@ uint32_t bsl_serial_baud(void)
     return s_baud;
 }
 
+bsl_err_t bsl_serial_set_baud(uint32_t baud)
+{
+    int rc = bsl_uart_set_baud(&s_port, baud);
+
+    if (rc != BSL_OK) {
+        return (bsl_err_t)rc;
+    }
+    s_baud = baud;
+    return BSL_OK;
+}
+
 void bsl_serial_set_log_enabled(int enabled)
 {
     s_log_enabled = (uint8_t)(enabled != 0);

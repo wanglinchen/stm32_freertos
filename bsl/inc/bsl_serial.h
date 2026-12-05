@@ -28,6 +28,11 @@ bsl_err_t bsl_serial_init(void);
 const char *bsl_serial_label(void);
 uint32_t bsl_serial_baud(void);
 
+/* 运行期改这一口的波特率（AT/日志同一个口，改完对端要同步切）。
+ * 成功时同步更新 bsl_serial_baud() 的读数；BSL_ERR_INVAL = 速率表达不出来
+ * 或口没开，寄存器与读数都不动。 */
+bsl_err_t bsl_serial_set_baud(uint32_t baud);
+
 /* 日志出口：受运行期总开关控制。 */
 void bsl_serial_write(const char *s);
 int bsl_serial_write_bytes(const char *buf, int len);

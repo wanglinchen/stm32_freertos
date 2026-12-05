@@ -21,6 +21,10 @@ bsl_err_t bsl_shell_init(void);
 const char *bsl_shell_label(void);
 uint32_t bsl_shell_baud(void);
 
+/* 运行期改 shell 口波特率。改完这一口立刻按新速率收发，终端必须同步切；
+ * 成功时更新 bsl_shell_baud()。BSL_ERR_INVAL = 速率表达不出来或口没开。 */
+bsl_err_t bsl_shell_set_baud(uint32_t baud);
+
 /* 引脚展示串（`TX=PC10 RX=PC11`）按 DTB 在 init 时生成；
  * 展示层不要再写第二份板级常量。 */
 const char *bsl_shell_pins(void);

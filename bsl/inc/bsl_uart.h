@@ -61,6 +61,12 @@ void bsl_uart_bind(bsl_uart_t *u, const bsl_uart_hw_t *hw);
  * 返回 BSL_OK / BSL_ERR_INVAL（pclk 还没配好、引脚号越界）。 */
 int bsl_uart_open(bsl_uart_t *u, uint32_t baud);
 
+/* 运行期改波特率：先排空 TX 环、等最后一个字节移位出门，再关 UE 换 BRR，
+ * 旧速率下已经收进 RX 环的字节一并作废（新速率看它们就是乱码）。
+ * 返回 BSL_OK / BSL_ERR_INVAL：0、超出该时钟域能表达的范围（USARTDIV 必须
+ * ≥ 1 且装得进 12.4 定点），或这一口还没 open 过。 */
+int bsl_uart_set_baud(bsl_uart_t *u, uint32_t baud);
+
 /* 在 USARTx_IRQHandler 里调；收字节压 RX 环、发字节从 TX 环取。 */
 void bsl_uart_irq(bsl_uart_t *u);
 
