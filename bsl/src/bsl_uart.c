@@ -18,9 +18,6 @@ _Static_assert((BSL_UART_TX_RING_SIZE & (BSL_UART_TX_RING_SIZE - 1U)) == 0U,
 
 #define TX_MASK (BSL_UART_TX_RING_SIZE - 1U)
 
-/* 定义在文件后半：改波特率要先排空 TX 环，顺序上必须是"先发完再换"。 */
-static void tx_flush(bsl_uart_t *u);
-
 /* bsl 只依赖 hal，用不了 osl 的临界区；这里直接操作 PRIMASK。
  * 关中断只包"挪下标 + 拷字节"，不包任何等待，所以不会丢 tick。 */
 static uint32_t tx_lock(void)
@@ -183,73 +180,6 @@ int bsl_uart_open(bsl_uart_t *u, uint32_t baud)
     HAL_NVIC_ClearPendingIRQ(hw->irqn);
     HAL_NVIC_SetPriority(hw->irqn, hw->irq_priority, 0U);
     HAL_NVIC_EnableIRQ(hw->irqn);
-    return BSL_OK;
-}
-
-/* 等最后一个字节也移位出门（TC=1）。TXE 只表示"DR 还能再写"，此时那个
- * 字节还在移位寄存器里；这一脚没等就关 UE 换 BRR，线上会留下半帧。
- * 上限与 TXE 忙等同一个 guard：链路已经不动了就按超时放行，调用方仍会换
- * 波特率——卡在这里等于把一个诊断动作变成死机。 */
-static void tx_wait_tc(bsl_uart_t *u)
-{
-    uint32_t guard = BSL_UART_TXE_GUARD;
-
-    while ((u->hw->regs->SR & USART_SR_TC) == 0U) {
-        if (guard-- == 0U) {
-            return;
-        }
-    }
-}
-
-int bsl_uart_set_baud(bsl_uart_t *u, uint32_t baud)
-{
-    const bsl_uart_hw_t *hw;
-    uint32_t pclk;
-    uint32_t brr;
-    uint32_t primask;
-    uint32_t pending;
-
-    if (u == NULL || u->hw == NULL || u->ready == 0U || baud == 0U) {
-        return BSL_ERR_INVAL;
-    }
-    hw = u->hw;
-    pclk = (hw->apb1 != 0U) ? HAL_RCC_GetPCLK1Freq() : HAL_RCC_GetPCLK2Freq();
-    if (pclk == 0U) {
-        return BSL_ERR_INVAL;
-    }
-    /* BRR 是 12.4 定点，整数商就是 16×USARTDIV：小于 16 表示要求的速度
-     * 超过本时钟域的 pclk/16（45 MHz 下 4 Mbaud 就落到这里），写进去是
-     * 0 分频，线上全乱；大于 0xFFFF 装不下，对应约 1.4 kbaud 以下。
-     * 两种情况都显式拒绝，不"就近取一个能写的值"。 */
-    brr = (pclk + (baud / 2U)) / baud;
-    if (brr < 16U || brr > 0xFFFFU) {
-        return BSL_ERR_INVAL;
-    }
-
-    /* 顺序不能反：环里已有的字节必须按旧速率出门，否则它们会带着新速率
-     * 把线上打成乱码；最后一个字节的移位也要等完才关 UE。 */
-    tx_flush(u);
-    tx_wait_tc(u);
-
-    primask = tx_lock();
-    (void)hw->regs->SR;
-    (void)hw->regs->DR; /* 清掉旧速率下挂着的 RXNE/ORE */
-    /* 换速度期间没有发不出去的字节：环已在上面排空，残留按丢弃记账，
-     * 不能留到新速率下当"还没发完的日志"——那只会变成一串乱码。 */
-    pending = (u->tx_head - u->tx_tail) & TX_MASK;
-    if (pending != 0U) {
-        u->tx_dropped += pending;
-        u->tx_head = u->tx_tail;
-    }
-    hw->regs->CR1 &= ~USART_CR1_UE;
-    hw->regs->BRR = brr;
-    /* 旧速率收进 RX 环的字节在新速率下是残帧：整环作废。累计计数不清，
-     * 那是诊断量，不是状态。 */
-    u->head = 0U;
-    u->tail = 0U;
-    hw->regs->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_RXNEIE |
-                    USART_CR1_UE;
-    tx_unlock(primask);
     return BSL_OK;
 }
 

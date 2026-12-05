@@ -15,7 +15,6 @@
 #include "fml_vfs.h"
 
 #include "bsl_shell.h"
-#include "bsl_serial.h"
 #include "bsl_err.h"
 #include "fml_beep.h"
 #include "fml_log.h"
@@ -37,9 +36,6 @@ static char s_fml_shell_line[FML_SHELL_LINE_MAX];
 static unsigned s_fml_shell_line_len;
 static uint8_t s_fml_shell_overflow;
 static uint8_t s_fml_shell_saw_cr;
-/* 改完 shell 口自己的波特率后不回提示符：那一行会按新速率发出，终端还停在
- * 旧速率上，回显全是乱码。用户在新速率下敲回车，下一次换行处理再给 shell> 。 */
-static uint8_t s_fml_shell_hold_prompt;
 
 static void shell_puts(const char *s)
 {
@@ -183,114 +179,6 @@ static void shell_cmd_help(void)
     shell_puts("  echo <value> > <path>\r\n");
     shell_puts("  write <path> <value>\r\n");
     shell_puts("  logcat [-d|-c]\r\n");
-    shell_puts("  usart [1|3 <baud>]\r\n");
-}
-
-/* 十进制波特率：只认 0-9，最多 8 位。不接 0x/后缀单位——写错一个字符
- * 就换到别的速率上去，这口串口当场失联，宁可回用法。 */
-static int shell_parse_u32(const char *s, uint32_t *out)
-{
-    uint32_t value = 0U;
-    unsigned digits = 0U;
-
-    if (s == 0) {
-        return 0;
-    }
-    while (*s != '\0') {
-        if (*s < '0' || *s > '9' || digits >= 8U) {
-            return 0;
-        }
-        value = value * 10U + (uint32_t)(unsigned)(*s - '0');
-        digits++;
-        s++;
-    }
-    if (digits == 0U) {
-        return 0;
-    }
-    *out = value;
-    return 1;
-}
-
-/* usart：两条 UART 的波特率看/改。
- *   usart              列当前速率与角色（1 = 日志+AT，3 = shell 自己）；
- *   usart 1 <baud>     改 USART1，改完 CH340 那端（COM6）要同步切；
- *   usart 3 <baud>     改 USART3，也就是正在用的这一口。
- * 改 shell 口时先按旧速率把"已切换、请切终端"打出去再换 BRR：换完再打
- * 这一行，终端还停在旧速率上只能收到乱码。 */
-static void shell_cmd_usart(char *args)
-{
-    char *cursor = args;
-    char *port = shell_next_token(&cursor);
-    char *baud_text = shell_next_token(&cursor);
-    char *extra = shell_next_token(&cursor);
-    uint32_t baud = 0U;
-    int rc;
-
-    if (port == 0) {
-        shell_puts(bsl_serial_label());
-        shell_puts(" log+at ");
-        shell_put_u32(bsl_serial_baud());
-        shell_crlf();
-        shell_puts(bsl_shell_label());
-        shell_puts(" shell ");
-        shell_put_u32(bsl_shell_baud());
-        shell_crlf();
-        shell_puts("usage: usart <1|3> <baud>");
-        shell_crlf();
-        return;
-    }
-    if (baud_text == 0 || extra != 0 ||
-        shell_parse_u32(baud_text, &baud) == 0 || baud == 0U) {
-        shell_puts("usage: usart <1|3> <baud>");
-        shell_crlf();
-        return;
-    }
-
-    if (shell_streq(port, "3") != 0) {
-        if (baud == bsl_shell_baud()) {
-            shell_puts(bsl_shell_label());
-            shell_puts(" already ");
-            shell_put_u32(baud);
-            shell_crlf();
-            return;
-        }
-        /* 整行必须按旧速率打完：换完再打，终端还停在旧速率上只收到乱码。
-         * 这行会先进 TX 环，bsl_uart_set_baud() 换 BRR 前先把它排空。 */
-        shell_puts(bsl_shell_label());
-        shell_puts(" 8N1 -> ");
-        shell_put_u32(baud);
-        shell_puts(" (switch terminal, Enter for prompt)");
-        shell_crlf();
-        rc = (int)bsl_shell_set_baud(baud);
-        if (rc != 0) {
-            /* 失败时链路仍停在旧速率，这一行照常读得到；shell_err_name
-             * 自带前导空格，这里只写 "ERROR"。 */
-            shell_puts("usart: ERROR");
-            shell_puts(shell_err_name(rc));
-            shell_puts(", keep ");
-            shell_put_u32(bsl_shell_baud());
-            shell_crlf();
-            return;
-        }
-        /* 换完了：提示符会按新速率发出，终端还没跟上，所以先不回提示符。
-         * 终端切到新速率后敲回车就能拿回 shell> 。 */
-        s_fml_shell_hold_prompt = 1U;
-        return;
-    }
-
-    if (shell_streq(port, "1") == 0) {
-        shell_puts("EINVAL: port must be 1 or 3");
-        shell_crlf();
-        return;
-    }
-    rc = (int)bsl_serial_set_baud(baud);
-    /* 打印的是取回来的实际速率：失败时它仍是旧值，配上 ERROR 就知道
-     * "没换成功"，不会把请求值当成已生效。 */
-    shell_puts(bsl_serial_label());
-    shell_puts(" ");
-    shell_put_u32(bsl_serial_baud());
-    shell_puts(" ");
-    shell_node_status(rc);
 }
 
 static void shell_cmd_ls(const char *path)
@@ -511,8 +399,6 @@ static void shell_execute(char *line)
         shell_cmd_write_cmd(args);
     } else if (shell_streq(cmd, "logcat") != 0) {
         shell_cmd_logcat(shell_next_token(&args));
-    } else if (shell_streq(cmd, "usart") != 0) {
-        shell_cmd_usart(args);
     } else {
         shell_puts("unknown command; type 'help'\r\n");
     }
@@ -559,10 +445,6 @@ static void shell_process_newline(void)
         shell_execute(s_fml_shell_line);
     }
     shell_line_reset();
-    if (s_fml_shell_hold_prompt != 0U) {
-        s_fml_shell_hold_prompt = 0U;
-        return;
-    }
     shell_prompt();
 }
 
