@@ -2,9 +2,10 @@
  *
  * 规则（唯一、重启与重刷都不变、不占 Flash、不依赖 EEPROM 在位）：
  *
- *     SN = "F429-" + hex8(UID[0]) + hex8(UID[1])
+ *     SN = hex8(UID[0]) + hex8(UID[1])
  *
- * 共 21 字符，大写。取的是 UID 里真正带区分度的两个字：
+ * 共 16 字符，全大写十六进制，不加型号前缀——`F429-` 那一段每块板都一样，
+ * 放在 SN 里只占长度、不增加区分度。取的是 UID 里真正带区分度的两个字：
  *   - UID[0] 低位是芯片在晶圆上的 X、高位是 Y（本例 0x0048003C → X=60、Y=72）；
  *   - UID[1] 低位是晶圆号、高位是批次号（ASCII 编码，如 0x31335101 → 批次 "13Q"、晶圆 1）。
  * 批次 + 晶圆 + 位置合起来就是"哪一片"，比只取 UID[2]（编码信息，同批多片可能相同）
@@ -45,14 +46,9 @@ static void sn_build(void)
     uint32_t words[3];
 
     bsl_uid_read(words);
-    s_fml_sn_text[0] = 'F';
-    s_fml_sn_text[1] = '4';
-    s_fml_sn_text[2] = '2';
-    s_fml_sn_text[3] = '9';
-    s_fml_sn_text[4] = '-';
-    sn_put_hex(&s_fml_sn_text[5], words[0], 8U);
-    sn_put_hex(&s_fml_sn_text[13], words[1], 8U);
-    s_fml_sn_text[21] = '\0';
+    sn_put_hex(&s_fml_sn_text[0], words[0], 8U);
+    sn_put_hex(&s_fml_sn_text[8], words[1], 8U);
+    s_fml_sn_text[16] = '\0';
 }
 
 const char *fml_sn_text(void)
@@ -75,7 +71,7 @@ static int sn_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 static const fml_vfs_node_t s_fml_sn_node = {
     "/dev/sn/state", "r", "board serial (from chip UID)",
     sn_vfs_read, 0,
-    0, 0, 19,
+    0, 0, 21,
 };
 
 static void __attribute__((constructor)) fml_sn_register_ctor(void)

@@ -90,7 +90,7 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-SH01 | 串口连通 | 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 提示符为 `F429-<16 位>:/> `（`SN` + `:` + 当前目录 + `> `，开机在根），SN 前一行是 `[sn] F429-<16 位>` | H | 已通过（V115） |
+| TC-SH01 | 串口连通 | 外部 3.3 V USB-TTL：TTL RX→PC10，TTL TX→PC11，GND 共地；拔 SD 卡 | 115200 8N1 打开终端，回车 | 提示符为 `<16 位 hex>:/> `（`SN` + `:` + 当前目录 + `> `，开机在根），SN 前一行是 `[sn] <16 位 hex>` | H | 已通过（V115） |
 | TC-SH02 | 设备枚举（按层） | 同上 | `help`；`ls`；`cd /dev`；`ls`；`cd led`；`ls` | `help` 含 `pwd`/`cd`/`ls [-a]`/`uname`/`uptime`/`clear`；根下 `ls` 只回 `dev/`；`/dev` 下回 10 个设备目录：`led/` `beep/` `key/` `board/` `version/` `uart/` `log/` `tpad/` `eeprom/` `sn/`；`cd led` 后回 `state` `r` `g` `b` | H | 已通过（V117） |
 | TC-SH03 | 只读节点 | 同上 | `cat /dev/board/state`、`cat /dev/version/state`、`cat /dev/uart/shell/state`、`cat /dev/key/key1/state` | 返回板卡标识、`YYYYMMDD_VNN`、`USART3_SHELL 115200 8N1`、按键 0/1；`cat /dev/uart/shell/pins` 回 `TX=PC10 RX=PC11`，`cat /dev/uart/shell/stat` 回 `rx_drop=0 rx_err=0 tx_drop=0` | H | 已通过（V117） |
 | TC-SH04 | 蜂鸣器写 | 同上 | `echo 1 > /dev/beep/state`，再 `echo 0 > /dev/beep/state` | 第一声蜂鸣器持续响；第二条关闭；`cat /dev/beep/state` 返回最近状态 | H | 待上板 |
@@ -107,7 +107,8 @@
 | TC-SH14 | 基础命令 | 同上 | `uname`；`uptime`；`clear`；`ls /none`；`ls /dev/../dev/uart`；`cat /dev/./led/r` | `uname` 回 `stm32f429 freertos <YYYYMMDD_VNN>`；`uptime` 回 `up <s>.<mmm> s` 且随上电时间增长；`clear` 回 `ESC[2J ESC[H`（ANSI 终端清屏）；`ls /none` 回 `ENOENT`；`..`/`.` 归一后 `ls /dev/../dev/uart` 回 `shell`、`cat /dev/./led/r` 读到当前红灯值 | H | 已通过（V112） |
 | TC-SH15 | 只读目录语义 | 同上 | `mkdir /dev/x`；`rm /dev/log/state`；`touch /a` | 三条均回 `unknown command; type 'help'`（目录由节点路径合成，没有建/删语义，命令不提供） | H | 已通过（V112） |
 | TC-SH16 | read 命令 | 同上 | `read /dev/version/state`；`cd /dev/led` 后 `read r`；`read`；`read /dev`；`read nope` | `read` 与 `cat` 同一套读路径：版本号、相对路径灯值都能读到；无参回 `EINVAL`，指目录回 `EISDIR: is a directory`，不存在回 `ENOENT`；`help` 里列 `read <path>` | H | 已通过（V113） |
-| TC-SH17 | 板卡 SN | 同上 | 上电看提示符；`cat /dev/sn/state`；`read /dev/sn/state`；复位（pyocd reset）后再看提示符；`ls -a /dev` | 提示符 `:` 前是 `F429-` + 16 位大写 hex（例 `F429-0048003C31335101`），与 UID[0]/UID[1] 一致；`/dev/sn/state` 读回同一串；复位前后完全一致；`ls -a /dev` 里 `dr-x sn/` 在列 | H | 已通过（V117） |
+| TC-SH17 | 板卡 SN | 同上 | 上电看提示符；`cat /dev/sn/state`；`read /dev/sn/state`；复位（pyocd reset）后再看提示符；`ls -a /dev` | 提示符 `:` 前是 16 位大写 hex（例 `0048003C31335101`），**没有** `F429-` 型号前缀，与 UID[0]/UID[1] 一致；`/dev/sn/state` 读回同一串；复位前后完全一致；`ls -a /dev` 里 `dr-x sn/` 在列 | H | 已通过（V117） |
+| TC-SH18 | eeprom 属性节点（一属性一节点） | 同上 | `ls /dev/eeprom`；`cat /dev/eeprom/state`；`cat /dev/eeprom/model`；`cat /dev/eeprom/size`；`cat /dev/eeprom/dump`；`cat /dev/eeprom/selftest` | `ls` 列出 `state` `model` `size` `dump` `selftest` 五项；state 回 `present`（板载 24C02 在位）或 `absent`；model 回 `24c02`（换 24C64 只改 DTS）、不在位回 `-`；size 回 `256`（24C64 回 `8192`）、不在位回 `-`；dump 24 字节十六进制；selftest `1`/`0`。型号与容量**不在** state 里拼串 | H | 已通过（V118） |
 ## G. panic 播报与记录
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |

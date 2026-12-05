@@ -6,10 +6,14 @@
 /*
  * EEPROM 功能层：把 bsl_eeprom 的字节读写包成 /dev 节点，并提供上电自检。
  *
- * 三个节点：
- *   /dev/eeprom/state     24c02 256B | absent      —— 器件在不在（型号与容量来自 DTB）
- *   /dev/eeprom/dump      前 24 字节的十六进制转储    —— 看一眼真实内容
- *   /dev/eeprom/selftest  1 | 0                      —— 写-回读-还原
+ * 五个节点，一属性一个（型号/容量不塞进 state）：
+ *   /dev/eeprom/state     present | absent            —— 地址 0x50 有没有应答
+ *   /dev/eeprom/model     24c02 | -                    —— 型号取 DTB compatible 逗号后段
+ *   /dev/eeprom/size      256 | -                      —— 容量字节数，取 DTB size
+ *   /dev/eeprom/dump      前 24 字节的十六进制转储       —— 看一眼真实内容
+ *   /dev/eeprom/selftest  1 | 0                        —— 写-回读-还原
+ *
+ * model/size 是"该型号应该是什么"，器件不应答时回 `-`；是否真的在位看 state。
  *
  * selftest 会临时占用末尾 8 字节（24C02 是 0xF8–0xFF）并原值还原；如果这 8 字节里
  * 存了必须保真的参数，调用前要自己先备份。

@@ -807,8 +807,8 @@ static void shell_execute(char *line)
 }
 
 /* 提示符 = SN + ":" + 当前目录 + "> "：
- *   F429-A1B2C3D4E5F6:/>         开机在根
- *   F429-A1B2C3D4E5F6:/dev/led>  进到 LED 目录
+ *   0048003C31335101:/>         开机在根
+ *   0048003C31335101:/dev/led>  进到 LED 目录
  * SN 贴在 ':' 前面，多块板子同时开着终端也不会串（SN 由芯片 UID 派生，
  * 见 fml_sn.c；提示符里不重复计算，直接取缓存好的字符串）。 */
 static void shell_prompt(void)

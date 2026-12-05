@@ -1,6 +1,7 @@
 /* EEPROM 功能层：fml_eeprom.c
- * 在 bsl_eeprom 的字节读写上做三件事：器件探测、内容转储、写-回读自检，
- * 并各挂一个 /dev 节点供 shell 的 cat 直接看。参数分区、掉电保存策略不在本层。
+ * 在 bsl_eeprom 的字节读写上做器件探测、内容转储、写-回读自检，并按"一属性一节点"
+ * 挂到 /dev/eeprom 下：state（在位与否）、model、size、dump、selftest。
+ * 参数分区、掉电保存策略不在本层。
  */
 
 #include "fml_eeprom.h"
@@ -146,6 +147,15 @@ static int fml_eeprom_write_info(fml_eeprom_handle_t self, char *buf, unsigned c
     return fml_vfs_util_text(buf, cap, text);
 }
 
+/* 地址 ACK 探测一次：1 = 在位，0 = 不在（初始化失败也算不在）。 */
+static int eeprom_present(fml_eeprom_handle_t self)
+{
+    if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
+        return 0;
+    }
+    return (bsl_eeprom_handle_probe(self->bsl) == (int)BSL_OK) ? 1 : 0;
+}
+
 static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_eeprom_handle_t self = (fml_eeprom_handle_t)ctx;
@@ -158,14 +168,25 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
     }
 
     switch (arg) {
-    case 0: /* info：只做地址探测，不读数据 */
-        if (fml_eeprom_dev_init(self) != (int)BSL_OK ||
-            bsl_eeprom_handle_probe(self->bsl) != (int)BSL_OK) {
-            return fml_vfs_util_text(buf, cap, "absent");
-        }
-        return fml_eeprom_write_info(self, buf, cap);
+    case 0: /* state：只在位与否 */
+        return fml_vfs_util_text(buf, cap,
+                                 (eeprom_present(self) != 0) ? "present"
+                                                             : "absent");
 
-    case 1: /* dump：从 0 起转储 24 字节 */
+    case 1: /* model：compatible 逗号后段，器件不应答就给 "-" */
+        if (eeprom_present(self) == 0) {
+            return fml_vfs_util_text(buf, cap, "-");
+        }
+        return fml_vfs_util_text(buf, cap, bsl_eeprom_handle_model(self->bsl));
+
+    case 2: /* size：容量字节数，器件不应答就给 "-" */
+        if (eeprom_present(self) == 0) {
+            return fml_vfs_util_text(buf, cap, "-");
+        }
+        return fml_vfs_util_u32(buf, cap,
+                               (uint32_t)bsl_eeprom_handle_size(self->bsl));
+
+    case 3: /* dump：从 0 起转储 24 字节 */
         if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
             return fml_vfs_util_text(buf, cap, "absent");
         }
@@ -185,7 +206,7 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
         }
         return 0;
 
-    case 2: /* selftest：初始化失败或比对失败都如实回 0 */
+    case 4: /* selftest：初始化失败或比对失败都如实回 0 */
         if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
             return fml_vfs_util_u32(buf, cap, 0U);
         }
@@ -199,12 +220,16 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_eeprom_vfs_nodes[] = {
-    {"/dev/eeprom/state", "r", "model + capacity | absent",
+    {"/dev/eeprom/state", "r", "present | absent",
      fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 16},
-    {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
+    {"/dev/eeprom/model", "r", "model from DTB compatible | -",
      fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 17},
-    {"/dev/eeprom/selftest", "r", "write-read-restore 1|0",
+    {"/dev/eeprom/size", "r", "capacity in bytes | -",
      fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 18},
+    {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 3, 19},
+    {"/dev/eeprom/selftest", "r", "write-read-restore 1|0",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 4, 20},
 };
 
 static void __attribute__((constructor)) fml_eeprom_vfs_register_ctor(void)
