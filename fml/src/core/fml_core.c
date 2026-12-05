@@ -146,7 +146,7 @@ static int fml_core_vfs_read_board(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_core_vfs_board_node = {
-    "/dev/board", "r", "board id",
+    "/dev/board/state", "r", "board id",
     fml_core_vfs_read_board, 0,
     0, 0, 7,
 };

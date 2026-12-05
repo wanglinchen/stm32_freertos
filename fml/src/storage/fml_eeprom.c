@@ -130,15 +130,18 @@ static int eeprom_append_hex(char *buf, unsigned cap, uint8_t value)
     return fml_vfs_util_append(buf, cap, text);
 }
 
-/* "at24c02 256B"：型号与容量都来自驱动解析的 DTB，换型号不用改这里。 */
+/* "24c02 256B"：型号与容量都来自驱动解析的 DTB，换型号不用改这里。
+ * 注意 fml_vfs_util_u32 是从 buf[0] 覆盖写，数字必须先落到临时串再 append。 */
 static int fml_eeprom_write_info(fml_eeprom_handle_t self, char *buf, unsigned cap)
 {
     char text[24];
+    char size[10];
 
     (void)fml_vfs_util_text(text, sizeof text, bsl_eeprom_handle_model(self->bsl));
     (void)fml_vfs_util_append(text, sizeof text, " ");
-    (void)fml_vfs_util_u32(text, sizeof text,
+    (void)fml_vfs_util_u32(size, sizeof size,
                            (uint32_t)bsl_eeprom_handle_size(self->bsl));
+    (void)fml_vfs_util_append(text, sizeof text, size);
     (void)fml_vfs_util_append(text, sizeof text, "B");
     return fml_vfs_util_text(buf, cap, text);
 }
@@ -196,12 +199,12 @@ static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_eeprom_vfs_nodes[] = {
-    {"/dev/eeprom/info", "r", "probe: model + capacity | absent",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 11},
+    {"/dev/eeprom/state", "r", "model + capacity | absent",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 16},
     {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 12},
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 17},
     {"/dev/eeprom/selftest", "r", "write-read-restore 1|0",
-     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 13},
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 18},
 };
 
 static void __attribute__((constructor)) fml_eeprom_vfs_register_ctor(void)

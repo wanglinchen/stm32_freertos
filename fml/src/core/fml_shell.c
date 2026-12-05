@@ -397,7 +397,7 @@ static void shell_cmd_help(void)
     shell_puts("  uptime              time since boot\r\n");
     shell_puts("  clear               clear screen\r\n");
     shell_puts("  logcat [-d|-c]\r\n");
-    shell_puts("paths: /dev/led or relative to the prompt dir\r\n");
+    shell_puts("paths: /dev/led/state or relative to the prompt dir\r\n");
 }
 
 /* 一条 ls 记录。短格式只有名字（目录带 '/'）；长格式前面挂权限列：
@@ -568,7 +568,7 @@ static void shell_cmd_pwd(void)
 }
 
 /* cd 成功不出声——提示符自己会变，和 Linux 一致。失败分两种：路径不存在，
- * 以及路径存在但指在设备文件上（`cd /dev/version` 这种手滑）。 */
+ * 以及路径存在但指在设备文件上（`cd /dev/version/state` 这种手滑）。 */
 static void shell_cmd_cd(const char *arg)
 {
     char path[FML_SHELL_PATH_MAX];
@@ -882,46 +882,51 @@ static int shell_vfs_read_uart(void *ctx, int arg, char *buf, unsigned cap)
     char baud[11];
 
     (void)ctx;
-    (void)arg;
-    if (fml_vfs_util_text(buf, cap, bsl_shell_label()) != 0) {
+    switch (arg) {
+    case 0: /* state: <label> <baud> 8N1 */
+        if (fml_vfs_util_text(buf, cap, bsl_shell_label()) != 0 ||
+            fml_vfs_util_append(buf, cap, " ") != 0 ||
+            fml_vfs_util_u32(baud, sizeof(baud), bsl_shell_baud()) != 0 ||
+            fml_vfs_util_append(buf, cap, baud) != 0) {
+            return -1;
+        }
+        return fml_vfs_util_append(buf, cap, " 8N1");
+    case 1: /* pins: TX/RX */
+        return fml_vfs_util_text(buf, cap, bsl_shell_pins());
+    case 2: /* stat: 运行期计数 */
+        if (shell_vfs_append_stat(
+                buf, cap, "rx_drop", bsl_shell_rx_dropped()) != 0 ||
+            shell_vfs_append_stat(
+                buf, cap, "rx_err", bsl_shell_rx_errors()) != 0) {
+            return -1;
+        }
+        return shell_vfs_append_stat(
+            buf, cap, "tx_drop", bsl_shell_tx_dropped());
+    default:
         return -1;
     }
-    if (fml_vfs_util_append(buf, cap, " ") != 0) {
-        return -1;
-    }
-    if (fml_vfs_util_u32(baud, sizeof(baud), bsl_shell_baud()) != 0) {
-        return -1;
-    }
-    if (fml_vfs_util_append(buf, cap, baud) != 0) {
-        return -1;
-    }
-    if (fml_vfs_util_append(buf, cap, " 8N1 ") != 0) {
-        return -1;
-    }
-    if (fml_vfs_util_append(buf, cap, bsl_shell_pins()) != 0) {
-        return -1;
-    }
-    if (shell_vfs_append_stat(
-            buf, cap, "rx_drop", bsl_shell_rx_dropped()) != 0) {
-        return -1;
-    }
-    if (shell_vfs_append_stat(
-            buf, cap, "rx_err", bsl_shell_rx_errors()) != 0) {
-        return -1;
-    }
-    return shell_vfs_append_stat(
-        buf, cap, "tx_drop", bsl_shell_tx_dropped());
 }
 
-static const fml_vfs_node_t s_fml_shell_vfs_uart_node = {
-    "/dev/uart/shell", "r", "shell UART",
-    shell_vfs_read_uart, 0,
-    0, 0, 9,
+static const fml_vfs_node_t s_fml_shell_vfs_uart_nodes[] = {
+    {"/dev/uart/shell/state", "r", "label baud 8N1",
+     shell_vfs_read_uart, 0,
+     0, 0, 9},
+    {"/dev/uart/shell/pins", "r", "TX/RX pins",
+     shell_vfs_read_uart, 0,
+     0, 1, 10},
+    {"/dev/uart/shell/stat", "r", "rx_drop rx_err tx_drop",
+     shell_vfs_read_uart, 0,
+     0, 2, 11},
 };
 
 static void __attribute__((constructor)) fml_shell_vfs_register_ctor(void)
 {
-    (void)fml_vfs_register(&s_fml_shell_vfs_uart_node);
+    unsigned i;
+
+    for (i = 0U; i < (sizeof(s_fml_shell_vfs_uart_nodes) /
+                     sizeof(s_fml_shell_vfs_uart_nodes[0])); i++) {
+        (void)fml_vfs_register(&s_fml_shell_vfs_uart_nodes[i]);
+    }
 }
 
 int fml_shell_init(void)

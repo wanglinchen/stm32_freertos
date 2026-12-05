@@ -176,7 +176,7 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
     return (int)BSL_OK;
 }
 
-/* ---- VFS 节点：/dev/tpad（原始 tick）、/dev/tpad/baseline、/dev/tpad/prox ---- */
+/* ---- VFS 节点：/dev/tpad/state（接近判定）、/dev/tpad/raw、/dev/tpad/baseline ---- */
 
 static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
@@ -206,15 +206,15 @@ static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_tpad_vfs_nodes[] = {
-    {"/dev/tpad", "r", "raw charge ticks",
+    {"/dev/tpad/state", "r", "proximity 0|1",
      fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 0, 8},
+     &s_fml_tpad_dev, 2, 13},
+    {"/dev/tpad/raw", "r", "raw charge ticks",
+     fml_tpad_vfs_read, 0,
+     &s_fml_tpad_dev, 0, 14},
     {"/dev/tpad/baseline", "r", "baseline ticks",
      fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 1, 9},
-    {"/dev/tpad/prox", "r", "proximity 0|1",
-     fml_tpad_vfs_read, 0,
-     &s_fml_tpad_dev, 2, 10},
+     &s_fml_tpad_dev, 1, 15},
 };
 
 static void __attribute__((constructor)) fml_tpad_vfs_register_ctor(void)

@@ -357,7 +357,7 @@ int fml_log_startup_banner(void)
  * 为什么要有它：`user` 档默认 `BSL_SERIAL_LOG_DEFAULT=0`，上电静默，唯一开关是
  * USART1 上的 `AT+LOG=1`。现场只接了 shell 那根线（USART3 / FT232）、或者对面是
  * 不发言的抓取器时，就没有任何入口能打开日志。这个节点把同一个开关复制到 shell
- * 控制面：`echo 1 > /dev/log` 等价 `AT+LOG=1`，`cat /dev/log` 等价 `AT+LOG?`。
+ * 控制面：`echo 1 > /dev/log/state` 等价 `AT+LOG=1`，`cat /dev/log/state` 等价 `AT+LOG?`。
  *
  * 它只管"打不打"，不管"打到哪"：日志仍走 USART1，所以 USART1 没接线时开了也看不见。
  * 要让日志从 shell 口出来，得换 writer，那是另一件事（两份 UART 驱动的结构项）。
@@ -394,8 +394,8 @@ static int fml_log_vfs_write(void *ctx, int arg, const char *value)
 }
 
 static const fml_vfs_node_t s_fml_log_vfs_node = {
-    "/dev/log", "rw", "USART1 log 0|1",
-    fml_log_vfs_read, fml_log_vfs_write, 0, 0, 10,
+    "/dev/log/state", "rw", "USART1 log 0|1",
+    fml_log_vfs_read, fml_log_vfs_write, 0, 0, 12,
 };
 
 static void __attribute__((constructor)) fml_log_vfs_register_ctor(void)

@@ -359,7 +359,7 @@ static int fml_led_vfs_write_channel(void *ctx, int arg, const char *value)
 }
 
 static const fml_vfs_node_t s_fml_led_vfs_nodes[] = {
-    {"/dev/led", "rw", "LED mode: auto|manual",
+    {"/dev/led/state", "rw", "LED mode auto|manual",
      fml_led_vfs_read_mode, fml_led_vfs_write_mode,
      &s_fml_led_dev, 0, 0},
     {"/dev/led/r", "rw", "LED red 0..100",

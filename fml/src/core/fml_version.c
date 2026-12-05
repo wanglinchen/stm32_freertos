@@ -49,7 +49,7 @@ static int fml_version_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_version_vfs_node = {
-    "/dev/version", "r", "firmware version",
+    "/dev/version/state", "r", "firmware version",
     fml_version_vfs_read, 0,
     0, 0, 8,
 };

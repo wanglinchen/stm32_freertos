@@ -14,7 +14,7 @@
  * 还要处理 EEPROM 不在位的板子（本板 24C02 是可选件）。UID 是芯片固化值，
  * 读一次就有，天然满足"唯一"和"重启不变"，掉电、刷机都不会把它弄丢。
  *
- * 节点 /dev/sn 只读；shell 的提示符把同一个字符串放在 ':' 前面
+ * 节点 /dev/sn/state 只读；shell 的提示符把同一个字符串放在 ':' 前面
  * （见 fml_shell.c 的 shell_prompt），一眼能看出手里是哪块板。
  */
 
@@ -73,9 +73,9 @@ static int sn_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_sn_node = {
-    "/dev/sn", "r", "board serial (from chip UID)",
+    "/dev/sn/state", "r", "board serial (from chip UID)",
     sn_vfs_read, 0,
-    0, 0, 14,
+    0, 0, 19,
 };
 
 static void __attribute__((constructor)) fml_sn_register_ctor(void)

@@ -135,7 +135,7 @@ static int fml_beep_vfs_write(void *ctx, int arg, const char *value)
 }
 
 static const fml_vfs_node_t s_fml_beep_vfs_node = {
-    "/dev/beep", "rw", "beep 0|1",
+    "/dev/beep/state", "rw", "beep 0|1",
     fml_beep_vfs_read, fml_beep_vfs_write,
     &s_fml_beep_dev, 0, 4,
 };

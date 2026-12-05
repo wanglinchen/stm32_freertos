@@ -334,10 +334,10 @@ static int fml_key_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 }
 
 static const fml_vfs_node_t s_fml_key_vfs_nodes[] = {
-    {"/dev/key/key1", "r", "KEY1 0|1",
+    {"/dev/key/key1/state", "r", "KEY1 0|1",
      fml_key_vfs_read, 0,
      &s_fml_key_dev, 0, 5},
-    {"/dev/key/key2", "r", "KEY2 0|1",
+    {"/dev/key/key2/state", "r", "KEY2 0|1",
      fml_key_vfs_read, 0,
      &s_fml_key_dev, 1, 6},
 };

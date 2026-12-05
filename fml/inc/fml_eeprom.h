@@ -7,7 +7,7 @@
  * EEPROM 功能层：把 bsl_eeprom 的字节读写包成 /dev 节点，并提供上电自检。
  *
  * 三个节点：
- *   /dev/eeprom/info      at24c02 256B | absent      —— 器件在不在（型号与容量来自 DTB）
+ *   /dev/eeprom/state     24c02 256B | absent      —— 器件在不在（型号与容量来自 DTB）
  *   /dev/eeprom/dump      前 24 字节的十六进制转储    —— 看一眼真实内容
  *   /dev/eeprom/selftest  1 | 0                      —— 写-回读-还原
  *
