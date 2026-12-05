@@ -249,24 +249,26 @@ static void shell_cmd_usart(char *args)
             shell_crlf();
             return;
         }
+        /* 整行必须按旧速率打完：换完再打，终端还停在旧速率上只收到乱码。
+         * 这行会先进 TX 环，bsl_uart_set_baud() 换 BRR 前先把它排空。 */
         shell_puts(bsl_shell_label());
         shell_puts(" 8N1 -> ");
         shell_put_u32(baud);
+        shell_puts(" (switch terminal, Enter for prompt)");
+        shell_crlf();
         rc = (int)bsl_shell_set_baud(baud);
         if (rc != 0) {
-            /* 失败时链路还停在旧速率，可以照常把原因和实际值打全。
-             * shell_err_name 自带前导空格，这里只写 "ERROR"。 */
-            shell_puts("ERROR");
+            /* 失败时链路仍停在旧速率，这一行照常读得到；shell_err_name
+             * 自带前导空格，这里只写 "ERROR"。 */
+            shell_puts("usart: ERROR");
             shell_puts(shell_err_name(rc));
             shell_puts(", keep ");
             shell_put_u32(bsl_shell_baud());
             shell_crlf();
             return;
         }
-        /* 这一行还在旧速率上：换完紧跟的提示符会变成乱码，所以只提示、不回
-         * 提示符。终端切到新速率后敲回车就能拿回 shell> 。 */
-        shell_puts(" (switch terminal, Enter for prompt)");
-        shell_crlf();
+        /* 换完了：提示符会按新速率发出，终端还没跟上，所以先不回提示符。
+         * 终端切到新速率后敲回车就能拿回 shell> 。 */
         s_fml_shell_hold_prompt = 1U;
         return;
     }
@@ -282,6 +284,7 @@ static void shell_cmd_usart(char *args)
     shell_puts(bsl_serial_label());
     shell_puts(" ");
     shell_put_u32(bsl_serial_baud());
+    shell_puts(" ");
     shell_node_status(rc);
 }
 
