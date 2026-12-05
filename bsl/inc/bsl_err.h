@@ -35,6 +35,16 @@ typedef enum {
     BSL_ERR_TPAD_TIMEOUT = -23, /* 放电或捕获超时：焊盘开路/短路/时基没跑 */
     BSL_ERR_TPAD_NOT_READY = -24,/* 未初始化就采样 */
     BSL_ERR_TPAD_RANGE = -25,   /* 基线落在合理窗口外：跳帽未盖/焊盘开路/时基错 */
+
+    BSL_ERR_I2C_NODE = -26,     /* i2c 节点缺失，或 scl-gpios/sda-gpios 不是 3 cell */
+    BSL_ERR_I2C_GPIO = -27,     /* gpios/phandle/端口/引脚解析失败 */
+    BSL_ERR_I2C_NACK = -28,     /* 地址或数据阶段从机没有回 ACK：器件不存在或地址错 */
+    BSL_ERR_I2C_BUS = -29,      /* 起始条件时 SCL/SDA 不为高：总线被从机拉死 */
+    BSL_ERR_I2C_NOT_READY = -30,/* 未初始化就收发 */
+
+    BSL_ERR_EEPROM_NODE = -31,  /* eeprom 节点缺失，或 reg 不是 7 位地址 */
+    BSL_ERR_EEPROM_RANGE = -32, /* 读写越界（offset+len 超过容量） */
+    BSL_ERR_EEPROM_NOT_READY = -33,
 } bsl_err_t;
 
 #endif

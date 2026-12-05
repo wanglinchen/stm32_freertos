@@ -13,6 +13,10 @@ config FML_SRC_FML_CORE
 	bool "fml_core.c"
 	default y
 
+config FML_SRC_FML_EEPROM
+	bool "fml_eeprom.c"
+	default y
+
 config FML_SRC_FML_KEY
 	bool "fml_key.c"
 	default y

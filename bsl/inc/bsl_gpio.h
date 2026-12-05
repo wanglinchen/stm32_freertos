@@ -17,6 +17,11 @@
  * 换板增删端口时漏改一处，就是"别的口都通、就这个口没反应"。 */
 void bsl_gpio_clock_enable(GPIO_TypeDef *port);
 
+/* DTB 的 gpios 引用给的是端口基址（&gpiob），设备文件要的是 GPIO_TypeDef*。
+ * beep/key/led/tpad 原先各有一份完全相同的 20 行 switch，本函数是唯一一份：
+ * 新增一个 A–K 之外的端口时漏改其中一份，症状是该设备单独失效。 */
+GPIO_TypeDef *bsl_gpio_port_from_base(uint32_t base);
+
 /* 数字输出，推挽/开漏由 mode 给。不在这里写初值：蜂鸣器高有效、
  * LED 共阳低亮，统一按 0 写会把蜂鸣器拉响。 */
 void bsl_gpio_output(GPIO_TypeDef *port, uint16_t pin, uint32_t mode,

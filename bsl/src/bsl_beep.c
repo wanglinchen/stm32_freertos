@@ -35,40 +35,6 @@ static bsl_node_t s_bsl_beep_node = {
     0,
 };
 
-static GPIO_TypeDef *port_from_base(uint32_t base)
-{
-    switch (base) {
-    case GPIOA_BASE:
-        return GPIOA;
-    case GPIOB_BASE:
-        return GPIOB;
-    case GPIOC_BASE:
-        return GPIOC;
-    case GPIOD_BASE:
-        return GPIOD;
-    case GPIOE_BASE:
-        return GPIOE;
-    case GPIOF_BASE:
-        return GPIOF;
-    case GPIOG_BASE:
-        return GPIOG;
-    case GPIOH_BASE:
-        return GPIOH;
-    case GPIOI_BASE:
-        return GPIOI;
-#ifdef GPIOJ_BASE
-    case GPIOJ_BASE:
-        return GPIOJ;
-#endif
-#ifdef GPIOK_BASE
-    case GPIOK_BASE:
-        return GPIOK;
-#endif
-    default:
-        return NULL;
-    }
-}
-
 /* 把 gpios = <&port pin flags> 与 active-low 解析成端口/引脚/极性。 */
 static bsl_err_t parse_beep(bsl_fdt_node_t node, beep_pin_t *out)
 {
@@ -88,7 +54,7 @@ static bsl_err_t parse_beep(bsl_fdt_node_t node, beep_pin_t *out)
     if (bsl_fdt_prop_u32(port_node, "reg", &base) == 0) {
         return BSL_ERR_BEEP_GPIO;
     }
-    port = port_from_base(base);
+    port = bsl_gpio_port_from_base(base);
     if (port == NULL || cells[1] > 15U) {
         return BSL_ERR_BEEP_GPIO;
     }

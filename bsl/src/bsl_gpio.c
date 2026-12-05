@@ -38,6 +38,40 @@ void bsl_gpio_clock_enable(GPIO_TypeDef *port)
     }
 }
 
+GPIO_TypeDef *bsl_gpio_port_from_base(uint32_t base)
+{
+    switch (base) {
+    case GPIOA_BASE:
+        return GPIOA;
+    case GPIOB_BASE:
+        return GPIOB;
+    case GPIOC_BASE:
+        return GPIOC;
+    case GPIOD_BASE:
+        return GPIOD;
+    case GPIOE_BASE:
+        return GPIOE;
+    case GPIOF_BASE:
+        return GPIOF;
+    case GPIOG_BASE:
+        return GPIOG;
+    case GPIOH_BASE:
+        return GPIOH;
+    case GPIOI_BASE:
+        return GPIOI;
+#ifdef GPIOJ_BASE
+    case GPIOJ_BASE:
+        return GPIOJ;
+#endif
+#ifdef GPIOK_BASE
+    case GPIOK_BASE:
+        return GPIOK;
+#endif
+    default:
+        return NULL;
+    }
+}
+
 void bsl_gpio_output(GPIO_TypeDef *port, uint16_t pin, uint32_t mode,
                      uint32_t pull)
 {

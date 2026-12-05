@@ -1,5 +1,6 @@
 #include "apl_core.h"
 #include "apl_log.h"
+#include "fml_eeprom.h"
 #include "fml_panic.h"
 #include "fml_tpad.h"
 #include "osl_boot.h"
@@ -44,6 +45,11 @@ int main(void)
          * 短路都会越界）。失败只打一行日志，不动 g_boot_stage —— 单颗非接触
          * 键异常不该把整机判成启动失败，读数仍可从 /dev/tpad* 继续查。 */
         (void)fml_tpad_selftest();
+
+        /* EEPROM 上电自检：初始化 I2C1 + 发地址探测。器件不在（NACK/总线被
+         * 拉死）只打一行错误，同样不动 g_boot_stage —— 一块可选存储芯片缺失
+         * 不该让整机起不来，读写仍可用 /dev/eeprom 下的节点单独复查。 */
+        (void)fml_eeprom_selftest();
 
         /* 按 apl_core 任务链表遍历创建全部 app 任务（当前 4 个：led/key/at/shell）；
          * 创建失败等于少一条腿，写 4（粘滞失败态）后直接 fml_panic(4)：三灯播报

@@ -44,40 +44,6 @@ static tpad_cfg_t s_cfg;
 static uint32_t s_tick_hz;
 static uint8_t s_ready;
 
-static GPIO_TypeDef *port_from_base(uint32_t base)
-{
-    switch (base) {
-    case GPIOA_BASE:
-        return GPIOA;
-    case GPIOB_BASE:
-        return GPIOB;
-    case GPIOC_BASE:
-        return GPIOC;
-    case GPIOD_BASE:
-        return GPIOD;
-    case GPIOE_BASE:
-        return GPIOE;
-    case GPIOF_BASE:
-        return GPIOF;
-    case GPIOG_BASE:
-        return GPIOG;
-    case GPIOH_BASE:
-        return GPIOH;
-    case GPIOI_BASE:
-        return GPIOI;
-#ifdef GPIOJ_BASE
-    case GPIOJ_BASE:
-        return GPIOJ;
-#endif
-#ifdef GPIOK_BASE
-    case GPIOK_BASE:
-        return GPIOK;
-#endif
-    default:
-        return NULL;
-    }
-}
-
 /* TIM2 在 APB1 上；APB1 预分频不为 1 时，定时器时钟是 PCLK1 的两倍。 */
 static uint32_t tim2_clock_hz(void)
 {
@@ -114,7 +80,7 @@ static bsl_err_t tpad_parse(tpad_cfg_t *out)
     if (port_node == NULL || bsl_fdt_prop_u32(port_node, "reg", &base) == 0) {
         return BSL_ERR_TPAD_GPIO;
     }
-    port = port_from_base(base);
+    port = bsl_gpio_port_from_base(base);
     if (port == NULL || cells[1] > 15U) {
         return BSL_ERR_TPAD_GPIO;
     }

@@ -9,12 +9,20 @@ config BSL_SRC_BSL_CORE
 	bool "bsl_core.c"
 	default y
 
+config BSL_SRC_BSL_EEPROM
+	bool "bsl_eeprom.c"
+	default y
+
 config BSL_SRC_BSL_FDT
 	bool "bsl_fdt.c"
 	default y
 
 config BSL_SRC_BSL_GPIO
 	bool "bsl_gpio.c"
+	default y
+
+config BSL_SRC_BSL_I2C
+	bool "bsl_i2c.c"
 	default y
 
 config BSL_SRC_BSL_KEY

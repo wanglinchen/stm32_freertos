@@ -1,0 +1,249 @@
+/* EEPROM 功能层：fml_eeprom.c
+ * 在 bsl_eeprom 的字节读写上做三件事：器件探测、内容转储、写-回读自检，
+ * 并各挂一个 /dev 节点供 shell 的 cat 直接看。参数分区、掉电保存策略不在本层。
+ */
+
+#include "fml_eeprom.h"
+#include "fml_vfs.h"
+
+#include "fml_core.h"
+#include "fml_log.h"
+#include "fml_vfs_util.h"
+
+#include <stdint.h>
+
+/* cat 的单次读缓冲是 80 字节，24 字节转储正好 72 个字符，留得下换行和 NUL。 */
+#define FML_EEPROM_DUMP_LEN 24U
+/* 自检占用末尾 8 字节：写模式、回读比对、再把原值写回去。 */
+#define FML_EEPROM_SELFTEST_LEN 8U
+
+struct fml_eeprom_dev {
+    bsl_eeprom_handle_t bsl;
+    uint8_t ready;
+};
+
+static struct fml_eeprom_dev s_fml_eeprom_dev = {
+    0, 0U,
+};
+
+static const char *eeprom_err_text(int rc)
+{
+    switch (rc) {
+    case (int)BSL_ERR_EEPROM_NODE:
+        return "node/reg invalid";
+    case (int)BSL_ERR_EEPROM_RANGE:
+        return "offset+len beyond 256";
+    case (int)BSL_ERR_EEPROM_NOT_READY:
+        return "not initialized";
+    case (int)BSL_ERR_I2C_NACK:
+        return "no ACK: eeprom absent or address wrong";
+    case (int)BSL_ERR_I2C_BUS:
+        return "bus stuck low: SDA held by slave";
+    case (int)BSL_ERR_I2C_NODE:
+        return "i2c node missing";
+    case (int)BSL_ERR_I2C_GPIO:
+        return "i2c gpios invalid";
+    case (int)BSL_ERR_I2C_NOT_READY:
+        return "i2c bus not initialized";
+    default:
+        return "init failed";
+    }
+}
+
+static int fml_eeprom_dev_init(fml_eeprom_handle_t self)
+{
+    int rc;
+
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (self->bsl == 0) {
+        self->bsl = bsl_eeprom_open();
+    }
+    if (self->bsl == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    rc = (int)bsl_eeprom_handle_init(self->bsl);
+    if (rc != (int)BSL_OK) {
+        return rc;
+    }
+    self->ready = 1U;
+    return (int)BSL_OK;
+}
+
+/* 写模式 → 回读比对 → 无论成败都把原值写回。返回 1 通过、0 失败。 */
+static int fml_eeprom_dev_selftest(fml_eeprom_handle_t self)
+{
+    static const uint8_t pattern[FML_EEPROM_SELFTEST_LEN] = {
+        0xA5U, 0x5AU, 0x3CU, 0xC3U, 0x0FU, 0xF0U, 0xE7U, 0x18U,
+    };
+    uint8_t saved[FML_EEPROM_SELFTEST_LEN];
+    uint8_t verify[FML_EEPROM_SELFTEST_LEN];
+    uint16_t base = (uint16_t)(BSL_EEPROM_SIZE - FML_EEPROM_SELFTEST_LEN);
+    unsigned i;
+    int ok = 1;
+
+    if (self == 0 || self->ready == 0U || self->bsl == 0) {
+        return 0;
+    }
+    if (bsl_eeprom_handle_read(self->bsl, base, saved, FML_EEPROM_SELFTEST_LEN)
+        != (int)BSL_OK) {
+        return 0;
+    }
+    if (bsl_eeprom_handle_write(self->bsl, base, pattern, FML_EEPROM_SELFTEST_LEN)
+        != (int)BSL_OK) {
+        return 0;
+    }
+    if (bsl_eeprom_handle_read(self->bsl, base, verify, FML_EEPROM_SELFTEST_LEN)
+        != (int)BSL_OK) {
+        (void)bsl_eeprom_handle_write(self->bsl, base, saved,
+                                      FML_EEPROM_SELFTEST_LEN);
+        return 0;
+    }
+    for (i = 0U; i < FML_EEPROM_SELFTEST_LEN; i++) {
+        if (verify[i] != pattern[i]) {
+            ok = 0;
+            break;
+        }
+    }
+    (void)bsl_eeprom_handle_write(self->bsl, base, saved, FML_EEPROM_SELFTEST_LEN);
+    return ok;
+}
+
+/* ---- VFS 节点 ---- */
+
+static int eeprom_append_hex(char *buf, unsigned cap, uint8_t value)
+{
+    static const char hex_digits[] = "0123456789ABCDEF";
+    char text[3];
+
+    text[0] = hex_digits[value >> 4];
+    text[1] = hex_digits[value & 0x0FU];
+    text[2] = '\0';
+    return fml_vfs_util_append(buf, cap, text);
+}
+
+static int fml_eeprom_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+{
+    fml_eeprom_handle_t self = (fml_eeprom_handle_t)ctx;
+    uint8_t dump[FML_EEPROM_DUMP_LEN];
+    unsigned i;
+    int rc;
+
+    if (self == 0 || buf == 0 || cap == 0U) {
+        return -1;
+    }
+
+    switch (arg) {
+    case 0: /* info：只做地址探测，不读数据 */
+        if (fml_eeprom_dev_init(self) != (int)BSL_OK ||
+            bsl_eeprom_handle_probe(self->bsl) != (int)BSL_OK) {
+            return fml_vfs_util_text(buf, cap, "absent");
+        }
+        return fml_vfs_util_text(buf, cap, "at24c02 256B");
+
+    case 1: /* dump：从 0 起转储 24 字节 */
+        if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
+            return fml_vfs_util_text(buf, cap, "absent");
+        }
+        rc = (int)bsl_eeprom_handle_read(self->bsl, 0U, dump,
+                                         FML_EEPROM_DUMP_LEN);
+        if (rc != (int)BSL_OK) {
+            return fml_vfs_util_text(buf, cap, eeprom_err_text(rc));
+        }
+        buf[0] = '\0';
+        for (i = 0U; i < FML_EEPROM_DUMP_LEN; i++) {
+            if (i != 0U && fml_vfs_util_append(buf, cap, " ") != 0) {
+                return -1;
+            }
+            if (eeprom_append_hex(buf, cap, dump[i]) != 0) {
+                return -1;
+            }
+        }
+        return 0;
+
+    case 2: /* selftest：初始化失败或比对失败都如实回 0 */
+        if (fml_eeprom_dev_init(self) != (int)BSL_OK) {
+            return fml_vfs_util_u32(buf, cap, 0U);
+        }
+        return fml_vfs_util_u32(buf, cap,
+                               (uint32_t)((fml_eeprom_dev_selftest(self) != 0)
+                                              ? 1U : 0U));
+
+    default:
+        return -1;
+    }
+}
+
+static const fml_vfs_node_t s_fml_eeprom_vfs_nodes[] = {
+    {"/dev/eeprom/info", "r", "probe: at24c02 256B | absent",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 0, 11},
+    {"/dev/eeprom/dump", "r", "first 24 bytes in hex",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 1, 12},
+    {"/dev/eeprom/selftest", "r", "write-read-restore 1|0",
+     fml_eeprom_vfs_read, 0, &s_fml_eeprom_dev, 2, 13},
+};
+
+static void __attribute__((constructor)) fml_eeprom_vfs_register_ctor(void)
+{
+    unsigned i;
+
+    for (i = 0U; i < (unsigned)(sizeof(s_fml_eeprom_vfs_nodes) /
+                               sizeof(s_fml_eeprom_vfs_nodes[0])); i++) {
+        (void)fml_vfs_register(&s_fml_eeprom_vfs_nodes[i]);
+    }
+}
+
+static fml_node_t s_fml_eeprom_node = {
+    "eeprom",
+    &s_fml_eeprom_dev,
+    0,
+};
+
+static void __attribute__((constructor)) fml_eeprom_register_node_ctor(void)
+{
+    fml_eeprom_register_node();
+}
+
+fml_eeprom_handle_t fml_eeprom_open(void)
+{
+    const fml_node_t *node;
+
+    fml_eeprom_register_node();
+    node = fml_core_find_node("eeprom");
+    if (node == 0 || node->data == 0) {
+        return 0;
+    }
+    return (fml_eeprom_handle_t)node->data;
+}
+
+int fml_eeprom_handle_init(fml_eeprom_handle_t self)
+{
+    if (self == 0) {
+        return (int)BSL_ERR_INVAL;
+    }
+    return fml_eeprom_dev_init(self);
+}
+
+void fml_eeprom_register_node(void)
+{
+    (void)fml_core_register_node(&s_fml_eeprom_node);
+}
+
+int fml_eeprom_selftest(void)
+{
+    fml_eeprom_handle_t self = fml_eeprom_open();
+    int rc = fml_eeprom_handle_init(self);
+
+    if (rc != (int)BSL_OK) {
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eeprom", eeprom_err_text(rc));
+        return rc;
+    }
+    rc = (int)bsl_eeprom_handle_probe(s_fml_eeprom_dev.bsl);
+    if (rc != (int)BSL_OK) {
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eeprom", eeprom_err_text(rc));
+        return rc;
+    }
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "eeprom", "at24c02 256B ready");
+    return 0;
+}

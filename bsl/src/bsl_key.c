@@ -27,40 +27,6 @@ typedef struct {
 static key_pin_t s_keys[BSL_KEY_COUNT];
 static uint8_t s_ready;
 
-static GPIO_TypeDef *port_from_base(uint32_t base)
-{
-    switch (base) {
-    case GPIOA_BASE:
-        return GPIOA;
-    case GPIOB_BASE:
-        return GPIOB;
-    case GPIOC_BASE:
-        return GPIOC;
-    case GPIOD_BASE:
-        return GPIOD;
-    case GPIOE_BASE:
-        return GPIOE;
-    case GPIOF_BASE:
-        return GPIOF;
-    case GPIOG_BASE:
-        return GPIOG;
-    case GPIOH_BASE:
-        return GPIOH;
-    case GPIOI_BASE:
-        return GPIOI;
-#ifdef GPIOJ_BASE
-    case GPIOJ_BASE:
-        return GPIOJ;
-#endif
-#ifdef GPIOK_BASE
-    case GPIOK_BASE:
-        return GPIOK;
-#endif
-    default:
-        return NULL;
-    }
-}
-
 /* 节点名/ key-id -> 槽位：认 KEY1/KEY2，也认 DTS 的 key-key1/key-key2。 */
 static int key_slot_from_name(const char *name)
 {
@@ -104,7 +70,7 @@ static bsl_err_t parse_key(bsl_fdt_node_t node, key_pin_t *out)
     if (bsl_fdt_prop_u32(port_node, "reg", &base) == 0) {
         return BSL_ERR_KEY_GPIO;
     }
-    port = port_from_base(base);
+    port = bsl_gpio_port_from_base(base);
     if (port == NULL || cells[1] > 15U) {
         return BSL_ERR_KEY_GPIO;
     }
