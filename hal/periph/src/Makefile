@@ -10,13 +10,13 @@ include $(PROJECT_ROOT)/toolchain.make
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
+-include $(BUILD_DIR)/hal/periph/src/hal_log.d
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal.d
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_adc.d
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_adc_ex.d
@@ -85,6 +85,21 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_uart.d
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_usart.d
 -include $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_wwdg.d
+
+ifeq ($(CONFIG_HAL),y)
+ifeq ($(CONFIG_HAL_PERIPH),y)
+ifeq ($(CONFIG_HAL_PERIPH_SRC),y)
+ifeq ($(CONFIG_HAL_PERIPH_SRC_HAL_LOG),y)
+LOCAL_OBJS += $(BUILD_DIR)/hal/periph/src/hal_log.o
+$(BUILD_DIR)/hal/periph/src/hal_log.o: $(PROJECT_ROOT)/hal/periph/src/hal_log.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/hal/periph/src/hal_log.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/hal/periph/src/hal_log.d
+endif
+endif
+endif
+endif
 
 ifeq ($(CONFIG_HAL),y)
 ifeq ($(CONFIG_HAL_PERIPH),y)

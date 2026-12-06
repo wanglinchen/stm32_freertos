@@ -10,19 +10,13 @@ include $(PROJECT_ROOT)/toolchain.make
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
--include $(BUILD_DIR)/hal/hal_log.d
-
 ARCHIVE_OBJS :=
-ifeq ($(CONFIG_HAL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/hal/hal_log.o
-endif
 ifeq ($(CONFIG_HAL),y)
 ifeq ($(CONFIG_HAL_CHIP),y)
 ifeq ($(CONFIG_HAL_CHIP_STARTUP),y)
@@ -30,6 +24,15 @@ ifeq ($(CONFIG_HAL_CHIP_STARTUP_SRC),y)
 ifeq ($(CONFIG_HAL_CHIP_STARTUP_SRC_SYSTEM_STM32F4XX),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/hal/chip/startup/src/system_stm32f4xx.o
 endif
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_HAL),y)
+ifeq ($(CONFIG_HAL_PERIPH),y)
+ifeq ($(CONFIG_HAL_PERIPH_SRC),y)
+ifeq ($(CONFIG_HAL_PERIPH_SRC_HAL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/hal/periph/src/hal_log.o
 endif
 endif
 endif
@@ -645,15 +648,6 @@ ARCHIVE_OBJS += $(BUILD_DIR)/hal/periph/src/stm32f4xx_hal_wwdg.o
 endif
 endif
 endif
-endif
-
-ifeq ($(CONFIG_HAL),y)
-LOCAL_OBJS += $(BUILD_DIR)/hal/hal_log.o
-$(BUILD_DIR)/hal/hal_log.o: $(PROJECT_ROOT)/hal/hal_log.c $(FLAG_DEPS)
-	@mkdir -p $(dir $@)
-	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/hal/hal_log.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/hal/hal_log.d
 endif
 
 .PHONY: all clean subdirs

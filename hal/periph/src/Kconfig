@@ -1,6 +1,10 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "src"
 
+config HAL_PERIPH_SRC_HAL_LOG
+	bool "hal_log.c"
+	default y
+
 config HAL_PERIPH_SRC_STM32F4XX_HAL
 	bool "stm32f4xx_hal.c"
 	default y
