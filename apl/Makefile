@@ -22,33 +22,15 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/app/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_APP),y)
-ifeq ($(CONFIG_APL_APP_SRC),y)
-ifeq ($(CONFIG_APL_APP_SRC_APL_KEY),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/app/src/apl_key.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_APP),y)
-ifeq ($(CONFIG_APL_APP_SRC),y)
-ifeq ($(CONFIG_APL_APP_SRC_APL_LED),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/app/src/apl_led.o
-endif
-endif
-endif
-endif
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_COMM),y)
 ifeq ($(CONFIG_APL_COMM_SRC),y)
@@ -94,6 +76,24 @@ endif
 endif
 endif
 endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_key.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_LED),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_led.o
+endif
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 
@@ -103,9 +103,9 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/app all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/comm all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/core all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/hmi all
 
 $(LIB): $(ARCHIVE_OBJS)
 	@mkdir -p $(dir $@)

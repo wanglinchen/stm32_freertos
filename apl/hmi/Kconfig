@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "app"
+menu "hmi"
 
-config APL_APP_SRC
+config APL_HMI_SRC
 	bool "src"
 	default y
-if APL_APP_SRC
-source "apl/app/src/Kconfig"
+if APL_HMI_SRC
+source "apl/hmi/src/Kconfig"
 endif
 
 endmenu

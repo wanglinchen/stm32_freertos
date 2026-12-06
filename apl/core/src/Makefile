@@ -22,9 +22,9 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/app/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)

@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "src"
 
-config APL_APP_SRC_APL_KEY
+config APL_HMI_SRC_APL_KEY
 	bool "apl_key.c"
 	default y
 
-config APL_APP_SRC_APL_LED
+config APL_HMI_SRC_APL_LED
 	bool "apl_led.c"
 	default y
 

@@ -22,42 +22,42 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/app/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
--include $(BUILD_DIR)/apl/app/src/apl_key.d
--include $(BUILD_DIR)/apl/app/src/apl_led.d
+-include $(BUILD_DIR)/apl/hmi/src/apl_key.d
+-include $(BUILD_DIR)/apl/hmi/src/apl_led.d
 
 ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_APP),y)
-ifeq ($(CONFIG_APL_APP_SRC),y)
-ifeq ($(CONFIG_APL_APP_SRC_APL_KEY),y)
-LOCAL_OBJS += $(BUILD_DIR)/apl/app/src/apl_key.o
-$(BUILD_DIR)/apl/app/src/apl_key.o: $(PROJECT_ROOT)/apl/app/src/apl_key.c $(FLAG_DEPS)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_KEY),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_key.o
+$(BUILD_DIR)/apl/hmi/src/apl_key.o: $(PROJECT_ROOT)/apl/hmi/src/apl_key.c $(FLAG_DEPS)
 	@mkdir -p $(dir $@)
 	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/app/src/apl_key.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/app/src/apl_key.d
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/hmi/src/apl_key.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/hmi/src/apl_key.d
 endif
 endif
 endif
 endif
 
 ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_APP),y)
-ifeq ($(CONFIG_APL_APP_SRC),y)
-ifeq ($(CONFIG_APL_APP_SRC_APL_LED),y)
-LOCAL_OBJS += $(BUILD_DIR)/apl/app/src/apl_led.o
-$(BUILD_DIR)/apl/app/src/apl_led.o: $(PROJECT_ROOT)/apl/app/src/apl_led.c $(FLAG_DEPS)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_LED),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_led.o
+$(BUILD_DIR)/apl/hmi/src/apl_led.o: $(PROJECT_ROOT)/apl/hmi/src/apl_led.c $(FLAG_DEPS)
 	@mkdir -p $(dir $@)
 	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/app/src/apl_led.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/app/src/apl_led.d
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/hmi/src/apl_led.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/hmi/src/apl_led.d
 endif
 endif
 endif
@@ -68,4 +68,4 @@ endif
 all: $(LOCAL_OBJS)
 
 clean:
-	@$(PYTHON_RM) "$(BUILD_DIR)/apl/app/src"
+	@$(PYTHON_RM) "$(BUILD_DIR)/apl/hmi/src"
