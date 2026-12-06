@@ -3,32 +3,43 @@
 应用层：决定「为什么」。红灯在报警时闪几下、短按唤醒长按息屏、五秒双键进维护模式，这些是业务；
 具体亮度曲线在 `fml_led`，引脚极性在 `bsl_led`，寄存器在 `hal`。本层不写寄存器、不解析协议、不算阈值。
 
-**依赖方向**：`apl` → `fml`（8 处）、`apl` → `osl`（15 处，主要是任务、延迟、临界区与 panic 兜底）。
+**依赖方向**：`apl` → `fml`（9 处）、`apl` → `osl`（16 处，主要是任务、延迟、临界区与 panic 兜底）。
 `apl` 不许直接 include `bsl` / `hal` 的头——要用板级能力，先问 `fml` 有没有对应功能接口。
 
 ## 目录一览
 
 | 目录 | 放什么 |
 |---|---|
-| `apl/core` | 入口 `main.c` 与任务节点链表（层骨架） |
+| `apl/main` | 唯一入口 `main.c`：点火顺序与启动阶段码 |
+| `apl/core` | 核心节点链表与核心初始化（`apl_core`） |
 | `apl/hmi` | 人机交互业务：按键映射、LED 组合入口 |
 | `apl/debug` | 调试面：AT 通道任务、shell 控制台任务、`[APL][模块]` 日志门面 |
 
-三个目录的名字都是**功能域**，不是「这一层」的同义词——`apl` 整层都是应用，再叫 `app` 等于没分类。
-`hmi` 是「人和板子打交道」（按键、指示），`debug` 是「给开发者看的输出与入口」（AT 通道、shell 控制台、
-日志门面），`core` 是层骨架（入口、任务链）。`fml` 里对应的域叫 `hmi` / `comm`：**同名不是硬约束，语义对得上才是**
+四个目录的名字都是**功能域**，不是「这一层」的同义词——`apl` 整层都是应用，再叫 `app` 等于没分类。
+`main` 是「按顺序点火」（启动阶段码、banner、建任务、起调度器），`core` 是「任务节点链表与核心初始化」
+（`apl_task_t` 的登记与遍历、`apl_core_init()` 转发 `fml_core_init()`），`hmi` 是「人和板子打交道」（按键、指示），
+`debug` 是「给开发者看的输出与入口」（AT 通道、shell 控制台、日志门面）。
+
+入口单独成目录的理由是**关注点**：`main.c` 只该回答"先做什么、后做什么、失败落哪个码"；链表是数据结构，
+读它的人要的是"节点怎么挂、怎么遍历"。两件事混在一个文件里，第十八轮试过，代价是 `apl_core.h` 的实现在
+别的目录、看接口得翻入口文件。`fml` 里对应的域叫 `hmi` / `comm`：**同名不是硬约束，语义对得上才是**
 ——`fml/comm` 放的是「协议怎么解析」（AT 语法、shell 命令表），`apl/debug` 放的是「调试面怎么跑起来」，
 一个偏协议、一个偏运维，硬凑同名反而会把 shell 命令表塞进 apl。往 `debug` 里加业务判断，一周后就会有人问
 「为什么 AT 任务里在算按键长按」。
 
 ## 文件清单
 
+### main
+
+| 文件 | 职责 | 开关 |
+|---|---|---|
+| `apl/main/inc/main.h` + `apl/main/src/main.c` | 唯一入口：`HAL_Init` → `osl_boot` → `bsl_core` → `fml_core` → `apl_core_init` → `start_tasks` → 启动调度器；失败只落 `g_boot_stage`（粘滞），只有 HAL 失败与任务创建失败才 panic。头里只有 `int main(void)` 一条声明——存在的意义是让入口也遵守「`.c` 与 `.h` 配对、首 include 是自己的头」，入口没有豁免 | `CONFIG_APL_MAIN_SRC_MAIN` |
+
 ### core
 
 | 文件 | 职责 | 开关 |
 |---|---|---|
-| `apl/core/src/main.c` | 唯一入口：`HAL_Init` → `osl_boot` → `bsl_core` → `fml_core` → `apl_core_init` → `start_tasks` → 启动调度器；后半段是本层的任务链表实现。入口文件没有同名头（白名单例外） | `CONFIG_APL_CORE_SRC_MAIN` |
-| `apl/core/inc/apl_core.h` + `apl/core/src/main.c` | 任务节点：每个 app 模块提供 `static apl_task_t`，`apl_core_register_task()` 只改链表指针、不 malloc；`apl_core_start_tasks()` 遍历链表建任务。**实现在 `main.c` 里**——链表只有入口一个使用者，注册全发生在调度器启动前，拆成两份文件只会多一层「构造函数与 main 谁先跑」的疑问；`apl_core.h` 只留类型与声明（`_HEADER_ONLY_OK` 白名单） | `CONFIG_APL_CORE_SRC_MAIN` |
+| `apl/core/inc/apl_core.h` + `apl/core/src/apl_core.c` | 任务节点：每个 app 模块提供 `static apl_task_t`，`apl_core_register_task()` 只改链表指针、不 malloc；`apl_core_start_tasks()` 遍历链表建任务；`apl_core_init()` 只转发 `fml_core_init()`，入口不直接碰 fml/bsl。按任务名去重（`g_panic_record.task_name` 要能唯一定位到任务） | `CONFIG_APL_CORE_SRC_APL_CORE` |
 
 ### hmi
 

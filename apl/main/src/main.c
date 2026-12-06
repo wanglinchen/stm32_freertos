@@ -2,10 +2,12 @@
  * 启动链 main → apl_core_init → fml_core → bsl_core，四个 app 任务在调度器起来后各自就绪；
  * 失败只落 g_boot_stage（粘滞），不在这里直接 panic 除 HAL 失败与任务创建失败外的情形。
  *
- * 任务节点链表也在这个文件里：链表只有入口一个使用者，注册发生在调度器启动前，
- * 拆成独立 TU 只会多一个"谁先执行"的疑问（构造函数 vs main）。apl_core.h 只留
- * 类型与声明，实现在下面。
+ * 本文件只做「按顺序点火」：任务链表的实现搬回了 apl_core.c（`apl/main` 只放入口，
+ * `apl/core` 放链表与核心初始化），这样 apl_core.h 又有了自己的实现文件，
+ * 不再是"声明在 core、实现藏在 main"的跨目录特例。
  */
+#include "main.h"
+
 #include "apl_core.h"
 
 #include "fml_core.h"
@@ -68,79 +70,4 @@ int main(void)
     fml_panic(1U);
     for (;;) {
     }
-}
-
-/* ---- 任务节点链表 ---------------------------------------------------------
- * 公共接口维护一条静态侵入式链表；apl_led.c / apl_key.c / apl_at.c / apl_shell.c
- * 在各自的构造函数里登记任务。所有注册都发生在调度器启动前，链表不需要并发保护。
- */
-
-static apl_task_t *s_task_head;
-static apl_task_t *s_task_tail;
-
-static int apl_name_eq(const char *a, const char *b)
-{
-    if (a == 0 || b == 0) {
-        return 0;
-    }
-    while (*a != '\0' && *a == *b) {
-        a++;
-        b++;
-    }
-    return (*a == '\0') && (*b == '\0');
-}
-
-int apl_core_register_task(apl_task_t *task)
-{
-    const apl_task_t *p;
-
-    if (task == 0 || task->name == 0 || task->entry == 0) {
-        return 1;
-    }
-    for (p = s_task_head; p != 0; p = p->next) {
-        /* 名字就是 FreeRTOS 里的 pxTaskGetName()，也是 g_panic_record.task_name
-         * 的内容。允许同名不同入口，会让"栈溢出发生在哪个任务"在记录里无法
-         * 区分（两个任务共用同一行名字），所以按名字去重，不看 entry。 */
-        if (p == task || apl_name_eq(p->name, task->name)) {
-            return 1;
-        }
-    }
-    task->next = 0;
-    if (s_task_tail == 0) {
-        s_task_head = task;
-    } else {
-        s_task_tail->next = task;
-    }
-    s_task_tail = task;
-    return 0;
-}
-
-int apl_core_init(void)
-{
-    return fml_core_init();
-}
-
-int apl_core_start_tasks(void)
-{
-    const apl_task_t *task;
-    uint32_t failed = 0U;
-
-    if (s_task_head == 0) {
-        return 1;
-    }
-    for (task = s_task_head; task != 0; task = task->next) {
-        if (task->entry == 0) {
-            failed++;
-            continue;
-        }
-        if (osl_thread_create(
-                task->entry,
-                task->name,
-                task->stack_words,
-                0,
-                task->priority) != 0) {
-            failed++;
-        }
-    }
-    return (failed == 0U) ? 0 : 1;
 }

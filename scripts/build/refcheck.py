@@ -418,13 +418,10 @@ _HEADER_ONLY_OK = {
     "bsl/core/inc/bsl_err.h": "错误码枚举，没有实现",
     "osl/core/inc/FreeRTOSConfig.h": "FreeRTOS 约定的配置头名",
     "osl/core/inc/osl_alloc_guard.h": "靠 -include 注入的 poison 守卫",
-    "apl/core/inc/apl_core.h": "任务链表接口，实现在同层的入口 TU（main.c）",
 }
 
 # 源文件白名单：允许"只有 .c、没有同名 .h"。
-_SOURCE_ONLY_OK = {
-    "apl/core/src/main.c": "程序入口，没有对外声明",
-}
+_SOURCE_ONLY_OK: dict[str, str] = {}
 
 # 大文件判定：> _BIG_FILE_LINES 只是"该看一眼"的信号，不是"必须拆"。
 # 拆不拆的判据是「同一文件里有没有两条以上互不共用状态的职责」——拆开要把

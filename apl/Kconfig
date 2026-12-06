@@ -22,4 +22,11 @@ if APL_HMI
 source "apl/hmi/Kconfig"
 endif
 
+config APL_MAIN
+	bool "main"
+	default y
+if APL_MAIN
+source "apl/main/Kconfig"
+endif
+
 endmenu

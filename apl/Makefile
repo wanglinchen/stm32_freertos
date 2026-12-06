@@ -25,6 +25,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/debug/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/main/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
@@ -34,8 +35,8 @@ ARCHIVE_OBJS :=
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_CORE),y)
 ifeq ($(CONFIG_APL_CORE_SRC),y)
-ifeq ($(CONFIG_APL_CORE_SRC_MAIN),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/main.o
+ifeq ($(CONFIG_APL_CORE_SRC_APL_CORE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/apl_core.o
 endif
 endif
 endif
@@ -85,6 +86,15 @@ endif
 endif
 endif
 endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_MAIN),y)
+ifeq ($(CONFIG_APL_MAIN_SRC),y)
+ifeq ($(CONFIG_APL_MAIN_SRC_MAIN),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/main/src/main.o
+endif
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 
@@ -97,6 +107,7 @@ subdirs:
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/core all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/debug all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/hmi all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/main all
 
 $(LIB): $(ARCHIVE_OBJS)
 	@mkdir -p $(dir $@)

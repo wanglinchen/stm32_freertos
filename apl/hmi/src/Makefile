@@ -25,6 +25,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/debug/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/main/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
