@@ -266,6 +266,7 @@ static int fml_key_dev_poll(fml_key_handle_t self,
 static fml_node_t s_fml_key_node = {
     "key",
     &s_fml_key_dev,
+    0,   /* 同 led：由 apl_key 任务初始化，这里不自初始化 */
     0,
 };
 

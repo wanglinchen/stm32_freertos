@@ -227,9 +227,20 @@ static void __attribute__((constructor)) fml_tpad_vfs_register_ctor(void)
     }
 }
 
+/* 自初始化钩子：早先 main() 直接调 fml_tpad_selftest()，于是 tpad 想被裁掉
+ * 就得改 main。自检失败只打日志（单颗非接触键异常不该把整机判成启动失败），
+ * 所以这里返回 0，失败计数靠日志看。 */
+static int fml_tpad_node_init(void *data)
+{
+    (void)data;
+    (void)fml_tpad_selftest();
+    return 0;
+}
+
 static fml_node_t s_fml_tpad_node = {
     "tpad",
     &s_fml_tpad_dev,
+    fml_tpad_node_init,
     0,
 };
 

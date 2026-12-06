@@ -27,7 +27,6 @@
 #include "fml_vfs.h"
 
 #include "bsl_shell.h"
-#include "fml_beep.h"
 #include "fml_sn.h"
 
 #include "fml_vfs_util.h"
@@ -229,9 +228,10 @@ int fml_shell_init(void)
         return rc;
     }
 
-    /* beep 没有独立 app 任务，仍由 shell 在启动阶段完成一次初始化；
-     * LED/key 的初始化权分别归 apl_led / apl_key，shell 不重复初始化。 */
-    (void)fml_beep_init();
+    /* beep 不再由 shell 初始化：它在 fml_beep.c 里登记了 init 钩子，由
+     * fml_core_init() 的节点遍历跑。shell 一认 beep，就变成"裁 shell 顺带
+     * 裁掉 beep 的初始化"，那正是要消除的耦合。
+     * LED/key 的初始化权分别归 apl_led / apl_key，shell 同样不碰。 */
 
     shell_line_reset();
     shell_banner();

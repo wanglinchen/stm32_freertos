@@ -3,10 +3,8 @@
  * 失败只落 g_boot_stage（粘滞），不在这里直接 panic 除 HAL 失败与任务创建失败外的情形。
  */
 #include "apl_core.h"
-#include "fml_eeprom.h"
 #include "fml_log.h"
 #include "fml_panic.h"
-#include "fml_tpad.h"
 #include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_thread.h"
@@ -45,15 +43,10 @@ int main(void)
             osl_boot_stage_note(OSL_BOOT_STAGE_AT_FAIL);
         }
 
-        /* 电容键上电自检：只判基线是否落在合理窗口（J78 跳帽未盖、焊盘开路/
-         * 短路都会越界）。失败只打一行日志，不动 g_boot_stage —— 单颗非接触
-         * 键异常不该把整机判成启动失败，读数仍可从 /dev/tpad* 继续查。 */
-        (void)fml_tpad_selftest();
-
-        /* EEPROM 上电自检：初始化 I2C1 + 发地址探测。器件不在（NACK/总线被
-         * 拉死）只打一行错误，同样不动 g_boot_stage —— 一块可选存储芯片缺失
-         * 不该让整机起不来，读写仍可用 /dev/eeprom 下的节点单独复查。 */
-        (void)fml_eeprom_selftest();
+        /* 电容键 / EEPROM 的上电自检不再在这里点名：它们各自在自己的
+         * fml_*.c 里登记了 init 钩子，由 fml_core_init() 的节点遍历跑
+         * （见 fml_core.h 的 fml_node_t）。这样关掉一个模块只需要不编它的
+         * .c + 关掉 CONFIG 开关，main 不用跟着改。 */
 
         /* 按 apl_core 任务链表遍历创建全部 app 任务（当前 4 个：led/key/at/shell）；
          * 创建失败等于少一条腿，写 4（粘滞失败态）后直接 fml_panic(4)：三灯播报

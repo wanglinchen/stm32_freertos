@@ -99,6 +99,7 @@ static fml_node_t s_fml_core_node = {
     "core",
     &s_fml_core_dev,
     0,
+    0,
 };
 
 void fml_core_register_self(void)
@@ -125,6 +126,9 @@ int fml_core_init(void)
     if (rc != 0) {
         return rc;
     }
+    /* 其余节点按注册顺序自初始化：main 不再点名任何具体模块，
+     * 关掉一个模块（.c 不编）就只剩"它没来登记"这一个后果。 */
+    (void)fml_core_init_nodes();
     /* 所有 /dev 节点都在构造函数里注册，走到这里已经注册完。注册失败意味着
      * 有设备不会出现在 ls /dev 里；把这件事抬到 g_boot_stage=6，别让它只表现
      * 为“少一行输出”。 */
@@ -134,6 +138,21 @@ int fml_core_init(void)
     return 0;
 }
 
+int fml_core_init_nodes(void)
+{
+    const fml_node_t *node;
+    int failed = 0;
+
+    for (node = s_node_head; node != 0; node = node->next) {
+        if (node->init == 0) {
+            continue;   /* core 已在 fml_core_init 里显式跑过；led/key 由 apl 任务初始化 */
+        }
+        if (node->init(node->data) != 0) {
+            failed++;
+        }
+    }
+    return failed;
+}
 /* ---- /dev/board VFS 节点：板级身份由 core 模块负责 ---- */
 
 static int fml_core_vfs_read_board(void *ctx, int arg, char *buf, unsigned cap)

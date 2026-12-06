@@ -2,12 +2,14 @@
 menu "src"
 
 config BSL_DEV_SRC_BSL_BEEP
-	bool "bsl_beep.c"
+	bool
 	default y
+	depends on BEEP
 
 config BSL_DEV_SRC_BSL_EEPROM
-	bool "bsl_eeprom.c"
+	bool
 	default y
+	depends on EEPROM
 
 config BSL_DEV_SRC_BSL_KEY
 	bool "bsl_key.c"
@@ -18,7 +20,8 @@ config BSL_DEV_SRC_BSL_LED
 	default y
 
 config BSL_DEV_SRC_BSL_TPAD
-	bool "bsl_tpad.c"
+	bool
 	default y
+	depends on TPAD
 
 endmenu

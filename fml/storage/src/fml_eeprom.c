@@ -243,9 +243,19 @@ static void __attribute__((constructor)) fml_eeprom_vfs_register_ctor(void)
     }
 }
 
+/* 自初始化钩子：同 tpad —— 早先由 main() 显式调 selftest，现在模块自己登记。
+ * 器件缺失只打一行错误，不影响启动判定。 */
+static int fml_eeprom_node_init(void *data)
+{
+    (void)data;
+    (void)fml_eeprom_selftest();
+    return 0;
+}
+
 static fml_node_t s_fml_eeprom_node = {
     "eeprom",
     &s_fml_eeprom_dev,
+    fml_eeprom_node_init,
     0,
 };
 

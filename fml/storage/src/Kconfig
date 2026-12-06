@@ -2,8 +2,9 @@
 menu "src"
 
 config FML_STORAGE_SRC_FML_EEPROM
-	bool "fml_eeprom.c"
+	bool
 	default y
+	depends on EEPROM
 
 config FML_STORAGE_SRC_FML_VFS
 	bool "fml_vfs.c"

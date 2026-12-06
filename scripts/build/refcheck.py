@@ -1108,7 +1108,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
 
     单片关一层是最坏的一种"裁剪"：编译能过、链接可能也能过（悬空调用方在没人调的
     文件里），现场才炸。本段的重点已经从"事后发现半开"移到"配置层不可能半开"：
-    generate.FEATURE_STACKS 里的成员源在 Kconfig 里被写成"无 prompt + depends on 栈"，
+    generate.FEATURE_STACKS / FEATURE_MODULES 里的成员源在 Kconfig 里被写成"无 prompt + depends on 栈"，
     用户在 menuconfig 里只能点栈开关；.config 生成时栈=n 会把成员强制成 n。
     这里只做两件守门的事：成员确实挂在栈上；defconfig 的取值没有绕过强制逻辑。
     """
@@ -1118,19 +1118,19 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
     blocks = _kconfig_blocks()
     bad: list[str] = []
 
-    for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+    for stack, (_prompt, files) in generate.feature_groups().items():
         stack_sym = f"CONFIG_{stack}"
         if stack_sym not in declared:
-            bad.append(f"功能栈 {stack} 没有在 Kconfig 里声明（{stack_sym} 缺失）")
+            bad.append(f"成套开关 {stack} 没有在 Kconfig 里声明（{stack_sym} 缺失）")
             continue
         if any(line.startswith("bool ") or line.startswith('bool"') for line in blocks.get(stack_sym, [])):
             continue  # 有 prompt：用户可点，正常
-        bad.append(f"功能栈 {stack} 的开关没有 prompt（用户点不到，整套功能没法整关）")
-    for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+        bad.append(f"成套开关 {stack} 的开关没有 prompt（用户点不到，整套功能没法整关）")
+    for stack, (_prompt, files) in generate.feature_groups().items():
         for rel in files:
             sym = generate.source_symbol_for(rel)
             if not sym:
-                bad.append(f"功能栈 {stack} 的成员 {rel} 没有对应的 CONFIG 符号")
+                bad.append(f"成套开关 {stack} 的成员 {rel} 没有对应的 CONFIG 符号")
                 continue
             if sym not in declared:
                 continue  # 已被 config_gated 裁掉的源不必再挂依赖
@@ -1144,7 +1144,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
         state = _defconfig_state(variant)
         if not state:
             continue
-        for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+        for stack, (_prompt, files) in generate.feature_groups().items():
             members = []
             for rel in files:
                 sym = generate.source_symbol_for(rel)
@@ -1154,7 +1154,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
             if on and len(on) != len(members):
                 off = [s for s in members if s not in on]
                 bad.append(
-                    f"{variant}：功能栈 {stack} 半开（开 {', '.join(on)}；关 {', '.join(off)}）"
+                    f"{variant}：成套开关 {stack} 半开（开 {', '.join(on)}；关 {', '.join(off)}）"
                 )
         # 目录（模块）级同关：目录 =n 时其下任何源都不该还写着 =y。
         # generate.parse_defconfig() 已经在合并处强制，这里守的是"强制逻辑被删了"。
@@ -1183,12 +1183,35 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
                     f"目录关掉后子目录必须一起关，否则 .config 自相矛盾"
                 )
                 break
+    # 功能模块靠 ctor 自登记，ctor 在静态库成员里 —— 没有显式 `-u` 根符号，
+    # 归档成员不会被拉进链接，节点表里就悄悄少一个模块（build 全绿、上板才炸）。
+    # 而且根符号必须条件化：模块关掉还留着 -u，会挂出一个没人定义的空引用。
+    makefile = (generate.ROOT / "toolchain.make").read_text(encoding="utf-8")
+    for module in generate.FEATURE_MODULES:
+        sym = f"fml_{module.lower()}_register_node"
+        if sym not in makefile:
+            bad.append(
+                f"功能模块 {module} 的自注册入口 {sym} 不在链接根里："
+                f"构造函数不会被拉进镜像，模块会无声消失"
+            )
+        elif f"$(filter y,$(CONFIG_{module})),{sym})" not in makefile:
+            bad.append(
+                f"功能模块 {module} 的链接根 {sym} 没有跟着 CONFIG_{module} 条件化："
+                f"模块关掉时仍会留一个没人定义的 -u"
+            )
     if bad:
         problems.extend(bad)
     else:
-        stacks = "，".join(f"{k} {len(f)} 件" for k, (_p, f) in generate.FEATURE_STACKS.items())
+        stacks = "，".join(
+            f"{k} {len(f)} 件" for k, (_p, f) in generate.FEATURE_STACKS.items()
+        )
+        modules = "，".join(
+            f"{k} {len(f)} 件" for k, (_p, f) in generate.FEATURE_MODULES.items()
+        )
         notes.append(
-            f"功能栈同开同关：{stacks}（成员无 prompt + depends on 栈，两档一致）；"
+            f"功能栈同开同关：{stacks}；功能模块同开同关：{modules}"
+            f"（成员无 prompt + depends on 所在组，两档一致）；"
+            f"模块自注册根 {len(generate.module_link_roots())} 个在链接根里；"
             f"目录开关向下传播：{len(generate.all_source_symbols())} 个源无一「半开」"
         )
 

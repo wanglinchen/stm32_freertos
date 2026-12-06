@@ -648,7 +648,17 @@ def write_toolchain(info: dict) -> None:
         f"LDSCRIPT := $(PROJECT_ROOT)/{rel}",
         "# 链接强制引用 _sbrk / __malloc_lock / _write，避免 --gc-sections 与 libc 空桩抢先。",
         "# API_KEEP 是公开 API 的链接根；没有调用方的骨架入口也要在镜像里留下符号。",
-        "API_KEEP := " + " ".join(f"-Wl,-u,{name}" for name in API_KEEP_SYMBOLS),
+        "# 功能模块的自注册入口另算：模块靠 ctor 登记节点，ctor 在静态库成员里，",
+        "# 没有 -u 根就整个 .o 不进链接（build 全绿，节点表里却没有它）。这几行必须",
+        "# 跟着 CONFIG_<模块> 走 —— 模块关掉时留一个 -u 会挂出没人定义的空引用。",
+        "# .config 在本文件之后 include，所以这里只能写惰性展开（= 而非 :=）。",
+        "MODULE_LINK_ROOTS = "
+        + " ".join(
+            f"$(if $(filter y,$(CONFIG_{module})),fml_{module.lower()}_register_node)"
+            for module in FEATURE_MODULES
+        ),
+        "API_KEEP_MODULES = $(foreach sym,$(MODULE_LINK_ROOTS),-Wl,-u,$(sym))",
+        "API_KEEP = " + " ".join(f"-Wl,-u,{name}" for name in API_KEEP_SYMBOLS) + " $(API_KEEP_MODULES)",
         "LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET_DIR)/$(PRODUCT_NAME).map "
         "-Wl,-u,_sbrk -Wl,-u,__malloc_lock -Wl,-u,_write $(API_KEEP) --specs=nano.specs --specs=nosys.specs",
         "LDLIBS := -lc -lm -lgcc",
@@ -692,10 +702,63 @@ _STACK_OF_SOURCE = {
     source: stack for stack, (_prompt, files) in FEATURE_STACKS.items() for source in files
 }
 
+# 跨层功能模块：与功能栈同一套机制（成员无 prompt + depends on 模块），
+# 差别只在语义——功能栈带自己的任务栈与入口，模块没有独立任务、由 fml 节点
+# 钩子自初始化（见 fml_core.h 的 fml_node_t）。之所以要单独一张表：菜单里
+# "关掉一个模块"和"关掉一条任务链"是两件事，混在一个 menu 里会让人以为
+# 触控键也占一个任务栈。
+FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "TPAD": (
+        "电容触控键（FML 接近判定 + BSL TIM2 捕获），无独立任务",
+        (
+            "fml/hmi/src/fml_tpad.c",
+            "bsl/dev/src/bsl_tpad.c",
+        ),
+    ),
+    "EEPROM": (
+        "AT24Cxx EEPROM（FML 探测/转储/自检 + BSL 软 I2C 驱动），无独立任务",
+        (
+            "fml/storage/src/fml_eeprom.c",
+            "bsl/dev/src/bsl_eeprom.c",
+        ),
+    ),
+    "BEEP": (
+        "蜂鸣器（FML 开关语义 + BSL GPIO 驱动），无独立任务",
+        (
+            "fml/hmi/src/fml_beep.c",
+            "bsl/dev/src/bsl_beep.c",
+        ),
+    ),
+}
+
+
+def feature_groups() -> dict[str, tuple[str, tuple[str, ...]]]:
+    """功能栈 + 功能模块：两者共用"成套开关"的全部机制（Kconfig / defconfig / 判据）。"""
+    merged = dict(FEATURE_STACKS)
+    merged.update(FEATURE_MODULES)
+    return merged
+
+
+def module_link_roots() -> tuple[str, ...]:
+    """功能模块的自注册链接根（make 变量 MODULE_LINK_ROOTS 的取值）。
+
+    模块靠构造函数把节点登记进 fml 节点表，但构造函数住在静态库成员里：归档
+    成员只有在"有外部引用"时才会被链接进来，没人引用就意味着整个 .o 不进镜像、
+    ctor 根本不执行、节点表里也没有它——build 一片绿、上板才发现模块消失。
+    所以每个模块的 register_node 必须是显式链接根（`-u`），并且要跟着模块开关
+    条件化；这条规则不靠人记，由 refcheck N 段守门。
+    """
+    return tuple(f"fml_{name.lower()}_register_node" for name in FEATURE_MODULES)
+
+
+_GROUP_OF_SOURCE = {
+    source: group for group, (_prompt, files) in feature_groups().items() for source in files
+}
+
 
 def stack_of_source(source: Path) -> str | None:
-    """源文件属于哪个功能栈（不属于则 None）。"""
-    return _STACK_OF_SOURCE.get(source.relative_to(ROOT).as_posix())
+    """源文件属于哪个成套开关（功能栈或功能模块；不属于则 None）。"""
+    return _GROUP_OF_SOURCE.get(source.relative_to(ROOT).as_posix())
 
 
 def source_symbol_for(rel: str) -> str | None:
@@ -750,6 +813,14 @@ def write_kconfig(directory: Path, project_name: str) -> None:
         for stack, (prompt, _files) in FEATURE_STACKS.items():
             lines.append("")
             lines.extend(kconfig_block(f"CONFIG_{stack}", prompt))
+        lines.append("")
+        lines.append("endmenu")
+        lines.append("")
+        # 功能模块：同样跨层成套，但没有自己的任务栈 —— 由 fml 节点钩子自初始化。
+        lines.append('menu "功能模块（跨层成套开关，无独立任务）"')
+        for module, (prompt, _files) in FEATURE_MODULES.items():
+            lines.append("")
+            lines.extend(kconfig_block(f"CONFIG_{module}", prompt))
         lines.append("")
         lines.append("endmenu")
         lines.append("")
@@ -1229,6 +1300,11 @@ def write_defconfig_body(info: dict, protected: set[str]) -> str:
         lines.append("# 功能栈（跨层成套开关）")
         lines.extend(stack_lines)
         lines.append("")
+    module_lines = [f"CONFIG_{module}=y" for module in FEATURE_MODULES]
+    if module_lines:
+        lines.append("# 功能模块（跨层成套开关，无独立任务）")
+        lines.extend(module_lines)
+        lines.append("")
     for category in categories:
         symbols = [symbol for symbol in grouped[category] if symbol not in protected]
         if not symbols:
@@ -1315,10 +1391,11 @@ def parse_defconfig(
                 raise ValueError(f"defconfig 第 {line_number} 行格式无效：{line}")
             continue
         values[assignment.group(1)] = assignment.group(2)
-    # 功能栈强制同开同关：栈关掉时成员一律 n。Kconfig 的 depends on 只在
-    # menuconfig / kconfiglib 里生效，本工程的 .config 由这里直接合并生成，
-    # 所以强制逻辑必须落在这一处，否则"关栈仍留成员"会悄悄编进去。
-    for stack, (_prompt, files) in FEATURE_STACKS.items():
+    # 功能栈 / 功能模块强制同开同关：成套开关关掉时成员一律 n。Kconfig 的
+    # depends on 只在 menuconfig / kconfiglib 里生效，本工程的 .config 由这里
+    # 直接合并生成，所以强制逻辑必须落在这一处，否则"关掉开关仍留成员"会悄悄
+    # 编进去。
+    for stack, (_prompt, files) in feature_groups().items():
         if values.get(f"CONFIG_{stack}", "y") != "n":
             continue
         for source_rel in files:

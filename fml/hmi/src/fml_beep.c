@@ -21,9 +21,18 @@ static struct fml_beep_dev s_fml_beep_dev = {
     0U,
 };
 
+/* 自初始化钩子：beep 没有独立 app 任务，早先由 fml_shell 顺手调 fml_beep_init()。
+ * 那等于让 shell 认识 beep，shell 一裁 beep 就没人生效 —— 现在由 fml_core_init
+ * 的节点遍历负责，谁都不必知道它存在。 */
+static int fml_beep_node_init(void *data)
+{
+    return fml_beep_handle_init((fml_beep_handle_t)data);
+}
+
 static fml_node_t s_fml_beep_node = {
     "beep",
     &s_fml_beep_dev,
+    fml_beep_node_init,
     0,
 };
 

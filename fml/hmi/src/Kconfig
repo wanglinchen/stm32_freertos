@@ -2,8 +2,9 @@
 menu "src"
 
 config FML_HMI_SRC_FML_BEEP
-	bool "fml_beep.c"
+	bool
 	default y
+	depends on BEEP
 
 config FML_HMI_SRC_FML_KEY
 	bool "fml_key.c"
@@ -14,7 +15,8 @@ config FML_HMI_SRC_FML_LED
 	default y
 
 config FML_HMI_SRC_FML_TPAD
-	bool "fml_tpad.c"
+	bool
 	default y
+	depends on TPAD
 
 endmenu

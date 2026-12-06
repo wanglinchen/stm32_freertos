@@ -92,6 +92,8 @@ static struct fml_led_dev s_fml_led_dev = {
 static fml_node_t s_fml_led_node = {
     "led",
     &s_fml_led_dev,
+    0,   /* 由 apl_led 任务初始化：不在这里自初始化，否则同一实体被两次 init，
+           * 第二次会把正在播的效果覆盖掉 */
     0,
 };
 
