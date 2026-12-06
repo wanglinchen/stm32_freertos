@@ -31,6 +31,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/comm/src/fml_shell.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell_cmd.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell_io.d
+-include $(BUILD_DIR)/fml/comm/src/fml_shell_logcat.d
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_COMM),y)
@@ -87,6 +88,21 @@ $(BUILD_DIR)/fml/comm/src/fml_shell_io.o: $(PROJECT_ROOT)/fml/comm/src/fml_shell
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_shell_io.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_shell_io.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_LOGCAT),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_logcat.o
+$(BUILD_DIR)/fml/comm/src/fml_shell_logcat.o: $(PROJECT_ROOT)/fml/comm/src/fml_shell_logcat.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_shell_logcat.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_shell_logcat.d
 endif
 endif
 endif

@@ -20,4 +20,8 @@ config FML_COMM_SRC_FML_SHELL_IO
 	bool "fml_shell_io.c"
 	default y
 
+config FML_COMM_SRC_FML_SHELL_LOGCAT
+	bool "fml_shell_logcat.c"
+	default y
+
 endmenu

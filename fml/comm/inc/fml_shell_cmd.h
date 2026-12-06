@@ -1,6 +1,11 @@
 #ifndef FML_SHELL_CMD_H
 #define FML_SHELL_CMD_H
 
+/* logcat 单独一个头/一个源：它是唯一带跨调用状态的命令（跟随标记 + 游标），
+ * 声明与实现都在 fml_shell_logcat.{h,c}。这里转发一次，调用方
+ * （fml_shell.c）不必同时 include 两个头。 */
+#include "fml_shell_logcat.h"
+
 /*
  * fml_shell 的命令集：help / pwd / cd / ls / cat·read / echo / write /
  * uname / uptime / clear / logcat。
@@ -23,9 +28,5 @@ void fml_shell_cmd_write_cmd(char *args);
 void fml_shell_cmd_uname(void);
 void fml_shell_cmd_uptime(void);
 void fml_shell_cmd_clear(void);
-void fml_shell_cmd_logcat(const char *arg);
-
-int fml_shell_logcat_active(void);
-int fml_shell_logcat_poll(void);
 
 #endif
