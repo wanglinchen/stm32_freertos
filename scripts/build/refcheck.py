@@ -1301,9 +1301,7 @@ _DOC_ENFORCED_ROOTS = (
 
 def _doc_targets() -> list[Path]:
     out: list[Path] = []
-    for name in ("SKILL.md", "工程规格.md", "工程规格-构建与生成链.md",
-                 "工程规格-运行时与驱动.md", "工程规格-裁剪与配置.md",
-                 "文档维护.md", "代码风格.md"):
+    for name in ("SKILL.md", "工程规格.md", "文档维护.md", "代码风格.md"):
         p = _ROOT / ".skills" / name
         if p.is_file():
             out.append(p)
@@ -1328,9 +1326,22 @@ def _check_doc_paths(problems: list[str], notes: list[str]) -> None:
     targets = _doc_targets()
     bad: list[str] = []
     checked = 0
+    links = 0
     for doc in targets:
         text = doc.read_text(encoding="utf-8", errors="ignore")
         rel_doc = doc.relative_to(_ROOT).as_posix()
+        # 反引号里的裸路径要靠 `前缀` 才认得出是仓库路径，方括号链接不用：`](./x.md)`
+        # 一律按「相对本文件」解释。少了这一条，删掉一份文档后指向它的 6 个链接全成死链，
+        # 而 check 仍然是绿的（2026-12-06 合并工程规格时踩到）。
+        for href in re.findall(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", text):
+            if href.startswith(("http://", "https://", "mailto:", "#", "tel:")):
+                continue
+            rel = href.split("#", 1)[0]
+            if not rel or any(c in rel for c in "<>{}$*"):
+                continue
+            links += 1
+            if not any(p.exists() for p in (doc.parent / rel, _ROOT / rel.lstrip("./"))):
+                bad.append(f"{rel_doc}：链接 `({href})` 不存在")
         for line in text.splitlines():
             # 台账/规格里大量路径是历史实名，同一行写明「已删 / 曾经 / 早先」就不再追。
             if any(w in line for w in ("已删", "曾经", "早先", "历史", "改名前", "不再")):
@@ -1354,7 +1365,7 @@ def _check_doc_paths(problems: list[str], notes: list[str]) -> None:
         if len(bad) > 12:
             problems.append(f"…另有 {len(bad) - 12} 处文档路径失效")
     else:
-        notes.append(f"文档路径 {checked} 条全部指向真实文件（现行契约文档）")
+        notes.append(f"文档路径 {checked} 条全部指向真实文件（现行契约文档）；方括号链接 {links} 条全部可达")
 
 
 def _count_lines(path: Path) -> int:
