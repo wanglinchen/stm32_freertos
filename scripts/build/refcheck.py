@@ -1077,9 +1077,9 @@ def _defconfig_state(variant: str) -> dict[str, bool]:
         if not f.is_file():
             continue
         for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
-            m = re.match(r"\s*(CONFIG_[A-Z0-9_]+)=y\b", line)
+            m = re.match(r"\s*(CONFIG_[A-Z0-9_]+)=([yn])\b", line)
             if m:
-                states[m.group(1)] = True
+                states[m.group(1)] = m.group(2) == "y"
                 continue
             m = re.match(r"\s*#\s*(CONFIG_[A-Z0-9_]+)\s+is not set", line)
             if m:
@@ -1222,7 +1222,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
                 sym = generate.source_symbol_for(rel)
                 if sym:
                     members.append(sym)
-            on = [s for s in members if state.get(f"CONFIG_{s}", False)]
+            on = [s for s in members if state.get(s, False)]
             if on and len(on) != len(members):
                 off = [s for s in members if s not in on]
                 bad.append(
@@ -1231,7 +1231,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
         # 目录（模块）级同关：目录 =n 时其下任何源都不该还写着 =y。
         # generate.parse_defconfig() 已经在合并处强制，这里守的是"强制逻辑被删了"。
         for source, symbol in generate.all_source_symbols():
-            if not state.get(f"CONFIG_{symbol}", False):
+            if not state.get(symbol, False):
                 continue
             for dir_sym in generate.ancestor_dir_symbols(source):
                 if state.get(dir_sym, True):
@@ -1241,11 +1241,35 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
                     f"目录关掉后成员必须一起关，否则 .config 自相矛盾"
                 )
                 break
+        # 每个源都必须在 defconfig 里有自己的开关（y 或 "is not set" 都算）。
+        # 这一条盯的是"整组源静默消失"：2026-12-06 把 apl/comm 改名 apl/debug 时，
+        # generate.EXCLUDE_DIRS 里遗留的 "debug" 让整组目录被跳过——update 退出 0、
+        # build 照过、check 全绿，只是那三个 .c 根本没进镜像。缺符号本身就是信号，
+        # 与它取什么值无关，所以判据取"符号存在"而不是"符号为 y"。
+        # 枚举必须走文件系统（rglob），不能走 generate.walk_dirs()：后者用的正是
+        # 那份排除表，被排除的目录根本不会出现在枚举结果里——用它枚举等于让
+        # 「目录被静默跳过」这一类错误对自己不可见（实测把 "debug" 加回去，
+        # 规则一条都不报，只是源数从 123 变成 120）。
+        for layer in ("apl", "fml", "bsl", "osl", "hal"):
+            for source in sorted((generate.ROOT / layer).rglob("*.c")):
+                # FreeRTOS 官方源里那几个由 FreeRTOSConfig.h 的 configUSE_*
+                # 决定"整个 TU 不存在"的文件（timers.c 等）本就没有开关，
+                # 用生成端同一份裁剪函数判定，避免把设计意图当缺陷。
+                if not generate.config_gated_sources([source]):
+                    continue
+                rel = source.relative_to(generate.ROOT).as_posix()
+                symbol = generate.source_symbol_for(rel)
+                if symbol and symbol in state:
+                    continue
+                bad.append(
+                    f"{variant}：源 {rel} 不在配置面（{symbol or '没有对应符号'}）—— "
+                    f"它不会进镜像，而 update / build 都不会报错"
+                )
         for directory in generate.walk_dirs():
             if directory == generate.ROOT or not generate.needs_build_metadata(directory):
                 continue
             dir_symbol = generate.dir_symbol(directory)
-            if not state.get(f"CONFIG_{dir_symbol}", False):
+            if not state.get(dir_symbol, False):
                 continue
             for dir_sym in generate.ancestor_dir_symbols(directory):
                 if state.get(dir_sym, True):
