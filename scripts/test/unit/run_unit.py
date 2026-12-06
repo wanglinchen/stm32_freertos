@@ -29,6 +29,7 @@ OUT = ROOT / "out" / "tmp" / "unit"
 INCLUDES = [
     ROOT / "bsl" / "core" / "inc",
     ROOT / "bsl" / "bus" / "inc",
+    ROOT / "bsl" / "dev" / "inc",
     ROOT / "fml" / "storage" / "inc",
     ROOT / "fml" / "comm" / "inc",
     ROOT / "fml" / "core" / "inc",
@@ -50,6 +51,7 @@ SOURCES = {
     "fml_shell_cmd": [ROOT / "fml" / "comm" / "src" / "fml_shell_cmd.c",
                       ROOT / "fml" / "comm" / "src" / "fml_shell_io.c",
                       ROOT / "fml" / "storage" / "src" / "fml_vfs.c"],
+    "fml_key": [ROOT / "fml" / "hmi" / "src" / "fml_key.c"],
 }
 
 
@@ -190,6 +192,16 @@ def main() -> int:
 
     print("\n== shell cmd ==")
     proc = subprocess.run([str(exe_cmd)], check=False)
+    if proc.returncode != 0:
+        return proc.returncode
+
+    exe_key = OUT / "unit_tests_key.exe"
+    if not build_variant(cc, "key", ["fml_key"], ["-DUT_KEY"],
+                         asm_good, exe_key):
+        return 1
+
+    print("\n== 按键状态机 ==")
+    proc = subprocess.run([str(exe_key)], check=False)
     if proc.returncode != 0:
         return proc.returncode
 

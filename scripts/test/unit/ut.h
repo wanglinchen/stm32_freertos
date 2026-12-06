@@ -50,5 +50,6 @@ void test_fml_shell_io(void);
 void test_fml_shell_repl(void);
 void test_fml_shell_cmd(void);
 void test_fml_log_ring(void);
+void test_fml_key(void);
 
 #endif

@@ -18,6 +18,10 @@ int main(void)
     /* 命令侧再单独编一个：它要 fml_vfs 真身 + 一组内存节点，
      * 而 shell 组里的 repl 用例把命令集换成了记录桩。 */
     test_fml_shell_cmd();
+#elif defined(UT_KEY)
+    /* 按键状态机单独编：它自带 bsl_key / fml_core 桩，
+     * 和 fml_at 那组的 bsl_serial 桩互不相干，但都占 fml_core 的节点表。 */
+    test_fml_key();
 #else
 #ifndef UT_ONLY_FDT
     test_fml_vfs();
