@@ -1,11 +1,25 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "bsl"
 
-config BSL_SRC
-	bool "src"
+config BSL_BUS
+	bool "bus"
 	default y
-if BSL_SRC
-source "bsl/src/Kconfig"
+if BSL_BUS
+source "bsl/bus/Kconfig"
+endif
+
+config BSL_CORE
+	bool "core"
+	default y
+if BSL_CORE
+source "bsl/core/Kconfig"
+endif
+
+config BSL_DEV
+	bool "dev"
+	default y
+if BSL_DEV
+source "bsl/dev/Kconfig"
 endif
 
 endmenu

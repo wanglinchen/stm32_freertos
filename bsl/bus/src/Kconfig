@@ -1,0 +1,24 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config BSL_BUS_SRC_BSL_GPIO
+	bool "bsl_gpio.c"
+	default y
+
+config BSL_BUS_SRC_BSL_I2C
+	bool "bsl_i2c.c"
+	default y
+
+config BSL_BUS_SRC_BSL_SERIAL
+	bool "bsl_serial.c"
+	default y
+
+config BSL_BUS_SRC_BSL_SHELL
+	bool "bsl_shell.c"
+	default y
+
+config BSL_BUS_SRC_BSL_UART
+	bool "bsl_uart.c"
+	default y
+
+endmenu

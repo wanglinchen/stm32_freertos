@@ -39,14 +39,14 @@ CASES = [
     },
     {
         "name": "层标签归属（bsl 打 APL 标签）",
-        "path": "bsl/src/bsl_log.c",
+        "path": "bsl/core/src/bsl_log.c",
         "old": '"[BSL]["',
         "new": '"[APL]["',
         "expect": "打 [APL] 标签",
     },
     {
         "name": "API 面（声明了但没人实现）",
-        "path": "bsl/inc/bsl_gpio.h",
+        "path": "bsl/bus/inc/bsl_gpio.h",
         "old": "void bsl_gpio_input(",
         "new": "void bsl_gpio_input_probe(",
         "expect": "声明但镜像无符号",

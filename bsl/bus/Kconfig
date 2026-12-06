@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "bus"
+
+config BSL_BUS_SRC
+	bool "src"
+	default y
+if BSL_BUS_SRC
+source "bsl/bus/src/Kconfig"
+endif
+
+endmenu

@@ -479,7 +479,7 @@ def needs_build_metadata(directory: Path) -> bool:
     """这个目录该不该有自己的 Makefile / Kconfig？
 
     这里只看「有没有东西要被这层构建描述管住」：有源文件要编，或还有子目录要下发。
-    纯头文件目录（`bsl/inc`、`hal/periph/inc`、`osl/vendor/freertos/inc/portable/GCC/ARM_CM4F`
+    纯头文件目录（`bsl/core/inc`、`hal/periph/inc`、`osl/vendor/freertos/inc/portable/GCC/ARM_CM4F`
     这类）一条都不满足 —— 它只需要 `-I`，而 `-I` 来自 `header_dirs()` 走 `walk_dirs`
     的遍历，与生成物无关。此前这类目录也各生成了 Makefile + Kconfig，产物是
     `LOCAL_OBJS :=` 空 + 重列 include + `clean` 删一个不存在的目录，以及一条

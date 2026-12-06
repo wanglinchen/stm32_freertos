@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "dev"
+
+config BSL_DEV_SRC
+	bool "src"
+	default y
+if BSL_DEV_SRC
+source "bsl/dev/src/Kconfig"
+endif
+
+endmenu

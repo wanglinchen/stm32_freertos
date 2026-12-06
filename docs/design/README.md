@@ -14,8 +14,9 @@ stm32f429/
 │   ├── hmi/{inc,src}/          #   led、key、beep、tpad
 │   └── storage/{inc,src}/      #   eeprom
 ├── bsl/                        # 板级支持层 → libbsl.a
-│   ├── inc/                    #   bsl_*.h：FDT、serial、err 等
-│   └── src/                    #   bsl_*.c（core / fdt / serial / led）
+│   ├── core/{inc,src}/         #   FDT、节点实体、错误码、日志、芯片 UID
+│   ├── bus/{inc,src}/          #   gpio、uart、serial、shell、i2c
+│   └── dev/{inc,src}/          #   led、key、beep、tpad、eeprom
 ├── osl/                        # OS 抽象层 → libosl.a：同样按分类带 inc 与 src
 │   ├── core/{inc,src}/         #   osl_boot、osl_thread、osl_health、osl_alloc_guard.h、FreeRTOSConfig.h
 │   ├── log/{inc,src}/          #   osl_log

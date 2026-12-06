@@ -23,7 +23,7 @@
 | TC-B01 | 生成链幂等 | 干净工作区 | `build.py update` 连跑两次 | 两次 exit 0，末行为 `已生成 out/dts/fire.dts → fire.dtb（79007 字节）`；内容未变时 defconfig 不重写 | H | 已覆盖（人工比对哈希） |
 | TC-B02 | 未知参数拒绝 | — | `build.py update --artifact`（少一个 s） | exit **2** 并打印 usage，不执行生成 | H | 已覆盖（argparse） |
 | TC-B03 | 子命令 flag 白名单 | — | `build.py update --fast`、`build.py clean --variant user` | 均 exit **2** | H | 已覆盖 |
-| TC-B04 | 源文件增删后重生成 | — | 在 `bsl/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
+| TC-B04 | 源文件增删后重生成 | — | 在 `bsl/core/src/` 加一个 `.c` 并写进 Kconfig → `update` | `Makefile` 出现该目标，`out/<档>/.config` 含对应 `=y` | H | 已覆盖 |
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
 | TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 161 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |

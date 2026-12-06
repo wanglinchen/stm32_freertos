@@ -1,0 +1,24 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config BSL_DEV_SRC_BSL_BEEP
+	bool "bsl_beep.c"
+	default y
+
+config BSL_DEV_SRC_BSL_EEPROM
+	bool "bsl_eeprom.c"
+	default y
+
+config BSL_DEV_SRC_BSL_KEY
+	bool "bsl_key.c"
+	default y
+
+config BSL_DEV_SRC_BSL_LED
+	bool "bsl_led.c"
+	default y
+
+config BSL_DEV_SRC_BSL_TPAD
+	bool "bsl_tpad.c"
+	default y
+
+endmenu

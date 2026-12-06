@@ -11,7 +11,9 @@ INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
@@ -19,100 +21,128 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_BEEP),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_beep.o
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_GPIO),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_gpio.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_CORE),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_core.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_EEPROM),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_eeprom.o
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_I2C),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_i2c.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_FDT),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_fdt.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_GPIO),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_gpio.o
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_SERIAL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_serial.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_I2C),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_i2c.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_KEY),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_key.o
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_shell.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_LED),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_led.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_LOG),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_log.o
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_UART),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_uart.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_SERIAL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_serial.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_SHELL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_shell.o
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_CORE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_core.o
 endif
-endif
-endif
-ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_TPAD),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_tpad.o
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_UART),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_uart.o
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_FDT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_fdt.o
+endif
 endif
 endif
 endif
 ifeq ($(CONFIG_BSL),y)
-ifeq ($(CONFIG_BSL_SRC),y)
-ifeq ($(CONFIG_BSL_SRC_BSL_UID),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/bsl/src/bsl_uid.o
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_log.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_UID),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_uid.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_BEEP),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_beep.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_EEPROM),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_eeprom.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_key.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_LED),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_led.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_TPAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_tpad.o
+endif
 endif
 endif
 endif
@@ -125,7 +155,9 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/bsl/src all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/bsl/bus all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/bsl/core all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/bsl/dev all
 
 $(LIB): $(ARCHIVE_OBJS)
 	@mkdir -p $(dir $@)
