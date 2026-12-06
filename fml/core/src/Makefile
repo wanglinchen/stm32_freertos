@@ -15,6 +15,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
@@ -26,29 +27,11 @@ INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
--include $(BUILD_DIR)/fml/core/src/fml_at.d
 -include $(BUILD_DIR)/fml/core/src/fml_core.d
 -include $(BUILD_DIR)/fml/core/src/fml_log.d
 -include $(BUILD_DIR)/fml/core/src/fml_panic.d
--include $(BUILD_DIR)/fml/core/src/fml_shell.d
 -include $(BUILD_DIR)/fml/core/src/fml_sn.d
 -include $(BUILD_DIR)/fml/core/src/fml_version.d
--include $(BUILD_DIR)/fml/core/src/fml_vfs.d
-
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_AT),y)
-LOCAL_OBJS += $(BUILD_DIR)/fml/core/src/fml_at.o
-$(BUILD_DIR)/fml/core/src/fml_at.o: $(PROJECT_ROOT)/fml/core/src/fml_at.c $(FLAG_DEPS)
-	@mkdir -p $(dir $@)
-	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/core/src/fml_at.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/core/src/fml_at.d
-endif
-endif
-endif
-endif
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_CORE),y)
@@ -98,21 +81,6 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_CORE),y)
 ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_SHELL),y)
-LOCAL_OBJS += $(BUILD_DIR)/fml/core/src/fml_shell.o
-$(BUILD_DIR)/fml/core/src/fml_shell.o: $(PROJECT_ROOT)/fml/core/src/fml_shell.c $(FLAG_DEPS)
-	@mkdir -p $(dir $@)
-	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/core/src/fml_shell.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/core/src/fml_shell.d
-endif
-endif
-endif
-endif
-
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
 ifeq ($(CONFIG_FML_CORE_SRC_FML_SN),y)
 LOCAL_OBJS += $(BUILD_DIR)/fml/core/src/fml_sn.o
 $(BUILD_DIR)/fml/core/src/fml_sn.o: $(PROJECT_ROOT)/fml/core/src/fml_sn.c $(FLAG_DEPS)
@@ -135,21 +103,6 @@ $(BUILD_DIR)/fml/core/src/fml_version.o: $(PROJECT_ROOT)/fml/core/src/fml_versio
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/core/src/fml_version.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/core/src/fml_version.d
-endif
-endif
-endif
-endif
-
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_VFS),y)
-LOCAL_OBJS += $(BUILD_DIR)/fml/core/src/fml_vfs.o
-$(BUILD_DIR)/fml/core/src/fml_vfs.o: $(PROJECT_ROOT)/fml/core/src/fml_vfs.c $(FLAG_DEPS)
-	@mkdir -p $(dir $@)
-	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/core/src/fml_vfs.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/core/src/fml_vfs.d
 endif
 endif
 endif

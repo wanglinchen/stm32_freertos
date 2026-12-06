@@ -8,6 +8,10 @@ include $(PROJECT_ROOT)/toolchain.make
 -include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
 
 INCLUDE_DIRS :=
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
@@ -24,6 +28,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/bus/src/bsl_serial.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_shell.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_uart.d
+-include $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d
 
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_BUS),y)
@@ -95,6 +100,21 @@ $(BUILD_DIR)/bsl/bus/src/bsl_uart.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_uart.c $(FL
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_uart.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_uart.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_UART_PORT),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.o
+$(BUILD_DIR)/bsl/bus/src/bsl_uart_port.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_uart_port.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d
 endif
 endif
 endif

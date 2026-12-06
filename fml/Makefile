@@ -15,6 +15,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
@@ -28,10 +29,37 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_AT),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_at.o
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_AT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_at.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_CMD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_cmd.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_IO),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_io.o
 endif
 endif
 endif
@@ -66,15 +94,6 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_CORE),y)
 ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_SHELL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_shell.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
 ifeq ($(CONFIG_FML_CORE_SRC_FML_SN),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_sn.o
 endif
@@ -86,15 +105,6 @@ ifeq ($(CONFIG_FML_CORE),y)
 ifeq ($(CONFIG_FML_CORE_SRC),y)
 ifeq ($(CONFIG_FML_CORE_SRC_FML_VERSION),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_version.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_CORE),y)
-ifeq ($(CONFIG_FML_CORE_SRC),y)
-ifeq ($(CONFIG_FML_CORE_SRC_FML_VFS),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_vfs.o
 endif
 endif
 endif
@@ -144,6 +154,15 @@ endif
 endif
 endif
 endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_VFS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_vfs.o
+endif
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 
@@ -153,6 +172,7 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/comm all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/core all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/hmi all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/storage all

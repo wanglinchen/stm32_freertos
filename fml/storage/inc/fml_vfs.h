@@ -37,7 +37,11 @@ const fml_vfs_node_t *fml_vfs_at(unsigned index);
  */
 unsigned fml_vfs_register_errors(void);
 
-/* 分发到节点自己的 read/write；节点或回调为空时返回 BSL_ERR_INVAL。 */
+/* 分发到节点自己的 read/write；成功返回 0，节点或回调为空返回负数。
+ *
+ * 约定看返回值是否"等于 0"而不是"非负"：各节点的读回调照 fml_vfs_util_text /
+ * _append / _u32 的写法都返回 0，调用方（fml_shell_read_node 等）也按 != 0 判错。
+ * 字节数不从这里出，buffer 以 NUL 结尾，长度自己数。 */
 int fml_vfs_read(const fml_vfs_node_t *node, char *buf, unsigned cap);
 int fml_vfs_write(const fml_vfs_node_t *node, const char *value);
 

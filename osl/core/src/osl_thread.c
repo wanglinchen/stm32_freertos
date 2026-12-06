@@ -1,3 +1,6 @@
+/* 任务与临界区门面：osl_thread.c
+ * 创建/延时/水位查询与 critical_enter/exit，FreeRTOS 类型不外泄到上层。
+ */
 #include "osl_thread.h"
 
 #include "osl_boot.h"

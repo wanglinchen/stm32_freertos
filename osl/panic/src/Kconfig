@@ -5,4 +5,12 @@ config OSL_PANIC_SRC_OSL_PANIC
 	bool "osl_panic.c"
 	default y
 
+config OSL_PANIC_SRC_OSL_PANIC_FAULT
+	bool "osl_panic_fault.c"
+	default y
+
+config OSL_PANIC_SRC_OSL_PANIC_RECORD
+	bool "osl_panic_record.c"
+	default y
+
 endmenu

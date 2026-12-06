@@ -8,6 +8,10 @@ include $(PROJECT_ROOT)/toolchain.make
 -include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
 
 INCLUDE_DIRS :=
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc

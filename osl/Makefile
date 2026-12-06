@@ -15,6 +15,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/out/generated
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
@@ -51,6 +52,15 @@ endif
 ifeq ($(CONFIG_OSL),y)
 ifeq ($(CONFIG_OSL_CORE),y)
 ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_SYSCALLS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_syscalls.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
 ifeq ($(CONFIG_OSL_CORE_SRC_OSL_THREAD),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_thread.o
 endif
@@ -62,6 +72,24 @@ ifeq ($(CONFIG_OSL_PANIC),y)
 ifeq ($(CONFIG_OSL_PANIC_SRC),y)
 ifeq ($(CONFIG_OSL_PANIC_SRC_OSL_PANIC),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/osl/panic/src/osl_panic.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_PANIC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC_OSL_PANIC_FAULT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/panic/src/osl_panic_fault.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_PANIC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC_OSL_PANIC_RECORD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/panic/src/osl_panic_record.o
 endif
 endif
 endif

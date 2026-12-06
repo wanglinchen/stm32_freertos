@@ -1,3 +1,6 @@
+/* 任务栈水位采样：osl_health.c
+ * 按固定槽号记 high-watermark，槽号越界只计数不外扩，调试器读 g_panic_record 即可。
+ */
 #include "osl_health.h"
 
 #include "osl_thread.h"

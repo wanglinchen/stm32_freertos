@@ -137,6 +137,8 @@ EXCLUDE_DIRS = {
 }
 SOURCE_SUFFIXES = {".c", ".cpp", ".cc", ".cxx", ".s", ".S"}
 HEADER_SUFFIXES = {".h", ".hpp", ".hh"}
+# 参与静态库打包的目录。注意 `osl` 不是层：它是无层级的 OS 支撑库（见 SHARED_SERVICE_LAYERS），
+# 这里排第一只是归档/构建顺序，不代表它在 bsl 下面。
 STATIC_LIB_DIRS = ("osl", "apl", "fml", "bsl", "hal")
 NORMAL_LINK_LIBS = ("apl", "fml", "bsl", "osl", "hal")
 
@@ -149,7 +151,6 @@ API_KEEP_SYMBOLS = (
     "apl_at_register_task",
     "apl_shell_register_task",
     "apl_log_mod_puts",
-    "apl_log_startup_banner",
     "bsl_fdt_by_phandle",
     "bsl_fdt_child",
     "bsl_fdt_child_count",
@@ -229,9 +230,25 @@ LAYER_DEPENDENCIES = {
     # 这条边原来还写着 hal，但 fml 四个源/头文件对 HAL_*、GPIO*、RCC*、__HAL_*、
     # stm32f4xx_* 全部零命中——敞开它会让人「顺手 include 一个 hal 头」而不被拦。
     "fml": ("bsl", "osl"),
-    "bsl": ("hal",),
+    # bsl 除了板级事实（hal）之外，也能直接调 osl 的门面（临界区、延时、panic）：
+    # osl 不是 bsl 的下层，见下面 SHARED_SERVICE_LAYERS。
+    "bsl": ("hal", "osl"),
     "osl": ("hal",),
+    "hal": (),
 }
+
+# osl 不是层，而是**无层级的 OS 支撑库**：RTOS 内核 + 启动 / 故障 / 健康 / 日志 / 任务门面。
+# 分层栈只有 apl → fml → bsl → hal 四层；osl 不占其中任何一档，apl / fml / bsl / hal
+# 谁都可以直接 include 它的头、调它的符号（`osl_thread.h` / `osl_panic.h` / `osl_log.h` 等）。
+# 构建上仍要保证 osl 早于消费者，且 osl 自己要用 HAL 的寄存器与 CMSIS（`osl → hal`）；
+# 因此这里只把 osl 的头对全层可见，不写 `hal → osl` 的目标依赖 —— 那是成环的写法，
+# 真出现 hal 自研代码调 osl（`osl → hal` 反向边同时存在）时由 refcheck 的 B 段报环。
+SHARED_SERVICE_LAYERS = ("osl",)
+
+# 由 update 生成、但只对某一层可见的头目录（相对工程根）。
+# 目前只有 osl：panic 播报的三灯/蜂鸣常量由 DTS 生成到 out/generated/osl_panic_hw.h，
+# 不再手写一份板级事实（见 write_panic_hw_header）。
+GENERATED_INCLUDE_DIRS: dict[str, tuple[str, ...]] = {"osl": ("out/generated",)}
 LAYER_DIRS = (
     "apl",
     "fml",
@@ -644,13 +661,72 @@ def header_dirs() -> list[Path]:
         if any(child.is_file() and child.suffix in HEADER_SUFFIXES for child in directory.iterdir()):
             found.append(directory)
     return found
-def kconfig_block(symbol: str, prompt: str) -> list[str]:
+# 跨层功能栈：一套功能横跨 apl / fml / bsl 三层的多个源文件，单独关掉任一层
+# 只会留下悬空的调用方（编译过、链接可能也过，运行时才炸）。做法是给整套功能
+# 一个**可见**开关，成员源符号改成"无 prompt + depends on 栈"：menuconfig 里
+# 用户只能点栈开关，物理上选不出半开；defconfig 里把栈写成 n，成员会被强制成 n
+# （见 parse_defconfig）。
+#
+# 判据侧（refcheck N 段）不再承担"事后发现半开"，只做两件事：确认成员确实挂在
+# 栈上、确认栈与成员的取值一致——即"配置层不可能非法"的回归守门。
+FEATURE_STACKS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "SHELL_STACK": (
+        "shell 功能栈（APL 命令任务 + FML REPL/命令集 + BSL USART3）",
+        (
+            "apl/comm/src/apl_shell.c",
+            "fml/comm/src/fml_shell.c",
+            "fml/comm/src/fml_shell_cmd.c",
+            "bsl/bus/src/bsl_shell.c",
+        ),
+    ),
+    "AT_STACK": (
+        "AT 功能栈（APL AT 任务 + FML USART1 解释器）",
+        (
+            "apl/comm/src/apl_at.c",
+            "fml/comm/src/fml_at.c",
+        ),
+    ),
+}
+
+_STACK_OF_SOURCE = {
+    source: stack for stack, (_prompt, files) in FEATURE_STACKS.items() for source in files
+}
+
+
+def stack_of_source(source: Path) -> str | None:
+    """源文件属于哪个功能栈（不属于则 None）。"""
+    return _STACK_OF_SOURCE.get(source.relative_to(ROOT).as_posix())
+
+
+def source_symbol_for(rel: str) -> str | None:
+    """仓库相对路径 → 该源的 CONFIG_ 符号（符号名复用 source_symbols 的规则）。"""
+    path = ROOT / rel
+    if not path.is_file():
+        return None
+    for candidate, symbol in source_symbols(path.parent):
+        if candidate == path:
+            return symbol
+    return None
+
+
+def kconfig_block(symbol: str, prompt: str, *, depends: str | None = None, hidden: bool = False) -> list[str]:
+    """一个 Kconfig 开关。
+
+    hidden=True 表示"不给 prompt"——菜单里看不见、只能靠 defconfig 或它的
+    depends 决定取值。跨层功能栈的成员就用这种形态：用户能点的只有栈开关，
+    物理上点不出"半开"组合（见 FEATURE_STACKS）。
+    """
     name = symbol.removeprefix("CONFIG_")
-    return [
+    lines = [
         f"config {name}",
-        f'\tbool "{prompt}"',
+        "\tbool" if hidden else f'\tbool "{prompt}"',
         "\tdefault y",
     ]
+    if depends:
+        lines.append(f"\tdepends on {depends}")
+    return lines
+
+
 def write_kconfig(directory: Path, project_name: str) -> None:
     children = [child for child in child_dirs(directory) if needs_build_metadata(child)]
     # 与 Makefile 用同一份裁剪后的源表：configUSE_* 为 0 的官方源（如 timers.c）
@@ -668,6 +744,15 @@ def write_kconfig(directory: Path, project_name: str) -> None:
             lines.append(f'source "{rel}/Kconfig"')
             lines.append("endif")
             lines.append("")
+        # 跨层功能栈的可见开关集中放在根菜单：它们不属于任何一层，关掉会影响
+        # apl/fml/bsl 三层的同时裁剪，放在某一层的菜单里会误导。
+        lines.append('menu "功能栈（跨层成套开关）"')
+        for stack, (prompt, _files) in FEATURE_STACKS.items():
+            lines.append("")
+            lines.extend(kconfig_block(f"CONFIG_{stack}", prompt))
+        lines.append("")
+        lines.append("endmenu")
+        lines.append("")
     else:
         lines.append(f'menu "{directory.name}"')
         if children:
@@ -681,8 +766,11 @@ def write_kconfig(directory: Path, project_name: str) -> None:
                 lines.append("endif")
         elif sources:
             for source, symbol in source_symbols(directory):
+                stack = stack_of_source(source)
                 lines.append("")
-                lines.extend(kconfig_block(symbol, source.name))
+                lines.extend(
+                    kconfig_block(symbol, source.name, depends=stack, hidden=stack is not None)
+                )
         else:
             lines.append("")
             lines.append('comment "无子目录、无源文件"')
@@ -746,6 +834,23 @@ def layer_dependencies(modules: list[str]) -> dict[str, tuple[str, ...]]:
     for name in modules:
         visit(name)
     return dependencies
+def allowed_layer_edges() -> dict[str, tuple[str, ...]]:
+    """层边判据（`check` 的 A 段）用的允许表。
+
+    与 `LAYER_DEPENDENCIES`（构建顺序）不同：osl 无层级，任何层都可以调用它，
+    所以这里对每一层都补上 osl；osl 自己仍只允许 hal。
+    """
+    edges = {name: tuple(deps) for name, deps in LAYER_DEPENDENCIES.items()}
+    for name in edges:
+        if name in SHARED_SERVICE_LAYERS:
+            continue
+        missing = tuple(
+            service for service in SHARED_SERVICE_LAYERS if service not in edges[name]
+        )
+        edges[name] = edges[name] + missing
+    return edges
+
+
 def transitive_layer_dependencies(
     layer: str, dependencies: dict[str, tuple[str, ...]]
 ) -> list[str]:
@@ -765,7 +870,11 @@ def transitive_layer_dependencies(
 def layer_header_dirs(layer: str) -> list[Path]:
     modules = active_modules()
     dependencies = layer_dependencies(modules)
-    visible_layers = {layer, *transitive_layer_dependencies(layer, dependencies)}
+    visible_layers = {
+        layer,
+        *transitive_layer_dependencies(layer, dependencies),
+        *SHARED_SERVICE_LAYERS,
+    }
     return [
         directory
         for directory in header_dirs()
@@ -837,6 +946,8 @@ def write_dir_makefile(directory: Path) -> None:
             lines.append("INCLUDE_DIRS += $(PROJECT_ROOT)")
         else:
             lines.append(f"INCLUDE_DIRS += $(PROJECT_ROOT)/{include_rel}")
+    for include_rel in GENERATED_INCLUDE_DIRS.get(rel.parts[0], ()):
+        lines.append(f"INCLUDE_DIRS += $(PROJECT_ROOT)/{include_rel}")
     lines += [
         "INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))",
         "",
@@ -1112,6 +1223,12 @@ def write_defconfig_body(info: dict, protected: set[str]) -> str:
     if model.startswith(("STM32F429", "STM32F439")):
         lines.append("CONFIG_STM32F429XX=y")
     lines.append("")
+    # 功能栈开关写在所有层之前：它们是跨层的"总闸"，放在最后会被误读成某一层的附属项。
+    stack_lines = [f"CONFIG_{stack}=y" for stack in FEATURE_STACKS]
+    if stack_lines:
+        lines.append("# 功能栈（跨层成套开关）")
+        lines.extend(stack_lines)
+        lines.append("")
     for category in categories:
         symbols = [symbol for symbol in grouped[category] if symbol not in protected]
         if not symbols:
@@ -1152,6 +1269,30 @@ def write_defconfig(info: dict) -> None:
             "# 当前两档无差异项；需要分档时写进下面的 USER_CUSTOM 区。",
         ]
         write_generated_text(path, "\n".join(header) + "\n" + user_block + suffix)
+def all_source_symbols() -> list[tuple[Path, str]]:
+    """全仓库的 (源, 符号) 表，供"目录关掉则成员必须关"用。"""
+    pairs: list[tuple[Path, str]] = []
+    for directory in walk_dirs():
+        if needs_build_metadata(directory):
+            pairs.extend(source_symbols(directory))
+    return pairs
+
+
+def ancestor_dir_symbols(source: Path) -> list[str]:
+    """一个源到 ROOT 之间所有目录的符号（近 → 远）。
+
+    `bsl/bus/src/bsl_uart.c` → [`CONFIG_BSL_BUS_SRC`, `CONFIG_BSL_BUS`, `CONFIG_BSL`]。
+    只收有 Kconfig 的目录：没有构建描述的目录没有开关，不该参与强制。
+    """
+    found: list[str] = []
+    for parent in source.parents:
+        if parent == ROOT:
+            break
+        if (parent / "Kconfig").is_file():
+            found.append(dir_symbol(parent))
+    return found
+
+
 def parse_defconfig(
     text: str, *, source_rel: str | None = None
 ) -> str:
@@ -1174,6 +1315,38 @@ def parse_defconfig(
                 raise ValueError(f"defconfig 第 {line_number} 行格式无效：{line}")
             continue
         values[assignment.group(1)] = assignment.group(2)
+    # 功能栈强制同开同关：栈关掉时成员一律 n。Kconfig 的 depends on 只在
+    # menuconfig / kconfiglib 里生效，本工程的 .config 由这里直接合并生成，
+    # 所以强制逻辑必须落在这一处，否则"关栈仍留成员"会悄悄编进去。
+    for stack, (_prompt, files) in FEATURE_STACKS.items():
+        if values.get(f"CONFIG_{stack}", "y") != "n":
+            continue
+        for source_rel in files:
+            symbol = source_symbol_for(source_rel)
+            if symbol:
+                values[symbol] = "n"
+    # 目录（模块）开关同开同关：目录 `=n` 时其下每个源符号一律 n。
+    # Kconfig 侧靠 `if CONFIG_<dir>` 包裹 source，menuconfig 里自然点不出来；
+    # 但 .config 是这里直接合并生成的，不补这一步就会留下
+    # 「CONFIG_BSL_BUS=n，而 CONFIG_BSL_BUS_SRC_BSL_UART=y」这种自相矛盾的行——
+    # Makefile 逐条判 `ifeq` 所以不会真编错，可人读 .config 时会以为这个文件还开着。
+    for directory in walk_dirs():
+        if directory == ROOT or not needs_build_metadata(directory):
+            continue
+        symbol = dir_symbol(directory)
+        if values.get(symbol, "y") == "n":
+            continue
+        for dir_sym in ancestor_dir_symbols(directory):
+            if values.get(dir_sym, "y") == "n":
+                values[symbol] = "n"
+                break
+    for source, symbol in all_source_symbols():
+        if values.get(symbol, "y") == "n":
+            continue
+        for dir_sym in ancestor_dir_symbols(source):
+            if values.get(dir_sym, "y") == "n":
+                values[symbol] = "n"
+                break
     lines = [f"# Automatically generated from {source_rel}."]
     lines.extend(
         f"{name}={value}" if value != "n" else f"# {name} is not set"
@@ -1382,6 +1555,145 @@ def build_dts_text(default_src: str, overlay_src: str, board_src: str) -> str:
     )
 
 
+# --- panic 播报常量：由 DTS 生成，不再手写 ---------------------------------
+# panic 路径不能遍历 FDT、也不能走 bsl 驱动，只能拿编译期常量直写寄存器；
+# 这些常量本身就是板级事实（三灯脚、蜂鸣器脚），所以由 update 从合成后的
+# fire.dts 算出来、写到 out/generated/，osl 只 include 生成物 —— DTS 仍是唯一真源。
+PANIC_HW_REL = Path("out") / "generated" / "osl_panic_hw.h"
+DTS_GPIO_CELL_RE = re.compile(r"\bgpios\s*=\s*<&(gpio[a-k])\s+(\d+)\s+(\d+)\s*>")
+
+
+def _dts_strip_comments(text: str) -> str:
+    """去掉 DTS 注释：注释里可能带 `{` / `}`，会干扰节点体定位。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def _dts_node_body(text: str, open_index: int) -> str:
+    """从左花括号开始配对，返回节点体的文本（不含最外层花括号）。"""
+    depth = 0
+    for index in range(open_index, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_index + 1 : index]
+    raise SystemExit("DTS 花括号不配对，无法定位节点体")
+
+
+def _dts_bodies_with_compatible(text: str, compatible: str) -> list[str]:
+    """返回所有 `compatible = "<compatible>";` 所在节点的花括号体。"""
+    pattern = re.compile(r'\bcompatible\s*=\s*"' + re.escape(compatible) + r'"\s*;')
+    bodies: list[str] = []
+    for match in pattern.finditer(text):
+        open_index = text.rfind("{", 0, match.start())
+        if open_index < 0:
+            raise SystemExit(f"DTS 里 compatible = {compatible} 找不到所属节点")
+        bodies.append(_dts_node_body(text, open_index))
+    return bodies
+
+
+def _dts_single_gpio(body: str, what: str) -> tuple[str, int]:
+    """取节点里第一个 `gpios = <&gpioX pin flags>` 的口与脚号。"""
+    match = DTS_GPIO_CELL_RE.search(body)
+    if match is None:
+        raise SystemExit(f"DTS 的 {what} 节点没有 gpios = <&gpioX pin flags>")
+    bank = match.group(1)
+    pin = int(match.group(2))
+    if not 0 <= pin <= 15:
+        raise SystemExit(f"DTS 的 {what} 引脚 {bank}{pin} 超出 0..15")
+    return bank, pin
+
+
+def panic_hw_header_text(dts_text: str) -> str:
+    """合成后的 fire.dts → panic 播报常量头（三灯 + 蜂鸣器）。
+
+    panic 代码按「三灯共阳低电平点亮、蜂鸣器高电平响、三灯同口」写死，所以这里
+    对 DTS 做同样的硬校验：板子换成高电平点灯、两串口、四颗灯时 update 直接失败，
+    而不是把错误静默编进镜像。
+    """
+    text = _dts_strip_comments(dts_text)
+    leds = _dts_bodies_with_compatible(text, "brd,gpio-leds")
+    if len(leds) != 1:
+        raise SystemExit(f"fire.dts 里 brd,gpio-leds 节点应有 1 个，实际 {len(leds)} 个")
+    if not re.search(r"\bactive-low\s*;", leds[0]):
+        raise SystemExit(
+            "panic 播报按共阳低电平点亮写死，fire.dts 的 leds 节点没有 active-low"
+        )
+    led_nodes = _dts_bodies_with_compatible(leds[0], "brd,gpio-led")
+    if len(led_nodes) != 3:
+        raise SystemExit(
+            f"panic 播报按三个灯写死，fire.dts 里 gpio-led 节点是 {len(led_nodes)} 个"
+        )
+    led_pins = [_dts_single_gpio(body, "gpio-led") for body in led_nodes]
+    led_banks = {bank for bank, _ in led_pins}
+    if len(led_banks) != 1:
+        raise SystemExit("panic 只写一个 MODER/BSRR，要求三灯在同一个 GPIO 口")
+    pins = [pin for _, pin in led_pins]
+    if len(set(pins)) != len(pins):
+        raise SystemExit(f"panic 三灯引脚重复：{pins}")
+
+    beeps = _dts_bodies_with_compatible(text, "brd,gpio-beep")
+    if len(beeps) != 1:
+        raise SystemExit(f"fire.dts 里 brd,gpio-beep 节点应有 1 个，实际 {len(beeps)} 个")
+    if re.search(r"\bactive-low\s*;", beeps[0]):
+        raise SystemExit(
+            "panic 播报按高电平响写死，fire.dts 的 beep 节点却是 active-low"
+        )
+    beep_bank, beep_pin = _dts_single_gpio(beeps[0], "beep")
+
+    led_bank = led_banks.pop()
+    led_mask = sum(1 << pin for pin in pins)
+    led_mode_mask = sum(3 << (pin * 2) for pin in pins)
+    led_mode_out = sum(1 << (pin * 2) for pin in pins)
+    beep_mode_mask = 3 << (beep_pin * 2)
+    beep_mode_out = 1 << (beep_pin * 2)
+
+    return "\n".join(
+        [
+            "/* 自动生成，勿手改：python scripts/build/build.py update",
+            " * 源：project/dts/fire_board.dtsi 的 leds / beep 节点（合成进 out/dts/fire.dts）",
+            " *",
+            " * 只给 panic 停机环用：panic 时栈可能已经崩了，不能遍历 FDT、也不能走 bsl",
+            " * 驱动，只能拿编译期常量直写 GPIO 寄存器。值由 update 从 DTS 现算，",
+            " * 所以「板级事实唯一真源 = DTS」在这里同样成立，不再需要人工同步。 */",
+            "#ifndef OSL_PANIC_HW_H",
+            "#define OSL_PANIC_HW_H",
+            "",
+            "#include <stdint.h>",
+            "",
+            f"/* 三灯：fire.dts 的 leds 节点（active-low，共阳低电平点亮），同一口 {led_bank.upper()} */",
+            f"#define PANIC_LED_GPIO {led_bank.upper()}",
+            f"#define PANIC_LED_PIN_COUNT {len(pins)}",
+            f"#define PANIC_LED_MASK 0x{led_mask:04X}U",
+            f"#define PANIC_LED_MODE_MASK 0x{led_mode_mask:08X}U",
+            f"#define PANIC_LED_MODE_OUT 0x{led_mode_out:08X}U",
+            "static const uint8_t panic_led_pin[PANIC_LED_PIN_COUNT] = {"
+            + ", ".join(f"{pin}U" for pin in pins)
+            + "};",
+            f"#define PANIC_LED_RCC_CLK_ENABLE() __HAL_RCC_{led_bank.upper()}_CLK_ENABLE()",
+            "",
+            f"/* 蜂鸣器：fire.dts 的 beep 节点（高电平响），{beep_bank.upper()}{beep_pin} */",
+            f"#define PANIC_BEEP_GPIO {beep_bank.upper()}",
+            f"#define PANIC_BEEP_PIN {beep_pin}U",
+            f"#define PANIC_BEEP_MODE_MASK 0x{beep_mode_mask:08X}U",
+            f"#define PANIC_BEEP_MODE_OUT 0x{beep_mode_out:08X}U",
+            f"#define PANIC_BEEP_RCC_CLK_ENABLE() __HAL_RCC_{beep_bank.upper()}_CLK_ENABLE()",
+            "",
+            "#endif /* OSL_PANIC_HW_H */",
+            "",
+        ]
+    )
+
+
+def write_panic_hw_header(dts_text: str) -> None:
+    write_generated_text(ROOT / PANIC_HW_REL, panic_hw_header_text(dts_text))
+    print(
+        f"已生成 {PANIC_HW_REL.as_posix()}（panic 三灯/蜂鸣常量取自 fire.dts）"
+    )
+
+
 def sync_dts(info: dict) -> None:
     """pinmap 表 + 板级设备文件 → 合成 fire.dts → dtc → fire.dtb。"""
     script = ROOT / PINMAP_SCRIPT
@@ -1427,6 +1739,7 @@ def sync_dts(info: dict) -> None:
         f"已生成 {dts_path.relative_to(ROOT).as_posix()} → "
         f"{dtb_path.relative_to(ROOT).as_posix()}（{dtb_path.stat().st_size} 字节）"
     )
+    write_panic_hw_header(dts_text)
 
 
 def update() -> None:
@@ -1453,8 +1766,9 @@ def update() -> None:
     write_toolchain(info)
     write_defconfig(info)
     write_config()
-    restamp_generated(info)
     sync_dts(info)
+    # 放在 sync_dts 之后：panic 常量头也是本轮的生成物，一起重排 mtime。
+    restamp_generated(info)
 
 
 def set_build_variant(variant: str) -> str:

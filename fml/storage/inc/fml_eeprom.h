@@ -1,8 +1,6 @@
 #ifndef FML_EEPROM_H
 #define FML_EEPROM_H
 
-#include "bsl_eeprom.h"
-
 /*
  * EEPROM 功能层：把 bsl_eeprom 的字节读写包成 /dev 节点，并提供上电自检。
  *

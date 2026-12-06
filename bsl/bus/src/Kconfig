@@ -14,11 +14,16 @@ config BSL_BUS_SRC_BSL_SERIAL
 	default y
 
 config BSL_BUS_SRC_BSL_SHELL
-	bool "bsl_shell.c"
+	bool
 	default y
+	depends on SHELL_STACK
 
 config BSL_BUS_SRC_BSL_UART
 	bool "bsl_uart.c"
+	default y
+
+config BSL_BUS_SRC_BSL_UART_PORT
+	bool "bsl_uart_port.c"
 	default y
 
 endmenu

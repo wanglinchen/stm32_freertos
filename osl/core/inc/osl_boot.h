@@ -74,8 +74,6 @@ void osl_boot_stage_note(uint32_t stage);
  */
 void osl_reset_cause_capture(void);
 
-/* 打开 MemManage/BusFault/UsageFault 独立入口；定义在 osl/src/osl_panic.c */
-void osl_fault_monitor_init(void);
 
 /*
  * 独立看门狗（IWDG，LSI 驱动）。
@@ -132,31 +130,9 @@ void osl_watchdog_relax(void);
 extern volatile uint32_t g_tick_ms;
 
 /*
- * libc / newlib 钩子（实现全部在 osl/src/osl_boot.c）。
- *
- * 为什么必须在这里声明：这些是 libc 在链接期取用的符号，没有它们自己的公共头
- * （_sbrk / __malloc_lock / _write 在 newlib 里是弱桩或内部分号），于是"定义有、
- * 声明无"成了常态 —— 签名漂移（例如 _sbrk 的入参从 ptrdiff_t 改成 int）编译期
- * 一声不响，只有链接期/运行期才可能出问题。开启 -Wmissing-prototypes 后它们正是
- * 被报出来的那批；在这里声明既拿回类型检查，也让"谁实现了哪个钩子"一处可见。
- *
- * 约束：这些符号只允许 osl_boot.c 定义一次；上层不得重复定义或改签名。
- * `__malloc_lock` / `__malloc_unlock` 用 newlib 的 `struct _reent` 前向声明，
- * 避免为了两个指针类型把整份 newlib 头拉进来。
+ * libc / newlib 钩子（_sbrk / __malloc_lock / __malloc_unlock / _write）与
+ * 调试出口（osl_debug_uart_*）已拆到 osl_syscalls.h —— 那边是"libc 交界"，
+ * 本头只留"启动期事实"。用到钩子的地方请 include osl_syscalls.h。
  */
-struct _reent;
-
-void *_sbrk(ptrdiff_t incr);
-void __malloc_lock(struct _reent *ptr);
-void __malloc_unlock(struct _reent *ptr);
-int _write(int file, char *ptr, int len);
-
-/*
- * 调试出口：weak 定义在 osl_boot.c（默认不写外设）。fml_log 在启动 banner 时
- * 通过 osl_debug_uart_set_writer() 注册 bsl_serial_write_bytes；注册方向是
- * fml → osl + fml → bsl，bsl 不实现 osl 符号，也不 include 本头。
- */
-int osl_debug_uart_write(const char *buf, int len);
-void osl_debug_uart_set_writer(int (*writer)(const char *buf, int len));
 
 #endif

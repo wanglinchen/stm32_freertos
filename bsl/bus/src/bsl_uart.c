@@ -11,6 +11,8 @@
 #include "bsl_err.h"
 #include "bsl_gpio.h"
 
+#include "osl_thread.h"
+
 _Static_assert((BSL_UART_RX_RING_SIZE & (BSL_UART_RX_RING_SIZE - 1U)) == 0U,
                "UART RX ring size must be a power of two");
 _Static_assert((BSL_UART_TX_RING_SIZE & (BSL_UART_TX_RING_SIZE - 1U)) == 0U,
@@ -18,22 +20,9 @@ _Static_assert((BSL_UART_TX_RING_SIZE & (BSL_UART_TX_RING_SIZE - 1U)) == 0U,
 
 #define TX_MASK (BSL_UART_TX_RING_SIZE - 1U)
 
-/* bsl 只依赖 hal，用不了 osl 的临界区；这里直接操作 PRIMASK。
+/* TX 环的临界区用 osl 的门面 `osl_critical_enter/exit`（保存-恢复 PRIMASK）。
+ * osl 不是 bsl 的下层，而是无层级的 OS 支撑库，bsl 可以直接调它，不必自己搓 PRIMASK。
  * 关中断只包"挪下标 + 拷字节"，不包任何等待，所以不会丢 tick。 */
-static uint32_t tx_lock(void)
-{
-    uint32_t primask = __get_PRIMASK();
-
-    __disable_irq();
-    return primask;
-}
-
-static void tx_unlock(uint32_t primask)
-{
-    if (primask == 0U) {
-        __enable_irq();
-    }
-}
 
 /* 忙等一个字节出去。只给 poll 直写与 flush 用 —— 它们已经决定放弃
  * "不阻塞"的代价，换取"按顺序、确定发生"。
@@ -91,7 +80,7 @@ static unsigned tx_push(bsl_uart_t *u, const char *buf, unsigned len)
             chunk = TX_MASK;
         }
         for (;;) {
-            uint32_t primask = tx_lock();
+            uint32_t primask = osl_critical_enter();
             uint32_t used = (u->tx_head - u->tx_tail) & TX_MASK;
 
             if (TX_MASK - used >= chunk) {
@@ -101,14 +90,14 @@ static unsigned tx_push(bsl_uart_t *u, const char *buf, unsigned len)
                 u->tx_head = (u->tx_head + chunk) & TX_MASK;
                 /* 有货就开 TXEIE：TXE 为 1 时该使能位会立刻触发中断。 */
                 u->hw->regs->CR1 |= USART_CR1_TXEIE;
-                tx_unlock(primask);
+                osl_critical_exit(primask);
                 break;
             }
-            tx_unlock(primask);
+            osl_critical_exit(primask);
             if (guard-- == 0U) {
-                primask = tx_lock();
+                primask = osl_critical_enter();
                 u->tx_dropped += (len - off);
-                tx_unlock(primask);
+                osl_critical_exit(primask);
                 return off;
             }
             tx_wait_slot();
@@ -269,22 +258,22 @@ static void tx_flush(bsl_uart_t *u)
     for (;;) {
         char c;
 
-        primask = tx_lock();
+        primask = osl_critical_enter();
         /* 独占发送：先关 TXEIE，再在关中断状态下逐字节忙等，
          * 否则中断会同时写 DR，把字节盖掉。 */
         u->hw->regs->CR1 &= ~USART_CR1_TXEIE;
         if (u->tx_tail == u->tx_head) {
-            tx_unlock(primask);
+            osl_critical_exit(primask);
             return;
         }
         c = u->tx[u->tx_tail & TX_MASK];
         if (poll_byte(u, c) == 0) {
             /* 发不出去就不许推进 tail：否则这个字节被扣掉、线上却没有。 */
-            tx_unlock(primask);
+            osl_critical_exit(primask);
             return;
         }
         u->tx_tail = (u->tx_tail + 1U) & TX_MASK;
-        tx_unlock(primask);
+        osl_critical_exit(primask);
     }
 }
 
@@ -300,7 +289,7 @@ static int write_poll(bsl_uart_t *u, const char *buf, int len)
      * 一旦开中断，TXE 中断就会插进来写 DR，把这几个字节顶掉。
      * 代价是这段时间不响应中断——AT 应答只有几字节（<0.5 ms），
      * panic 倒环最多 256 B（约 22 ms，此时本来就该死等）。 */
-    primask = tx_lock();
+    primask = osl_critical_enter();
     u->hw->regs->CR1 &= ~USART_CR1_TXEIE;
     for (i = 0; i < len; i++) {
         if (poll_byte(u, buf[i]) == 0) {
@@ -311,7 +300,7 @@ static int write_poll(bsl_uart_t *u, const char *buf, int len)
     if (u->tx_tail != u->tx_head) {
         u->hw->regs->CR1 |= USART_CR1_TXEIE;
     }
-    tx_unlock(primask);
+    osl_critical_exit(primask);
     /* 返回真正写进 DR 的字节数：中途卡死时是前缀长度，调用方据此回滚，
      * 不再把"半写"当成"全写"。 */
     return i;

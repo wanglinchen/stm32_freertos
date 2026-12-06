@@ -3,8 +3,6 @@
 
 #include <stdint.h>
 
-#include "osl_thread.h"
-
 /*
  * 应用层核心节点链表 + 核心初始化。
  *

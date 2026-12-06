@@ -1,3 +1,6 @@
+/* 设备节点表：fml_vfs.c
+ * 静态表 + 名字查找 + 按序号取用；节点自身在各自模块的构造函数里登记。
+ */
 #include "fml_vfs.h"
 
 #include "bsl_err.h"

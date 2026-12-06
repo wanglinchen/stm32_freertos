@@ -26,6 +26,19 @@
 
 void osl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
+/*
+ * 日志行装配：把 `[tag][模块] 正文` 拼进调用方给的行缓冲，返回写入长度
+ * （不含 '\0'），超长按 cap 截断。osl 是所有层都可调的无层级支撑库，
+ * 所以这一段"一行怎么拼"只在这里有一份实现：各层自己决定 tag（层名）
+ * 与出口（有的进 panic 环、有的直写 UART），拼装与截断语义只有一处，
+ * 不会出现某一层截断算错、把半行喂给驱动。
+ *
+ * 一次拼完整行再出口是行原子性的前提：分几次写，任务在中间被切走，
+ * 线上就是本行的前缀挂着别人的正文。
+ */
+unsigned osl_log_line_build(char *dst, unsigned cap, const char *tag,
+                            const char *mod, const char *s);
+
 #define OSL_LOG_CRITICAL(mod, msg) \
     osl_log_mod_puts(OSL_LOG_LEVEL_CRITICAL, mod, msg)
 #define OSL_LOG_ERROR(mod, msg) \

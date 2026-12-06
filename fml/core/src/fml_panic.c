@@ -1,3 +1,6 @@
+/* 故障播报的 fml 入口：fml_panic.c
+ * 先倒 panic 环（一次性机会），再转 osl 的唯一播报实现；码表只有一份在 osl。
+ */
 #include "fml_panic.h"
 
 #include "fml_log.h"

@@ -16,7 +16,7 @@ typedef struct fml_tpad_dev *fml_tpad_handle_t;
 
 fml_tpad_handle_t fml_tpad_open(void);
 
-/* 取 5 次中值定基线；基线超出合理窗口返回 BSL_ERR_TPAD_RANGE。 */
+/* 取 5 次中值定基线；基线超出合理窗口返回负数（焊盘开路 / 跳帽未盖 / 时基错）。 */
 int fml_tpad_handle_init(fml_tpad_handle_t self);
 
 /* 采一次样：更新基线与接近状态，raw 可为 NULL。 */

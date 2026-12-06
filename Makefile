@@ -54,7 +54,7 @@ osl apl fml bsl hal:
 osl: hal
 apl: fml osl
 fml: bsl osl
-bsl: hal
+bsl: hal osl
 
 userdebug:
 	@$(MAKE) --no-print-directory -B BUILD_VARIANT=userdebug OPT=-Og DEBUG=-g3 all

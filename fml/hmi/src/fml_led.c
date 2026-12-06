@@ -9,8 +9,8 @@
  * 效果函数只接受 delay 回调，不直接依赖 osl_thread_delay_ms；任务节拍由 apl 注入。
  */
 
-#include "fml_core.h"
 #include "fml_led.h"
+#include "fml_core.h"
 #include "fml_vfs.h"
 
 #include "bsl_led.h"

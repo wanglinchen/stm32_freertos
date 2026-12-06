@@ -10,6 +10,7 @@
 #include "fml_core.h"
 #include "fml_log.h"
 #include "fml_vfs_util.h"
+#include "bsl_eeprom.h"
 
 #include <stdint.h>
 

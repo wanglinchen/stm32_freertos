@@ -13,6 +13,10 @@ config OSL_CORE_SRC_OSL_LOG
 	bool "osl_log.c"
 	default y
 
+config OSL_CORE_SRC_OSL_SYSCALLS
+	bool "osl_syscalls.c"
+	default y
+
 config OSL_CORE_SRC_OSL_THREAD
 	bool "osl_thread.c"
 	default y

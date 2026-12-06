@@ -1,0 +1,14 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config APL_COMM_SRC_APL_AT
+	bool
+	default y
+	depends on AT_STACK
+
+config APL_COMM_SRC_APL_SHELL
+	bool
+	default y
+	depends on SHELL_STACK
+
+endmenu

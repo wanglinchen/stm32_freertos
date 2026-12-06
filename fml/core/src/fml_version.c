@@ -1,4 +1,5 @@
-/* 固件版本常量：由构建脚本在编译命令行用 -D 注入（不生成任何头文件），
+/* 固件版本常量：fml_version.c
+ * 由构建脚本在编译命令行用 -D 注入（不生成任何头文件），
  * 直接 `make all` 而没有版本定义时退化为 unknown，避免编译中断。 */
 #include "fml_version.h"
 #include "fml_vfs.h"

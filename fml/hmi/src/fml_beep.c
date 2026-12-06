@@ -3,8 +3,8 @@
  * 等待由调用方注入 delay 回调，本层不 include osl。
  */
 
-#include "fml_core.h"
 #include "fml_beep.h"
+#include "fml_core.h"
 #include "fml_vfs.h"
 
 #include "bsl_beep.h"

@@ -1,5 +1,13 @@
+/* 最小 FDT 解析：bsl_fdt.c
+ * 按 compatible 找节点、取 u32/string/cells、遍历子节点；刻意不做 reg 翻译与 overlay 合并。
+ */
 #include "bsl_fdt.h"
 #include "bsl_err.h"
+
+/* 显式带 stddef：本文件用到 NULL，但目标端此前是从别的头间接拿到的。
+ * 宿主机单元测试（scripts/test/unit）单独编这个文件时就暴露了 —— 一个源文件
+ * 不该依赖别人的 include 顺序。 */
+#include <stddef.h>
 
 /* Devicetree Specification v0.4 的扁平树（FDT）二进制格式。 */
 #define FDT_MAGIC        0x00d00dfeedUL

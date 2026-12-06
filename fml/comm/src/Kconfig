@@ -1,0 +1,23 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config FML_COMM_SRC_FML_AT
+	bool
+	default y
+	depends on AT_STACK
+
+config FML_COMM_SRC_FML_SHELL
+	bool
+	default y
+	depends on SHELL_STACK
+
+config FML_COMM_SRC_FML_SHELL_CMD
+	bool
+	default y
+	depends on SHELL_STACK
+
+config FML_COMM_SRC_FML_SHELL_IO
+	bool "fml_shell_io.c"
+	default y
+
+endmenu

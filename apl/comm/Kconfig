@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "comm"
+
+config APL_COMM_SRC
+	bool "src"
+	default y
+if APL_COMM_SRC
+source "apl/comm/src/Kconfig"
+endif
+
+endmenu

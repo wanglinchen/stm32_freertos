@@ -8,6 +8,10 @@ include $(PROJECT_ROOT)/toolchain.make
 -include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
 
 INCLUDE_DIRS :=
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
@@ -61,6 +65,15 @@ ifeq ($(CONFIG_BSL_BUS),y)
 ifeq ($(CONFIG_BSL_BUS_SRC),y)
 ifeq ($(CONFIG_BSL_BUS_SRC_BSL_UART),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_uart.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_UART_PORT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.o
 endif
 endif
 endif

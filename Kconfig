@@ -35,3 +35,15 @@ config OSL
 if OSL
 source "osl/Kconfig"
 endif
+
+menu "功能栈（跨层成套开关）"
+
+config SHELL_STACK
+	bool "shell 功能栈（APL 命令任务 + FML REPL/命令集 + BSL USART3）"
+	default y
+
+config AT_STACK
+	bool "AT 功能栈（APL AT 任务 + FML USART1 解释器）"
+	default y
+
+endmenu

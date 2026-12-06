@@ -1,4 +1,4 @@
-# osl 层 FreeRTOS 相对官方的改动清单
+# osl（无层级支撑库）里 FreeRTOS 相对官方的改动清单
 
 > 生成日期：2026-11-27（同日补 `LICENSE.md`、清掉 timers 假开关，见 §9）
 > 比对对象：`osl/vendor/freertos/inc/` + `osl/vendor/freertos/src/` 与官方 **FreeRTOS-Kernel V11.1.0**

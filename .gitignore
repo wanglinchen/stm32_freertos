@@ -8,3 +8,9 @@ __pycache__/
 .pytest_cache/
 # pip 的临时目录（Windows 上文件句柄未释放时删不掉，会留在 CWD）
 pip-*/
+# lark-cli 的单元格回读缓存（临时）
+sheets/
+# 临时脚本目录
+tmp/
+# 调试工具的当次快照（带时间戳、随时重生成）
+scripts/debug/stack-check_*/

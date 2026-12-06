@@ -1,0 +1,16 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config APL_CORE_SRC_APL_CORE
+	bool "apl_core.c"
+	default y
+
+config APL_CORE_SRC_APL_LOG
+	bool "apl_log.c"
+	default y
+
+config APL_CORE_SRC_MAIN
+	bool "main.c"
+	default y
+
+endmenu

@@ -1,6 +1,10 @@
+/* 应用层入口：main.c
+ * 启动链 main → apl_core → fml_core → bsl_core，四个 app 任务在调度器起来后各自就绪；
+ * 失败只落 g_boot_stage（粘滞），不在这里直接 panic 除 HAL 失败与任务创建失败外的情形。
+ */
 #include "apl_core.h"
-#include "apl_log.h"
 #include "fml_eeprom.h"
+#include "fml_log.h"
 #include "fml_panic.h"
 #include "fml_tpad.h"
 #include "osl_boot.h"
@@ -37,7 +41,7 @@ int main(void)
         osl_boot_stage_note(OSL_BOOT_STAGE_LED_BUSY);
         /* USART1 起不来 = AT 通道与日志同时没有：落 8，别让启动日志的空白
          * 变成唯一线索。 */
-        if (apl_log_startup_banner() != 0) {
+        if (fml_log_startup_banner() != 0) {
             osl_boot_stage_note(OSL_BOOT_STAGE_AT_FAIL);
         }
 

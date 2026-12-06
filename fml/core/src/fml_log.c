@@ -1,4 +1,5 @@
-/* fml 日志门面：级别/模块前缀/十进制格式化/启动 banner/panic 环形缓冲。
+/* fml 日志门面：fml_log.c
+ * 级别/模块前缀/十进制格式化/启动 banner/panic 环形缓冲。
  * 字节传输在 bsl_serial；newlib 出口注册给 osl 的 weak 钩子。本层不碰 HAL/DTB。 */
 
 #include "fml_log.h"
@@ -6,7 +7,8 @@
 #include "fml_vfs.h"
 #include "fml_vfs_util.h"
 #include "bsl_serial.h"
-#include "osl_boot.h"
+#include "osl_log.h"
+#include "osl_syscalls.h"
 #include "osl_thread.h"
 
 #define FML_LOG_RING_SIZE 256U
@@ -171,33 +173,16 @@ const char *fml_log_level_name(uint8_t level)
 void fml_log_mod_puts(uint8_t level, const char *mod, const char *s)
 {
     char line[FML_LOG_LINE_MAX];
-    const char *module = "?";
-    const char *p;
-    unsigned n = 0U;
+    unsigned n;
 
     if (level > fml_log_get_level()) {
         return;
     }
-    if (mod != NULL && mod[0] != '\0') {
-        module = mod;
-    }
     /* 在本地缓冲里把整行拼好再一次出口：前缀、模块名、正文分三次写的话，
      * 任务在中间被切走，线上就是本行的前缀挂着别人的正文。正文自带的
-     * `\r\n` 也算在这一次里，换行不会游离到别的行后面。 */
-    for (p = "[FML]["; *p != '\0' && n + 1U < sizeof(line); p++) {
-        line[n++] = *p;
-    }
-    for (p = module; *p != '\0' && n + 1U < sizeof(line); p++) {
-        line[n++] = *p;
-    }
-    for (p = "] "; *p != '\0' && n + 1U < sizeof(line); p++) {
-        line[n++] = *p;
-    }
-    if (s != NULL) {
-        for (p = s; *p != '\0' && n + 1U < sizeof(line); p++) {
-            line[n++] = *p;
-        }
-    }
+     * `\r\n` 也算在这一次里，换行不会游离到别的行后面。
+     * 拼装与截断在 osl_log_line_build（四层共用），这里只定 tag 与出口。 */
+    n = osl_log_line_build(line, sizeof(line), "FML", mod, s);
     log_write(line, n);
 }
 

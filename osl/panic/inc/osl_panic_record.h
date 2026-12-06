@@ -58,4 +58,16 @@ typedef struct {
 extern volatile osl_panic_record_t g_panic_record;
 extern volatile char g_last_write[64];
 
+/* 以下三个入口都由 osl_panic_record.c 实现，写的是 .noinit 里的记录本身。 */
+
+/* 把一行定长摘要（"P<code> S<seq> <task_name>"）写进 g_last_write。 */
+void osl_panic_record_note(uint32_t code, uint32_t seq,
+                           const volatile char *task_name);
+
+/* 把「故障族」字段整族清成无证据值（跨代际继承值不动）。 */
+void osl_panic_record_clear_fault_scene(void);
+
+/* 抄任务名进记录；limit 是调用方给的上限（通常 configMAX_TASK_NAME_LEN）。 */
+void osl_panic_record_copy_task_name(const char *name, uint32_t limit);
+
 #endif
