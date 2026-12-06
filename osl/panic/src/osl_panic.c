@@ -100,7 +100,7 @@ void osl_panic_mask_all_irqs(void)
 }
 
 /*
- * 灯脚 / 掩码 / 蜂鸣器静音：见 osl/inc/osl_panic_hw.h（手写常量）。
+ * 灯脚 / 掩码 / 蜂鸣器静音：见 osl/panic/inc/osl_panic_hw.h（手写常量）。
  * 这里故意绕过 HAL_GPIO / 板级驱动：栈可能已溢出，只写寄存器。
  */
 #define PANIC_SPIN 2000000U    /* 未校时的粗延时：只求肉眼可辨，主频越高闪得越快 */
