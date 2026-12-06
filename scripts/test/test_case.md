@@ -158,7 +158,7 @@
 | TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同；栈水位三个槽按 **±8 word 带宽**比（`STACK_BAND_WORDS`）——高水位含抢占时机，逐字节相等本来就不成立（2026-12-06 上板实测 175/177、188/190、238..245） | B | 已覆盖 |
 | TC-S08 | 栈水位绝对下限 | 同上 | 同上 | 三个槽都 ≥ 48 word（`STACK_FLOOR_WORDS`，栈共 256 word）；低于下限直接 FAIL | B | 已覆盖 |
 | TC-S09 | 板上 shell 冒烟 | USART3 那一路的 USB-TTL | `--only shell`（口自动探：谁回 `commands:` 就是谁） | 9 条命令（help/pwd/ls/ls -a/uname/uptime/cat/未知命令/非法写入）回包含期望文本且都回到 `<sn>:<cwd>> ` 提示符；`logcat -d` 有抬头与 `[FML][fw] version` 行，且**每条记录独立成行**（粘行 FAIL） | B | 已覆盖（2026-12-06 上板） |
-| TC-S10 | 硬故障现场 | 探针在位 | `--only fault`：把 PC 指到 `0xFFFFFFFE` 再放行 | `g_panic_record` 变为 `magic=PANC`、`code=6`、`fault_pc=0xfffffffe`、`seq` 在上一次基础上 +1；`fault_kind` 落在 MemManage 族 | H | 已覆盖（2026-12-06 上板） |
+| TC-S10 | 硬故障现场 | 探针在位 | `--only fault`：把 PC 指到 `0xFFFFFFFE` 再放行 | `g_panic_record` 变为 `magic=PANC`、`code=6`、`fault_pc=0xfffffffe`；`seq` 口径分两种：**此前有有效现场时**在上一次基础上 +1，**没有现场时**（刚刷机/断过电，.noinit 是随机值）从 1 起；`fault_kind` 落在 MemManage 族 | H | 已覆盖（2026-12-06 上板，V157/V160 各一轮） |
 | TC-S11 | panic 三灯全亮 | 同上 | 同上，读 `GPIOH->ODR` | PH10..12 全为 0（LED 低电平点亮），即 `PANIC_LED_MASK` 生效 | B | 已覆盖 |
 | TC-S12 | 关中断自旋被看门狗咬断 | 同上 | panic 后不干预，等 `IWDG` 32.7 s | 30 s 左右重新收到 40 字节 banner；`RCC->CSR` 的 `IWDGRSTF`（bit29）置位 | H | 已覆盖（实测 28.8 s） |
 | TC-S13 | 现场跨复位保留 | 同上 | 复位后读 `g_panic_record` | `.noinit` 里的 `magic/code/seq` 原样保留（seq 不因复位自增，只有新 panic 才 +1） | H | 已覆盖 |

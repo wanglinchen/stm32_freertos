@@ -31,6 +31,10 @@ typedef enum {
     FML_KEY_EVENT_KEY2_SHORT,
     FML_KEY_EVENT_KEY2_LONG,
     FML_KEY_EVENT_COMBO,
+    /* 哨兵：始终排在所有真实事件之后，本身不是事件。
+     * 上报方新增一个事件就要放在它前面，dispather 侧靠它做"表满没满"的编译期断言，
+     * 少了这一条，新事件会被上层静默丢掉（旧代码是 switch 的 default: break）。 */
+    FML_KEY_EVENT_COUNT,
 } fml_key_event_t;
 
 typedef struct fml_key_dev *fml_key_handle_t;

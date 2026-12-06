@@ -696,6 +696,7 @@ def check_fault(port: str, elf: Path) -> None:
     kind = words(36, 1)[0]                 # fault_kind
     pc = words(96, 1)[0]                   # fault_pc
     seq_before = words(104, 1)[0]          # seq
+    has_record_before = (head[0] == magic_word)
 
     cap.run_openocd(["init", "halt", "reg pc 0xfffffffe", "resume"])
     time.sleep(2.5)
@@ -711,8 +712,11 @@ def check_fault(port: str, elf: Path) -> None:
         bad.append(f"code={head[1]}，期望 6（OSL_PANIC_HARDWARE_FAULT）")
     if pc != 0xFFFFFFFE:
         bad.append(f"fault_pc={pc:08x}，期望注入的 0xFFFFFFFE")
-    if seq != (seq_before + 1 if seq_before != 0xFFFFFFFF else 1):
-        bad.append(f"seq={seq}，期望在上一次 {seq_before} 基础上 +1")
+    if seq != (seq_before + 1 if has_record_before else 1):
+        # 没有上一份现场（刚刷机/断过电，.noinit 是随机值）时 seq 必须从 1 起；
+        # 有现场才要求 +1。两种都算证明"seq 不是常量"。
+        want = f"{seq_before} 基础上 +1" if has_record_before else "1（此前没有有效现场）"
+        bad.append(f"seq={seq}，期望 {want}")
     if bad:
         add("fault-panic 记录", "FAIL", "；".join(bad))
     else:

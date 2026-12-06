@@ -1,6 +1,10 @@
 /* 应用层全局按键：apl_key.c
  * 把 fml_key 的短按/长按/组合事件映射为系统动作。屏幕的确认/返回仍由
  * 屏幕触摸处理，本模块不产生“确认/返回”事件。
+ *
+ * 事件到动作的映射写成一张表（APL_KEY_EVENT_TABLE），不再用 switch：
+ * fml 新增一个事件、这里没补表项，_Static_assert 会在编译期报出来，
+ * 而不是像 switch 的 default 那样把新事件静默吞掉。
  */
 
 #include "apl_key.h"
@@ -18,48 +22,89 @@
 
 volatile apl_key_state_t g_apl_key_state;
 
+/*
+ * 事件 → 处理函数。X 宏是唯一清单：表本体与"共几项"都由它展开，
+ * 两边不可能对不上；与 fml_key_event_t 的覆盖关系由下面的静态断言守。
+ */
+#define APL_KEY_EVENT_TABLE(X)                       \
+    X(FML_KEY_EVENT_KEY1_SHORT, apl_key_on_key1_short) \
+    X(FML_KEY_EVENT_KEY1_LONG, apl_key_on_key1_long)   \
+    X(FML_KEY_EVENT_KEY2_SHORT, apl_key_on_key2_short) \
+    X(FML_KEY_EVENT_KEY2_LONG, apl_key_on_key2_long)   \
+    X(FML_KEY_EVENT_COMBO, apl_key_on_combo)
+
+#define APL_KEY_COUNT_ONE(event, handler) +1
+#define APL_KEY_EVENT_COUNT (0 APL_KEY_EVENT_TABLE(APL_KEY_COUNT_ONE))
+
+typedef void (*apl_key_action_t)(void);
+
 static void apl_key_log(const char *msg)
 {
     APL_LOG_INF("key", msg);
 }
 
+static void apl_key_on_key1_short(void)
+{
+    g_apl_key_state.key1_short_count++;
+    g_apl_key_state.screen_awake = 1U;
+    apl_key_log("KEY1 short: wake + home\r\n");
+    apl_key_screen_wake();
+    apl_key_screen_home();
+}
+
+static void apl_key_on_key1_long(void)
+{
+    g_apl_key_state.key1_long_count++;
+    g_apl_key_state.screen_awake = 0U;
+    apl_key_log("KEY1 long: screen sleep\r\n");
+    apl_key_screen_sleep();
+}
+
+static void apl_key_on_key2_short(void)
+{
+    g_apl_key_state.key2_short_count++;
+    g_apl_key_state.alarm_muted = 1U;
+    apl_key_log("KEY2 short: alarm ack\r\n");
+    apl_key_alarm_ack();
+}
+
+static void apl_key_on_key2_long(void)
+{
+    g_apl_key_state.key2_long_count++;
+    g_apl_key_state.screen_locked =
+        (uint8_t)(g_apl_key_state.screen_locked == 0U ? 1U : 0U);
+    apl_key_log("KEY2 long: screen lock toggle\r\n");
+    apl_key_screen_lock((int)g_apl_key_state.screen_locked);
+}
+
+static void apl_key_on_combo(void)
+{
+    g_apl_key_state.combo_count++;
+    g_apl_key_state.maintenance_requested = 1U;
+    apl_key_log("combo 5s: maintenance request\r\n");
+    apl_key_maintenance_request();
+}
+
+/* 下标就是事件码；[0] 是 FML_KEY_EVENT_NONE，留空（NULL 表示"不是事件"）。 */
+static const apl_key_action_t s_apl_key_actions[FML_KEY_EVENT_COUNT] = {
+#define APL_KEY_ENTRY(event, handler) [event] = handler,
+    APL_KEY_EVENT_TABLE(APL_KEY_ENTRY)
+#undef APL_KEY_ENTRY
+};
+
+/* fml 加了事件却没在这里补表项时，这条断言在编译期失败（不是等现场丢事件）。 */
+_Static_assert(APL_KEY_EVENT_COUNT == (FML_KEY_EVENT_COUNT - 1),
+               "fml_key 的事件集变了：apl_key 的分发表必须同步，否则新事件会被静默丢掉");
+
 static void apl_key_dispatch(fml_key_event_t event)
 {
-    switch (event) {
-    case FML_KEY_EVENT_KEY1_SHORT:
-        g_apl_key_state.key1_short_count++;
-        g_apl_key_state.screen_awake = 1U;
-        apl_key_log("KEY1 short: wake + home\r\n");
-        apl_key_screen_wake();
-        apl_key_screen_home();
-        break;
-    case FML_KEY_EVENT_KEY1_LONG:
-        g_apl_key_state.key1_long_count++;
-        g_apl_key_state.screen_awake = 0U;
-        apl_key_log("KEY1 long: screen sleep\r\n");
-        apl_key_screen_sleep();
-        break;
-    case FML_KEY_EVENT_KEY2_SHORT:
-        g_apl_key_state.key2_short_count++;
-        g_apl_key_state.alarm_muted = 1U;
-        apl_key_log("KEY2 short: alarm ack\r\n");
-        apl_key_alarm_ack();
-        break;
-    case FML_KEY_EVENT_KEY2_LONG:
-        g_apl_key_state.key2_long_count++;
-        g_apl_key_state.screen_locked =
-            (uint8_t)(g_apl_key_state.screen_locked == 0U ? 1U : 0U);
-        apl_key_log("KEY2 long: screen lock toggle\r\n");
-        apl_key_screen_lock((int)g_apl_key_state.screen_locked);
-        break;
-    case FML_KEY_EVENT_COMBO:
-        g_apl_key_state.combo_count++;
-        g_apl_key_state.maintenance_requested = 1U;
-        apl_key_log("combo 5s: maintenance request\r\n");
-        apl_key_maintenance_request();
-        break;
-    default:
-        break;
+    unsigned index = (unsigned)event;
+
+    if (index == 0U || index >= (unsigned)FML_KEY_EVENT_COUNT) {
+        return; /* NONE 与越界值都当"没有事件" */
+    }
+    if (s_apl_key_actions[index] != NULL) {
+        s_apl_key_actions[index]();
     }
 }
 
