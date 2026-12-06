@@ -52,15 +52,6 @@ endif
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_CORE),y)
 ifeq ($(CONFIG_APL_CORE_SRC),y)
-ifeq ($(CONFIG_APL_CORE_SRC_APL_CORE),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/apl_core.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_CORE),y)
-ifeq ($(CONFIG_APL_CORE_SRC),y)
 ifeq ($(CONFIG_APL_CORE_SRC_APL_LOG),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/apl_log.o
 endif

@@ -4,12 +4,15 @@
 #include <stdint.h>
 
 /*
- * 应用层核心节点链表 + 核心初始化。
+ * 应用层核心节点链表 + 核心初始化（实现在 apl/core/src/main.c）。
  *
  * 任务节点用静态侵入式单链表保存：每个 app 模块提供一个 static apl_task_t，
  * 节点自带 next；apl_core_register_task() 只改链表指针，不 malloc。
- * apl_led.c 在自己的构造函数里登记任务，apl_core_start_tasks()
- * 只遍历链表创建任务，不再维护硬编码任务列表。
+ * 各模块在自己的构造函数里登记任务，apl_core_start_tasks() 只遍历链表创建任务，
+ * 不再维护硬编码任务列表。
+ *
+ * 实现和入口在同一个 TU：链表只有 main 一个使用者，注册全部发生在调度器启动前，
+ * 拆成两份文件只会多一层"构造函数与 main 谁先跑"的疑问。
  *
  * 返回值：
  *   apl_core_init()          0=成功；1=HAL_Init 失败；3=DTB 头部校验失败。

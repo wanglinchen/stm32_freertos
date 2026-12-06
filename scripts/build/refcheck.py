@@ -411,12 +411,14 @@ def _check_header_guards(problems: list[str], notes: list[str]) -> None:
 
 # 纯头白名单：允许"只有头、没有同名 .c"的自研头，每一条都要写清理由。
 # 判据是「谁在用」：要么是跨模块共用的内联小工具，要么是列举式常量，要么是
-# 被工具链 -include 注入的守卫；其余头都必须能对上同名源文件。
+# 被工具链 -include 注入的守卫，要么是「接口与唯一实现同在入口 TU」——其余头
+# 都必须能对上同名源文件。
 _HEADER_ONLY_OK = {
     "fml/storage/inc/fml_vfs_util.h": "跨模块共用的 /dev 节点读写内联工具",
     "bsl/core/inc/bsl_err.h": "错误码枚举，没有实现",
     "osl/core/inc/FreeRTOSConfig.h": "FreeRTOS 约定的配置头名",
     "osl/core/inc/osl_alloc_guard.h": "靠 -include 注入的 poison 守卫",
+    "apl/core/inc/apl_core.h": "任务链表接口，实现在同层的入口 TU（main.c）",
 }
 
 # 源文件白名单：允许"只有 .c、没有同名 .h"。

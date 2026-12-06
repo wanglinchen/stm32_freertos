@@ -25,8 +25,8 @@
 
 | 文件 | 职责 | 开关 |
 |---|---|---|
-| `apl/core/src/main.c` | 唯一入口：`HAL_Init` → `osl_boot` → `bsl_core` → `fml_core` → `apl_core_init` → `start_tasks` → 启动调度器。入口文件没有同名头（白名单例外） | `CONFIG_APL_CORE_SRC_MAIN` |
-| `apl/core/inc/apl_core.h` + `apl/core/src/apl_core.c` | 任务节点：每个 app 模块提供 `static apl_task_t`，`apl_core_register_task()` 只改链表指针、不 malloc；`apl_core_start_tasks()` 遍历链表建任务 | `CONFIG_APL_CORE_SRC_APL_CORE` |
+| `apl/core/src/main.c` | 唯一入口：`HAL_Init` → `osl_boot` → `bsl_core` → `fml_core` → `apl_core_init` → `start_tasks` → 启动调度器；后半段是本层的任务链表实现。入口文件没有同名头（白名单例外） | `CONFIG_APL_CORE_SRC_MAIN` |
+| `apl/core/inc/apl_core.h` + `apl/core/src/main.c` | 任务节点：每个 app 模块提供 `static apl_task_t`，`apl_core_register_task()` 只改链表指针、不 malloc；`apl_core_start_tasks()` 遍历链表建任务。**实现在 `main.c` 里**——链表只有入口一个使用者，注册全发生在调度器启动前，拆成两份文件只会多一层「构造函数与 main 谁先跑」的疑问；`apl_core.h` 只留类型与声明（`_HEADER_ONLY_OK` 白名单） | `CONFIG_APL_CORE_SRC_MAIN` |
 | `apl/core/inc/apl_log.h` + `apl/core/src/apl_log.c` | `[APL][模块]` 门面，实际格式化/ring/等级过滤仍在 `fml_log`；启动 banner 也从这里发 | `CONFIG_APL_CORE_SRC_APL_LOG` |
 
 ### hmi
