@@ -40,9 +40,10 @@ stm32f429/
 │   └── debug/                  #   capture.py、README.md（现场快照）
 ├── docs/                       # 文档与硬件资料
 │   ├── design/                 #   读者文档（系统设计、搭建、用户指南、上板验证、本索引）
+│   ├── archive/                #   台账切片（已关闭轮次原文，按截止日期一份；主文件只留指针）
 │   ├── hardware/               #   pinmap/（两张 xlsx + gen_dts.py）、datasheet/（mcu、board）、sch/
 │   └── reference/              #   器件/库手册 PDF（Git LFS）
-├── release/                    # 入库归档：version/<YYYY-MM-DD>/<档位>/ 四件套 + RELEASE.txt
+├── release/                    # 入库归档：version/<YYYY-MM-DD>/<档位>/ 四件套 + RELEASE.txt；readback/ 存读回镜像
 ├── tool/                       # 工程内工具（大部分入库）
 │   ├── build/                  #   Arm 交叉工具链：win_x86_64/、linux_x86_64/
 │   └── flash/                  #   <平台>/openocd（OpenOCD）+ <平台>/STM32CubeProgrammer（本地）
@@ -90,7 +91,7 @@ stm32f429/
 | [上板验证.md](./上板验证.md) | 无 QEMU 时的 HIL 勾选项（上电短鸣、运行灯、双键、串口、IWDG、`.noinit` 现场） |
 | [参考工程_emXGUI综合桌面_软件架构分析.md](./参考工程_emXGUI综合桌面_软件架构分析.md) | 参考工程（99-FreeRTOS+emXGUI 综合桌面）的架构与目录分析，只作设计参考 |
 
-架构机制与历史记录：[.skills/架构缺陷.md](../../.skills/架构缺陷.md)（**勿**在 `docs/archive/` 下新建归档文档；历史用 git）。
+架构机制与历史记录：[.skills/架构缺陷.md](../../.skills/架构缺陷.md)。台账超过 1200 行时，把「已修 ≥7 天无复发」的轮次原文切片到 `docs/archive/架构缺陷-<截止日期>.md`（现有 `2026-11`、`2026-12-01` 两份），主文件原位留三行指针；`docs/archive/` **只**放台账切片，不放规格副本、旧版设计文档或"备份"——其余历史用 git。
 
 `USE_FULL_ASSERT`：见 [.skills/工程规格.md](../../.skills/工程规格.md)「HAL 配置」· **USE_FULL_ASSERT**。
 
