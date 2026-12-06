@@ -22,6 +22,15 @@ int main(void)
     /* 按键状态机单独编：它自带 bsl_key / fml_core 桩，
      * 和 fml_at 那组的 bsl_serial 桩互不相干，但都占 fml_core 的节点表。 */
     test_fml_key();
+#elif defined(UT_HMI)
+    /* LED/SN 单独编：它们的构造函数会往 vfs 表登记 5 个 /dev 节点，
+     * 和 fml_vfs 用例的"表满/计数"断言互相污染；这里只要 fml_core/fml_vfs
+     * 的登记桩，不需要真身。 */
+    test_fml_hmi();
+#elif defined(UT_UART)
+    /* UART 环单独编：它带自己的 HAL 寄存器替身和 osl 临界区桩，
+     * 和别的组（真 fml_vfs / 真的节点表）放一起必然撞符号。 */
+    test_bsl_uart();
 #else
 #ifndef UT_ONLY_FDT
     test_fml_vfs();

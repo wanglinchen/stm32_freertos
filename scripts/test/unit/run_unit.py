@@ -49,10 +49,19 @@ SOURCES = {
     "fml_shell_repl": [ROOT / "fml" / "comm" / "src" / "fml_shell.c",
                        ROOT / "fml" / "storage" / "src" / "fml_vfs.c"],
     "fml_shell_cmd": [ROOT / "fml" / "comm" / "src" / "fml_shell_cmd.c",
+                      ROOT / "fml" / "comm" / "src" / "fml_shell_logcat.c",
                       ROOT / "fml" / "comm" / "src" / "fml_shell_io.c",
                       ROOT / "fml" / "storage" / "src" / "fml_vfs.c"],
     "fml_key": [ROOT / "fml" / "hmi" / "src" / "fml_key.c"],
+    "fml_hmi": [ROOT / "fml" / "hmi" / "src" / "fml_led.c",
+                ROOT / "fml" / "hmi" / "src" / "fml_beep.c",
+                ROOT / "fml" / "core" / "src" / "fml_sn.c"],
+    "bsl_uart": [ROOT / "bsl" / "bus" / "src" / "bsl_uart.c"],
 }
+
+# HAL 替身目录：只给 UART 组用，排在其它 -I 之前，让 "stm32f4xx_hal.h"
+# 命中那份只有寄存器布局与掩码的替身，而不是 ARM 版 HAL。
+SHIM = UNIT / "shim"
 
 
 def find_cc() -> list[str] | None:
@@ -105,8 +114,10 @@ def asm_source(dtb: Path) -> str:
 
 
 def build_variant(cc: list[str], name: str, units: list[str], defines: list[str],
-                  dtb_asm: Path, exe: Path) -> bool:
+                  dtb_asm: Path, exe: Path, shim: bool = False) -> bool:
     flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-g", "-O1"]
+    if shim:
+        flags += ["-I", str(SHIM)]
     for inc in INCLUDES:
         flags += ["-I", str(inc)]
     flags += defines
@@ -202,6 +213,27 @@ def main() -> int:
 
     print("\n== 按键状态机 ==")
     proc = subprocess.run([str(exe_key)], check=False)
+    if proc.returncode != 0:
+        return proc.returncode
+
+    exe_hmi = OUT / "unit_tests_hmi.exe"
+    if not build_variant(cc, "hmi", ["fml_hmi"], ["-DUT_HMI"],
+                         asm_good, exe_hmi):
+        return 1
+
+    print("\n== LED 效果序列 + 板卡 SN ==")
+    proc = subprocess.run([str(exe_hmi)], check=False)
+    if proc.returncode != 0:
+        return proc.returncode
+
+    exe_uart = OUT / "unit_tests_uart.exe"
+    if not build_variant(cc, "uart", ["bsl_uart"],
+                         ["-DUT_UART", "-DBSL_UART_TXE_GUARD=8UL"],
+                         asm_good, exe_uart, shim=True):
+        return 1
+
+    print("\n== UART TX 环 ==")
+    proc = subprocess.run([str(exe_uart)], check=False)
     if proc.returncode != 0:
         return proc.returncode
 
