@@ -1,6 +1,7 @@
 # stm32f429
 
-STM32F429IGT6 + FreeRTOS 的解耦分层固件工程：`apl` / `fml` / `bsl` / `hal` / `osl` 五层，
+STM32F429IGT6 + FreeRTOS 的解耦分层固件工程：`apl` / `fml` / `bsl` / `hal` 四层栈，
+外加**无层级**的 `osl` OS 支撑库（`apl` / `fml` / `bsl` / `hal` 都可以调，它不是某一层的下层），
 构建描述、DTS/DTB 与两档固件都由 `scripts/build/build.py` 驱动。
 
 ## 构建

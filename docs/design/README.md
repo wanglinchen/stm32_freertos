@@ -1,25 +1,27 @@
 # 工程导览与文档索引
 
-STM32F429IGT6（野火 F429 挑战者 V2）+ FreeRTOS 的五层固件工程。本文件是仓库的文档总入口，先给出实际目录结构，再列各文档分工。
+STM32F429IGT6（野火 F429 挑战者 V2）+ FreeRTOS 的分层固件工程：`apl → fml → bsl → hal` 四层栈，外加一个**无层级**的 `osl` OS 支撑库（任何层都可以调）。本文件是仓库的文档总入口，先给出实际目录结构，再列各文档分工。
 
 ## 工程目录结构
 
 ```text
 stm32f429/
-├── apl/                        # 应用层 → libapl.a
-│   ├── inc/                    #   （空）
-│   └── src/                    #   main.c（初始化与调度器入口）
-├── fml/                        # 功能层 → libfml.a：先分类，每类自带 inc 与 src
-│   ├── core/{inc,src}/         #   设备模型、VFS、shell、SN、log、panic、version、AT
+├── apl/                        # 应用层 → libapl.a：按 core / app / comm 分类，每类自带 inc 与 src
+│   ├── core/{inc,src}/         #   main（初始化与调度器入口）、apl_core（节点链表）、apl_log
+│   ├── app/{inc,src}/          #   led、key
+│   └── comm/{inc,src}/         #   AT（USART1）、shell（USART3）
+├── fml/                        # 功能层 → libfml.a：按 core / hmi / comm / storage 分类，每类自带 inc 与 src
+│   ├── core/{inc,src}/         #   设备模型、log、panic、SN、version
 │   ├── hmi/{inc,src}/          #   led、key、beep、tpad
-│   └── storage/{inc,src}/      #   eeprom
+│   ├── comm/{inc,src}/         #   AT、shell
+│   └── storage/{inc,src}/      #   vfs、eeprom
 ├── bsl/                        # 板级支持层 → libbsl.a
 │   ├── core/{inc,src}/         #   FDT、节点实体、错误码、日志、芯片 UID
 │   ├── bus/{inc,src}/          #   gpio、uart、serial、shell、i2c
 │   └── dev/{inc,src}/          #   led、key、beep、tpad、eeprom
-├── osl/                        # OS 抽象层 → libosl.a：同样按分类带 inc 与 src
+├── osl/                        # OS 支撑库（无层级，apl/fml/bsl/hal 都可调）→ libosl.a：同样按分类带 inc 与 src
 │   ├── core/{inc,src}/         #   osl_boot、osl_thread、osl_health、osl_log、osl_alloc_guard.h、FreeRTOSConfig.h
-│   ├── panic/{inc,src}/        #   osl_panic + panic 记录/硬件常量头
+│   ├── panic/{inc,src}/        #   osl_panic（播报/钩子）、osl_panic_fault（栅栏/取帧/handler）、osl_panic_record（.noinit 记录），1:1 三对
 │   └── vendor/freertos/{inc,src}/   # FreeRTOS V11.1.0 原样收录（port_m4.c、heap_4.c）
 ├── hal/                        # 芯片与外设支持层 → libhal.a
 │   ├── arch/                   #   CMSIS 头（cmsis_gcc.h 等）
@@ -34,7 +36,7 @@ stm32f429/
 │   ├── common/                 #   toolchain_env.py（工具链/环境）；版本号与镜像版本解析已进 build.py / flash.py
 │   ├── build/                  #   build.py（build/update/clean/check/release）、refcheck.py
 │   ├── flash/                  #   flash.py（OpenOCD 刷机/回读 / GDB + `cube` 子命令调 CubeProgrammer）
-│   ├── test/                   #   test.py、test_case.md（host 侧回归与验收清单）
+│   ├── test/                   #   test.py、test_case.md（上板回归与验收清单）、unit/（PC 侧单测）
 │   └── debug/                  #   capture.py、README.md（现场快照）
 ├── docs/                       # 文档与硬件资料
 │   ├── design/                 #   读者文档（系统设计、搭建、用户指南、上板验证、本索引）
@@ -59,7 +61,7 @@ stm32f429/
 
 | 目录/文件 | 放什么 | 是否入库 |
 |---|---|---|
-| `apl/` `fml/` `bsl/` `osl/` `hal/` | 五层固件源码，每层各编一个 `lib<层>.a`，再链接成单镜像 | 入库 |
+| `apl/` `fml/` `bsl/` `osl/` `hal/` | 固件源码：`apl` / `fml` / `bsl` / `hal` 是四层栈，`osl` 是无层级的 OS 支撑库（任何层都可调）；每个目录各编一个 `lib<名>.a`，再链接成单镜像 | 入库 |
 | `project/` | 工程描述、defconfig、DTS 源、生成器 `generate.py` | 入库 |
 | `scripts/` | 构建/刷机/测试/调试四类入口脚本，一类一个子目录 | 入库 |
 | `docs/` | 读者文档、pinmap 真源、芯片与板卡 PDF | 入库（PDF 走 Git LFS） |
@@ -74,7 +76,7 @@ stm32f429/
 
 ### 源与生成物的边界
 
-- **源**：五层 `src/`、`inc/`，`project/config/`、`project/dts/*.dtsi`、`scripts/`、`docs/hardware/pinmap/*.xlsx`。
+- **源**：四层栈与 `osl` 的 `src/`、`inc/`，`project/config/`、`project/dts/*.dtsi`、`scripts/`、`docs/hardware/pinmap/*.xlsx`。
 - **生成物**：`project/dts/*.dtsi` 由 xlsx 生成但**入库**，作为可 diff 的源；`out/dts/`、`out/<档位>/` 是构建中间产物；`release/` 按发版流程归档入库。
 - 顶层不再有 `build/`、`tests/`；CI workflow 已于 2026-11-29 删除，`.github/` 无跟踪内容。
 
@@ -82,7 +84,7 @@ stm32f429/
 
 | 文档 | 说明 |
 |------|------|
-| [系统设计.md](./系统设计.md) | **工程搭建与生成链** + 五层、7 条边、自检现状（门禁已删）、启动时序、运行期稳态、**故障码表**、现态 size |
+| [系统设计.md](./系统设计.md) | **工程搭建与生成链** + 四层栈（`apl → fml → bsl → hal`）、无层级的 `osl`、7 条边、自检现状（门禁已删）、启动时序、运行期稳态、**故障码表**、现态 size |
 | [用户指南.md](./用户指南.md) | **按顺序上手**：分层架构图与日常流程图（§0.1）→ 系统构建（真源/生成物）→ 编译（两档与告警即错误）→ 刷机 → 上板首次验证（附 `g_boot_stage` 启动流程图，§5.2）→ 调试（串口/GDB/`capture.py`/panic 现场）→ 排障与提交前检查 |
 | [搭建环境.md](./搭建环境.md) | 工具链/OpenOCD/ST-Link/野火 DAP、刷机（含 **刷机连接示意**）；`scripts/common/toolchain_env.py`（工具链环境）/ `scripts/build/build.py`（编译）/ `scripts/flash/flash.py`（含 `cube` 子命令） |
 | [上板验证.md](./上板验证.md) | 无 QEMU 时的 HIL 勾选项（上电短鸣、运行灯、双键、串口、IWDG、`.noinit` 现场） |
