@@ -1,6 +1,8 @@
 # 本目录报告由 capture.py 按需生成
 *.md
 !debug_record.md
+# 本目录的规矩（目录命名、snapshot 不改、analyze 七项）入库，否则新克隆的人看不到
+!README.md
 # 问题分析记录与现场快照随仓库留痕
 !*/analyze.md
 !*/snapshot.md
