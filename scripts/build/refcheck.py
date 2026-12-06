@@ -1,8 +1,10 @@
-"""只读盘查：层引用 / 环 / 产物一致性。
+"""只读盘查：层引用 / 环 / 产物一致性 / 体积预算。
 
-**不是门禁**。区别在三条：
-  1. 只读 —— 不注入破坏、不模拟错误、不改任何一个文件；
-  2. 不设基线数字 —— 层边处数变了不会失败，只打印并和 `LAYER_DEPENDENCIES` 的允许边对表；
+**只读门禁**：不对源码注入破坏、不模拟错误、不改任何文件；但读数一类越线就判失败。三条性质：
+  1. 只读 —— 不写工作树（临时文件都在 `out/`）；
+  2. 结构数字不设基线 —— 层边处数变了不会失败，只打印并与 `LAYER_DEPENDENCIES` 的允许边对表；
+     体积则相反：上限只在 `project/config/size_budget.json` 一处，涨体积必须同时抬预算（O 段），
+     于是 review 一定看得见"这次从哪块余量里拿的"；
   3. 可复现 —— 同一棵树跑两次输出一致，便于贴进分析记录。
 
 判据：
@@ -22,13 +24,16 @@
      `git check-ignore` 逐条问，不读 `.gitignore` 的字面形状。
   G. 公开命名：自研头声明/定义的函数与类型，层前缀只出现一次；`bsl_board_*`、`bsl_bsl_*` 判失败。
   H. API 面：自研头里的每条函数声明都必须在镜像 `nm` 里有符号（`--gc-sections` 会丢零调用函数）。
+  O. 体积预算：`userdebug` / `user` 两档的 text/data/bss 与 `out/dts/fire.dtb` 各自不超过
+     `project/config/size_budget.json` 的上限；只编一档时另一档按"未构建"跳过，不算问题。
 
-退出码：0 = 全部通过；1 = 有越级边 / 有环 / 产物不一致 / 派生链过期 / 守卫缺陷 / 命名前缀重复 / 忽略缺失 / 假 API。
+退出码：0 = 全部通过；1 = 有越级边 / 有环 / 产物不一致 / 派生链过期 / 守卫缺陷 / 命名前缀重复 / 忽略缺失 / 假 API / 功能模块链接根缺失 / 体积超预算。
 
 用法：`python scripts/build/build.py check`（会先 ensure 工具链在 PATH；拿不到 nm 就跳过 C 的符号段）。
 """
 from __future__ import annotations
 
+import json
 import re
 import struct
 import subprocess
@@ -1103,6 +1108,71 @@ def _kconfig_blocks() -> dict[str, list[str]]:
     return blocks
 
 
+_SIZE_BUDGET = _ROOT / "project" / "config" / "size_budget.json"
+
+
+def _check_size_budget(problems: list[str], notes: list[str]) -> None:
+    """体积预算：text/data/bss 与 DTB 各自有上限，超了就红。
+
+    `status` 早就把尺寸打出来了，但"打出来"和"守住"是两件事——没人看得住每天多一点点的
+    +16 B。上限写进 `project/config/size_budget.json`，涨体积的提交必须同时改那个文件，
+    于是 review 时一定看得见"这次是从哪个预算里拿的余量"。
+    """
+    budget = _load_size_budget(problems, notes)
+    if budget is None:
+        return
+    limits = budget.get("variants", {})
+    parts: list[str] = []
+    for variant in ("userdebug", "user"):
+        cap = limits.get(variant)
+        if not isinstance(cap, dict):
+            problems.append(f"体积预算：size_budget.json 缺 {variant} 段")
+            continue
+        elf = _target_elf(variant)
+        if not elf.is_file():
+            # 只编一档（`build --variant X`）时另一档不在，这是正常中间态，不算问题。
+            notes.append(f"体积预算：{variant} 未构建，跳过")
+            continue
+        sizes = _elf_sizes(elf)
+        if sizes is None:
+            problems.append(f"体积预算：{variant} 的 {elf.name} 尺寸读不到（arm-none-eabi-size 不在 PATH）")
+            continue
+        for field, value in zip(("text", "data", "bss"), sizes):
+            limit = cap.get(field)
+            if not isinstance(limit, int) or limit <= 0:
+                problems.append(f"体积预算：{variant}.{field} 上限缺失或非正整数")
+                continue
+            if value > limit:
+                problems.append(
+                    f"体积预算超限：{variant} {field} {value} > {limit}（超 {value - limit} B）")
+            parts.append(f"{variant}.{field} {value}/{limit}")
+    dtb = _ROOT / "out" / "dts" / "fire.dtb"
+    dtb_cap = budget.get("dtb")
+    if isinstance(dtb_cap, int) and dtb_cap > 0:
+        if dtb.is_file():
+            size = dtb.stat().st_size
+            if size > dtb_cap:
+                problems.append(f"体积预算超限：fire.dtb {size} > {dtb_cap}（超 {size - dtb_cap} B）")
+            parts.append(f"dtb {size}/{dtb_cap}")
+    if parts:
+        notes.append("体积预算：" + "，".join(parts))
+
+
+def _load_size_budget(problems: list[str], notes: list[str]) -> dict | None:
+    if not _SIZE_BUDGET.is_file():
+        problems.append(f"体积预算：缺 {_SIZE_BUDGET.relative_to(_ROOT).as_posix()}")
+        return None
+    try:
+        data = json.loads(_SIZE_BUDGET.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        problems.append(f"体积预算：size_budget.json 解析失败（{exc}）")
+        return None
+    if not isinstance(data, dict):
+        problems.append("体积预算：size_budget.json 顶层必须是对象")
+        return None
+    return data
+
+
 def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
     """N. 跨层功能要么整套开、要么整套关。
 
@@ -1418,8 +1488,9 @@ def run() -> int:
     _check_test_contract(problems, notes)
     _check_doc_paths(problems, notes)
     _check_feature_stacks(problems, notes)
+    _check_size_budget(problems, notes)
 
-    print("== 只读盘查（不是门禁，不改任何文件） ==")
+    print("== 只读盘查（只读不改；结构数字只报，体积与链接根越线判失败） ==")
     for n in notes:
         print(f"  · {n}")
     if problems:

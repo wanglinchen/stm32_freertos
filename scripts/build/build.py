@@ -12,8 +12,9 @@
 原 `build/verify.py` / `build/checks/` / `gate-selftest` 这套静态判据已于 2026-11-22 整体
 移除：本文件只负责构建描述生成、编译驱动、产物读数与 release 拷贝。
 CLI 另有 `python scripts/build/build.py install-toolchain` / `set-buildenv`。
-`check` 是**只读盘查**（见 scripts/build/refcheck.py）：层边/环、DTB 与 elf 的一致性、关键符号在位；
-不注入破坏、不改文件，所以它不属于上面被删掉的判据体系。
+`check` 是**只读盘查**（见 scripts/build/refcheck.py）：层边/环、DTB 与 elf 的一致性、关键符号在位、
+功能模块链接根、体积预算；不注入破坏、不改文件，所以它不属于上面被删掉的判据体系——
+但"只读"不等于"只报"：体积与链接根读到手就能判真假，越线直接给非零退出码。
 """
 from __future__ import annotations
 

@@ -30,7 +30,7 @@ Windows：`python3` → `python`；`make` 由 `build` 内部调用 `tool/build/w
 python scripts/build/build.py --help
 python scripts/build/build.py update    # 刷新 Makefile/Kconfig + pinmap 脚本产 dtsi(→project/dts) + 合成并编译 dtb(→out/dts)
 python scripts/build/build.py build     # 两档编译（userdebug / user），内部先 update
-python scripts/build/build.py check     # 只读盘查，A–N 十四组判据，不改任何文件
+python scripts/build/build.py check     # 只读盘查，A–O 十五组判据，不改任何文件
 python scripts/build/build.py status    # 打印唯一口径的读数：层边/节点/头/配对/符号/API/大文件/两档尺寸/DTB
 python scripts/build/build.py clean
 python scripts/build/build.py release   # 归档四件套到 release/version/<日期>/<档位>/
@@ -50,7 +50,7 @@ python scripts/build/build.py install-toolchain  # 工具链
    否则说明生成链里混进了时间戳或未初始化顺序。
 5. 动过层边界（新增 include / 跨层调用）：跑 `check` 的 A/B 段，再用 `status` 对比层边明细与改前；
    数字变化要能逐条解释（哪条边、为什么值一条边），并同步 `docs/design/系统设计.md`。
-6. 收尾跑 `check`：**A–N 十四组**——
+6. 收尾跑 `check`：**A–O 十五组**——
    A 层边/越级、B 文件级与层间环、C DTB 与 elf 内容等长 + 关键符号、
    D DTS 派生链（`gen_dts.py` 重跑到系统 temp 目录，与 `project/dts` 两份 dtsi 逐字节比，再用
    `generate.build_dts_text()` 复算 `out/dts/fire.dts`）、E 自研头守卫、
@@ -62,10 +62,13 @@ python scripts/build/build.py install-toolchain  # 工具链
    K 测试契约（`test.py` 的 `SYMS` 与 `capture.py` 的 GPIO 地址必须真存在）、
    L 文件形状（`.c/.h` 一一对应、自己的头第一个 include、公共头不越级 include，纯头走白名单）、
    M 文档路径（现行契约文档里反引号中的仓库路径必须存在；模板路径与"已删/曾经"历史实名免检）、
-   N 功能栈（`shell` 三层、`at` 两层必须同开同关，只关一层判失败）。
-   它只读盘查、幂等、不设基线数字（不是门禁）；**越级、成环、产物不一致、派生链过期、守卫缺陷、
-   命名前缀重复、假 API、层标签错位、复位原因错配、文件形状不符、文档指向不存在的文件、功能栈半开**
-   才失败。
+   N 功能栈（`shell` 三层、`at` 两层必须同开同关，只关一层判失败；功能模块 `tpad`/`eeprom`/`beep`
+   的 ctor 登记必须有对应的链接根 `-u`，否则整个 `.o` 不进链接、节点表静默少一个模块）、
+   O 体积预算（两档 `text`/`data`/`bss` 与 `out/dts/fire.dtb` 各自不超 `project/config/size_budget.json`）。
+   它只读盘查、幂等；结构数字（层边/节点/符号）只报不设基线，体积与链接根则**有上限**。
+   **越级、成环、产物不一致、派生链过期、守卫缺陷、命名前缀重复、假 API、层标签错位、
+   复位原因错配、文件形状不符、文档指向不存在的文件、功能栈/功能模块半开、模块链接根缺失、
+   体积超预算**才失败。
 7. 跑 `status` 取读数：层边明细、文件级节点/SCC、源/头/配对/纯头、公开符号与 API 面、两档尺寸、DTB 字节。
    把这些数字（或"逐字节不变"）写进 [架构缺陷.md](./架构缺陷.md) 当轮条目的「影响面」。
 8. 按 [代码质量评分卡.xlsx](./代码质量评分卡.xlsx) 自评六维（形状/命名/划分/兼容/裁剪/验证），把分数与扣分点
@@ -107,7 +110,11 @@ python scripts/build/build.py install-toolchain  # 工具链
 - 增删参与编译的层内源文件或子目录后：**`update`**，再视需要 `build`。
 - `scripts/` 不参与 Kconfig 扫描；`.config` 在 `out/`（不入库，`update` 生成）。
 - **裁剪必须整套**：Kconfig 只有文件级开关，没有跨层 `depends on`。`shell`（apl/fml/bsl 三件）与 `at`（apl/fml 两件）
-  只能同开同关，只关一层会留下悬空调用；`check` N 段守着这条。
+  只能同开同关，只关一层会留下悬空调用；`tpad`/`eeprom`/`beep` 走 `generate.FEATURE_MODULES` 的成套开关，
+  每套都带一个链接根（`-u`），否则 ctor 登记的节点整个 `.o` 不进链接、节点表静默少一个模块。`check` N 段守着这两条。
+- **体积有预算**：两档 `text`/`data`/`bss` 与 `out/dts/fire.dtb` 的上限写在
+  `project/config/size_budget.json`，`check` O 段超了就红。涨体积的提交必须一起改这个文件并在提交信息里
+  写清从哪块余量里拿的——否则它就是每天 +16 B 的隐形通胀。
 - **板级事实只写一次**：引脚 / 极性 / 波特率写在 `docs/hardware/pinmap/*.xlsx`，由
   `docs/hardware/pinmap/gen_dts.py` 产 dtsi，`bsl/core/src/bsl_fdt.c` 在运行期从内嵌 DTB 读回。
   当前骨架已无设备消费者，只剩 `bsl_core_peripheral_init()` 的头部校验；恢复设备层时不得另建第二份
