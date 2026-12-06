@@ -85,12 +85,18 @@ BAUD = 115200
 BANNER = f"\r\n{PROJECT_NAME}: USART1 115200 debug ready\r\n".encode()
 
 # 与 osl_thread.h 的 OSL_THREAD_STACK_WORDS_DEFAULT 对齐；只用于栈水位合理区间。
-STACK_WORDS_DEFAULT = 256
-# 栈水位下限：256 word 的栈只剩不到 48 word（19%）就当故障报出来。
+# 改一边必须改另一边：本脚本拿它算「剩余百分比」，写错会给出假安全或假报警。
+STACK_WORDS_DEFAULT = 384
+# 栈水位下限：384 word 的栈只剩不到 48 word（12.5%）就当故障报出来。
+# 为什么不是更小：一次 `*_log_mod_puts` 栈帧 184 B（46 word），48 word 只够再进一次。
 # 高水位不是常量——中断落到哪一层，异常帧（8 word，带 FP 时 26 word）就压在哪一层，
 # 所以上板实测同一份 ELF 六次复位，槽 0 会是 175/177、槽 1 是 188/190、槽 2 是 238..245。
 # 逐字节相等的要求属于"判据写错了"，改成带宽比较 + 绝对下限（见 STACK_BAND_WORDS）。
 STACK_FLOOR_WORDS = 48
+
+# 健康统计槽位顺序，与 osl_health.h 的 OSL_HEALTH_SLOT_* 枚举一一对应。
+# 顺序错了不报错，只会把「谁快溢出」指到别的任务上——按枚举抄，别按建任务顺序猜。
+STACK_SLOT_LABELS = ("LED", "key", "AT", "shell")
 # 轮间允许的水位抖动（word）。超过它就说明启动路径真的变了，不是抢占位置变了。
 STACK_BAND_WORDS = 8
 # 与 FreeRTOSConfig.h 的 configTOTAL_HEAP_SIZE 对齐；只用于堆水位上限。
@@ -105,7 +111,7 @@ SYMS: dict[str, int] = {
     "g_iwdg_sync_fail": 1,   # 看门狗 PR/RLR 同步失败计数
     "g_bsl_last_error": 1,   # 上电以来最近一次 bsl 失败码；成功不清零，仅复位清
     "g_heap_free_min": 1,    # FreeRTOS 堆历史最低（未用堆时 UNSET）
-    "g_stack_free_min": 3,   # [0]=LED、[1]=key、[2]=AT 三个 app 任务
+    "g_stack_free_min": 4,   # [0]=LED [1]=key [2]=AT [3]=shell；OSL_HEALTH_STACK_SLOTS=4
     "g_stack_slot_err": 1,   # 健康统计槽号越界计数
     "g_panic_record": 2,     # 只取 magic + code；fault_kind/pc/seq 按偏移单独读（见 check_fault）
     "g_reset_csr": 1,        # RCC->CSR 原始值：跨复位保留，用来判上一次是不是看门狗复位
@@ -209,6 +215,7 @@ def snapshot(syms: dict[str, list[int]]) -> dict[str, object]:
         "stack_free_min0": syms["g_stack_free_min"][0],
         "stack_free_min1": syms["g_stack_free_min"][1],
         "stack_free_min2": syms["g_stack_free_min"][2],
+        "stack_free_min3": syms["g_stack_free_min"][3],
         "stack_slot_err": syms["g_stack_slot_err"][0],
         "tick_ms": syms["g_tick_ms"][0],
     }
@@ -232,27 +239,17 @@ def invariants(snap: dict[str, object]) -> list[str]:
     # 0xFFFFFFFF = 尚未使用堆；当前任务用静态栈、无动态分配，这是正常值。
     if heap not in (0xFFFFFFFF, 0) and heap > HEAP_SIZE_BYTES:
         bad.append(f"g_heap_free_min={heap}，超过 configTOTAL_HEAP_SIZE")
-    stack0 = int(snap["stack_free_min0"])
-    if stage == 0:
-        # LED app 在任务入口采一次槽 0；UNSET 说明采样点没执行到。
-        if stack0 == 0xFFFFFFFF:
-            bad.append("g_stack_free_min[0]=UNSET，LED 任务没有采到栈水位")
-        elif not 1 <= stack0 <= STACK_WORDS_DEFAULT:
+    # 四个 app 任务各占一个槽，任务入口首行采一次；UNSET 说明采样点没执行到。
+    for idx, label in enumerate(STACK_SLOT_LABELS):
+        value = int(snap[f"stack_free_min{idx}"])
+        if stage == 0 and value == 0xFFFFFFFF:
+            bad.append(f"g_stack_free_min[{idx}]=UNSET，{label} 任务没有采到栈水位")
+        elif value != 0xFFFFFFFF and not 1 <= value <= STACK_WORDS_DEFAULT:
             bad.append(
-                f"g_stack_free_min[0]={stack0}，超出 1..{STACK_WORDS_DEFAULT} word；"
+                f"g_stack_free_min[{idx}]={value}，超出 1..{STACK_WORDS_DEFAULT} word；"
                 "0 表示栈已用尽")
-        # 槽 1/2 分别是 key app 与 AT app；三个槽都应采到 1..STACK_WORDS_DEFAULT。
-        for idx, label in ((1, "key"), (2, "AT")):
-            value = int(snap[f"stack_free_min{idx}"])
-            if value == 0xFFFFFFFF:
-                bad.append(
-                    f"g_stack_free_min[{idx}]=UNSET，{label} 任务没有采到栈水位")
-            elif not 1 <= value <= STACK_WORDS_DEFAULT:
-                bad.append(
-                    f"g_stack_free_min[{idx}]={value}，超出 1..{STACK_WORDS_DEFAULT} word；"
-                    "0 表示栈已用尽")
     # 绝对下限：精确值不稳定（见 STACK_FLOOR_WORDS 处的说明），能判安全的只有下限。
-    for idx in (0, 1, 2):
+    for idx in range(len(STACK_SLOT_LABELS)):
         value = int(snap[f"stack_free_min{idx}"])
         if value != 0xFFFFFFFF and value < STACK_FLOOR_WORDS:
             bad.append(
@@ -524,7 +521,8 @@ def check_reset(port: str, elf: Path, cycles: int, window: float,
             # 回绕一次（接调试器时必然如此）。所有判据都只用差分，别按绝对值下结论。
             add(f"reset-不变量 {tag}", "PASS",
                 f"boot_stage=0 bsl_err=0 stack0={snap['stack_free_min0']}w "
-                f"stack1={snap['stack_free_min1']}w stack2={snap['stack_free_min2']}w "
+                f"stack1={snap['stack_free_min1']}w "
+                f"stack2={snap['stack_free_min2']}w stack3={snap['stack_free_min3']}w "
                 f"tick(绝对值,受DWT跨复位影响)={snap['tick_ms']}")
         snaps.append(snap)
 
@@ -788,7 +786,8 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
         else:
             add("soak-起点", "PASS",
                 f"tick={snap0['tick_ms']} ms，stack0={snap0['stack_free_min0']}w "
-                f"stack1={snap0['stack_free_min1']}w stack2={snap0['stack_free_min2']}w，健康计数归零")
+                f"stack1={snap0['stack_free_min1']}w "
+                f"stack2={snap0['stack_free_min2']}w stack3={snap0['stack_free_min3']}w，健康计数归零")
 
         mid_done = False
         snap_mid = snap_last = None
@@ -836,7 +835,8 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
             add("soak-终点", "PASS",
                 f"boot_stage=0 bsl_err=0 tick(绝对值)={snap_last['tick_ms']} "
                 f"stack0={snap_last['stack_free_min0']}w "
-                f"stack1={snap_last['stack_free_min1']}w stack2={snap_last['stack_free_min2']}w")
+                f"stack1={snap_last['stack_free_min1']}w "
+                f"stack2={snap_last['stack_free_min2']}w stack3={snap_last['stack_free_min3']}w")
 
         if snap_mid is not None:
             bad_mid = invariants(snap_mid)

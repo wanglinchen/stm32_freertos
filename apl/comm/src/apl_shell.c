@@ -32,6 +32,9 @@ static void apl_shell_task(void *arg)
     }
 
     for (;;) {
+        /* 入口那次只覆盖初始化峰值；shell 是调用链最深的一条（读节点 + logcat 抽取），
+         * 必须每轮重采，否则回归脚本看到的是一个恒定的"刚进任务"读数。 */
+        osl_health_stack_mark(OSL_HEALTH_SLOT_SHELL);
         fml_shell_poll();
         osl_thread_delay_ms(APL_SHELL_POLL_MS);
     }

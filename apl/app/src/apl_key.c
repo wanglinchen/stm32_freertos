@@ -133,6 +133,9 @@ static void apl_key_task(void *arg)
     g_apl_key_state.ready = 1U;
     previous_wake = osl_tick_now();
     for (;;) {
+        /* 每个循环都重采一次：入口那次只覆盖初始化峰值，`mark` 只保留更小的值，
+         * 所以在这采到的是"运行至今的真实最低"，而不是"刚进任务的读数"。 */
+        osl_health_stack_mark(OSL_HEALTH_SLOT_KEY);
         fml_key_event_t events[FML_KEY_EVENT_MAX];
         int count;
         int i;

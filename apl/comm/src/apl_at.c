@@ -22,6 +22,8 @@ static void apl_at_task(void *arg)
     osl_health_stack_mark(OSL_HEALTH_SLOT_AT);
 
     for (;;) {
+        /* 入口那次只覆盖初始化峰值；每轮重采才能反映命令解析期的深度。 */
+        osl_health_stack_mark(OSL_HEALTH_SLOT_AT);
         fml_at_poll();
         osl_thread_delay_ms(APL_AT_POLL_MS);
     }

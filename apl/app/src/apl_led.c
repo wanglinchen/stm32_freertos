@@ -18,6 +18,15 @@
 #define APL_LED_TASK_NAME "led"
 #define APL_LED_TASK_PRIORITY 1U
 
+/* 动画循环长驻在 fml 里（`fml_led_handle_play` 不返回），回不到 apl 的循环点；
+ * 把采样挂在它每帧必调的延时钩子上，才能拿到动画期的真实最低水位。
+ * `osl_health_stack_mark` 只保留更小的值，重复采样只会更准，不会把峰值盖掉。 */
+static void apl_led_delay_ms(uint32_t ms)
+{
+    osl_health_stack_mark(OSL_HEALTH_SLOT_LED);
+    osl_thread_delay_ms(ms);
+}
+
 static void apl_led_task(void *arg)
 {
     fml_led_handle_t led;
@@ -29,8 +38,8 @@ static void apl_led_task(void *arg)
     ok = (led != 0)
             && (fml_led_handle_init(led) == 0)
             && (fml_led_handle_set_level(led, 0U, 0U, 0U) == 0);
-    /* 初始化链已经走完，此处只采初始化峰值；动画循环不重复采，
-     * 避免把初始化阶段的低水位覆盖成运行期某一帧。失败路径也采，便于读故障现场。 */
+    /* 初始化链已经走完，先采一次初始化峰值；动画期的更低水位由 apl_led_delay_ms 续采。
+     * 失败路径也采，便于读故障现场。 */
     osl_health_stack_mark(OSL_HEALTH_SLOT_LED);
     if (!ok) {
         osl_boot_stage_note(OSL_BOOT_STAGE_LED_FAIL);
@@ -40,7 +49,7 @@ static void apl_led_task(void *arg)
     }
 
     osl_boot_stage_note(OSL_BOOT_STAGE_OK);
-    fml_led_handle_play(led, osl_thread_delay_ms);
+    fml_led_handle_play(led, apl_led_delay_ms);
 }
 
 static apl_task_t s_apl_led_task = {
