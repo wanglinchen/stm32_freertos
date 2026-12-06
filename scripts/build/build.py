@@ -724,7 +724,7 @@ def commit_version(version: BuildVersion) -> None:
 
 
 # --- 镜像内版本记录（原 scripts/common/fw_image.py 的只读解析，分拆到本文件）---
-# `fml/src/fml_version.c` 在 `.fw_version` 段放一条 `FMLVER:<项目名>|<YYYYMMDD_VNN>|<YYYYMMDD>\0`，
+# `fml/core/src/fml_version.c` 在 `.fw_version` 段放一条 `FMLVER:<项目名>|<YYYYMMDD_VNN>|<YYYYMMDD>\0`，
 # 这里只认这个前缀，扫描整幅镜像字节；旧镜像没有记录时返回 None，由调用方决定报错还是退化。
 FMLVER_MAGIC = b"FMLVER:"
 FMLVER_MAX_RECORD_BYTES = 64
@@ -794,12 +794,20 @@ def drop_stale_version_objects(build_variant: str) -> None:
 
     `VERSION_DEFS` 走命令行/环境变量，不在 make 的依赖图里；增量编译时
     `fml_version.o` 不会因为版本号变化自动重编，这里显式作废旧对象。
+
+    对象路径跟着源码目录走（`fml/<分类>/src/fml_version.c` 对应
+    `out/<variant>/objects/fml/<分类>/src/fml_version.o`），所以按名字递归找，
+    不写死某一层路径 —— 写死过一次，路径对不上就 FileNotFoundError 静默放过，
+    版本号变化时编出的是上一次的对象。
     """
-    obj = ROOT / "out" / build_variant / "objects" / "fml" / "src" / "fml_version.o"
-    try:
-        obj.unlink()
-    except FileNotFoundError:
-        pass
+    root = ROOT / "out" / build_variant / "objects"
+    if not root.is_dir():
+        return
+    for obj in root.rglob("fml_version.o"):
+        try:
+            obj.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def require_version_in_image(image: Path, expected: str) -> None:
@@ -807,7 +815,7 @@ def require_version_in_image(image: Path, expected: str) -> None:
     record = read_version_record(image)
     if record is None:
         raise SystemExit(
-            f"{image} 里没有 FMLVER 版本记录：检查 fml/src/fml_version.c 的 .fw_version 段"
+            f"{image} 里没有 FMLVER 版本记录：检查 fml/core/src/fml_version.c 的 .fw_version 段"
             "与链接脚本 KEEP 是否还在"
         )
     if record.version != expected:

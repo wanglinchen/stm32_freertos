@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /* 供 fml 内部 VFS 节点回调使用的 static inline 工具。
- * 放在 fml/inc 只是为了让各功能模块能直接 include；不产生外部符号，
+ * 放在 fml/core/inc 只是为了让各功能模块能直接 include；不产生外部符号，
  * 不属于公开 API。 */
 
 static inline unsigned fml_vfs_util_len(const char *text)

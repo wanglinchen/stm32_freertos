@@ -116,7 +116,7 @@ YYYYMMDD_VNN
 -DFML_FW_VERSION=20261130_V17
 ```
 
-`fml/src/fml_version.c` 用 `#x` 把 token 展开成字符串，得到：
+`fml/core/src/fml_version.c` 用 `#x` 把 token 展开成字符串，得到：
 
 ```text
 g_fml_version（只读结构，GDB 可读）

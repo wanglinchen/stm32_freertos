@@ -1,35 +1,35 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "core"
+menu "src"
 
-config FML_SRC_CORE_FML_AT
+config FML_CORE_SRC_FML_AT
 	bool "fml_at.c"
 	default y
 
-config FML_SRC_CORE_FML_CORE
+config FML_CORE_SRC_FML_CORE
 	bool "fml_core.c"
 	default y
 
-config FML_SRC_CORE_FML_LOG
+config FML_CORE_SRC_FML_LOG
 	bool "fml_log.c"
 	default y
 
-config FML_SRC_CORE_FML_PANIC
+config FML_CORE_SRC_FML_PANIC
 	bool "fml_panic.c"
 	default y
 
-config FML_SRC_CORE_FML_SHELL
+config FML_CORE_SRC_FML_SHELL
 	bool "fml_shell.c"
 	default y
 
-config FML_SRC_CORE_FML_SN
+config FML_CORE_SRC_FML_SN
 	bool "fml_sn.c"
 	default y
 
-config FML_SRC_CORE_FML_VERSION
+config FML_CORE_SRC_FML_VERSION
 	bool "fml_version.c"
 	default y
 
-config FML_SRC_CORE_FML_VFS
+config FML_CORE_SRC_FML_VFS
 	bool "fml_vfs.c"
 	default y
 

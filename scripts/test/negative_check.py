@@ -53,7 +53,7 @@ CASES = [
     },
     {
         "name": "头守卫（删 #ifndef）",
-        "path": "fml/inc/fml_log.h",
+        "path": "fml/core/inc/fml_log.h",
         "old": "#ifndef FML_LOG_H",
         "new": "",
         "expect": "没有配对的 #ifndef/#define 守卫",

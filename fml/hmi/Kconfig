@@ -1,8 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "storage"
+menu "hmi"
 
-config FML_SRC_STORAGE_FML_EEPROM
-	bool "fml_eeprom.c"
+config FML_HMI_SRC
+	bool "src"
 	default y
+if FML_HMI_SRC
+source "fml/hmi/src/Kconfig"
+endif
 
 endmenu

@@ -15,7 +15,9 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/fml/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
@@ -24,118 +26,118 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_AT),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_at.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_AT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_at.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_CORE),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_core.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_CORE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_core.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_LOG),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_log.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_log.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_PANIC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_panic.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_PANIC),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_panic.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_SHELL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_shell.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_shell.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_SN),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_sn.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_SN),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_sn.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_VERSION),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_version.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_VERSION),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_version.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_CORE),y)
-ifeq ($(CONFIG_FML_SRC_CORE_FML_VFS),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/core/fml_vfs.o
+ifeq ($(CONFIG_FML_CORE),y)
+ifeq ($(CONFIG_FML_CORE_SRC),y)
+ifeq ($(CONFIG_FML_CORE_SRC_FML_VFS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/core/src/fml_vfs.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_HMI),y)
-ifeq ($(CONFIG_FML_SRC_HMI_FML_BEEP),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_beep.o
+ifeq ($(CONFIG_FML_HMI),y)
+ifeq ($(CONFIG_FML_HMI_SRC),y)
+ifeq ($(CONFIG_FML_HMI_SRC_FML_BEEP),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_beep.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_HMI),y)
-ifeq ($(CONFIG_FML_SRC_HMI_FML_KEY),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_key.o
+ifeq ($(CONFIG_FML_HMI),y)
+ifeq ($(CONFIG_FML_HMI_SRC),y)
+ifeq ($(CONFIG_FML_HMI_SRC_FML_KEY),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_key.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_HMI),y)
-ifeq ($(CONFIG_FML_SRC_HMI_FML_LED),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_led.o
+ifeq ($(CONFIG_FML_HMI),y)
+ifeq ($(CONFIG_FML_HMI_SRC),y)
+ifeq ($(CONFIG_FML_HMI_SRC_FML_LED),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_led.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_HMI),y)
-ifeq ($(CONFIG_FML_SRC_HMI_FML_TPAD),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/hmi/fml_tpad.o
+ifeq ($(CONFIG_FML_HMI),y)
+ifeq ($(CONFIG_FML_HMI_SRC),y)
+ifeq ($(CONFIG_FML_HMI_SRC_FML_TPAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_tpad.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
-ifeq ($(CONFIG_FML_SRC),y)
-ifeq ($(CONFIG_FML_SRC_STORAGE),y)
-ifeq ($(CONFIG_FML_SRC_STORAGE_FML_EEPROM),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/fml/src/storage/fml_eeprom.o
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_EEPROM),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_eeprom.o
 endif
 endif
 endif
@@ -149,7 +151,9 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/src all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/core all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/hmi all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/storage all
 
 $(LIB): $(ARCHIVE_OBJS)
 	@mkdir -p $(dir $@)

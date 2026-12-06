@@ -903,7 +903,7 @@ def cube_cmd_flash(args: argparse.Namespace) -> int:
 
 
 # --- 镜像内版本记录（原 scripts/common/fw_image.py 的只读解析，分拆到本文件）---
-# `fml/src/fml_version.c` 在 `.fw_version` 段放一条
+# `fml/core/src/fml_version.c` 在 `.fw_version` 段放一条
 # `FMLVER:<项目名>|<YYYYMMDD_VNN>|<YYYYMMDD>\0`，这里只认这个前缀，扫描整幅回读字节；
 # 旧镜像没有记录时返回 None，由调用方决定报错（未给输出路径）还是保留原名（显式给了路径）。
 FMLVER_MAGIC = b"FMLVER:"

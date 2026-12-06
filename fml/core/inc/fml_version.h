@@ -6,7 +6,7 @@
 /*
  * 固件版本事实：`scripts/build/build.py` 在每次编译前分配版本号，并以
  * `-DFML_FW_PROJECT=... -DFML_FW_DATE=... -DFML_FW_ID=... -DFML_FW_VERSION=...`
- * 注入编译命令行，由 `fml/src/fml_version.c` 编进镜像——不落任何头文件。
+ * 注入编译命令行，由 `fml/core/src/fml_version.c` 编进镜像——不落任何头文件。
  * 同一份事实还写进 `.fw_version` 段（`FMLVER:<项目名>|<版本号>|<日期>`），
  * 供回读工具从镜像里读出版本号并据此命名回读文件。
  *

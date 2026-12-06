@@ -700,20 +700,25 @@ def _check_public_naming(problems: list[str], notes: list[str]) -> None:
         return layer == "bsl" and parts[1] == "board"
 
     for layer in _SELF_LAYERS:
-        base = _ROOT / layer / "inc"
+        base = _ROOT / layer
         if not base.is_dir():
             continue
-        for h in sorted(base.glob("*.h")):
+        # 头不一定平铺在 <层>/inc 下：fml 按 core/hmi/storage 分类，各自带 inc。
+        # 这里递归扫整层（vendored 除外），否则分层后 fml 会静默漏检。
+        for h in sorted(base.rglob("*.h")):
+            if not h.is_file() or _is_vendored(h):
+                continue
+            rel = h.relative_to(_ROOT).as_posix()
             text = h.read_text(encoding="utf-8", errors="ignore")
             text = re.sub(r"/\*[\s\S]*?\*/", "", text)
             for name in re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+)(?=\s*\()", text):
                 names.add(name)
                 if repeated_prefix(name, layer):
-                    bad.append((h.name, name))
+                    bad.append((rel, name))
             for name in re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+_t)\b", text):
                 names.add(name)
                 if repeated_prefix(name, layer):
-                    bad.append((h.name, name))
+                    bad.append((rel, name))
     # 源码里也扫一遍：防止只有定义、没进公开头的符号漏网。
     forbidden = ("bsl_board_", "bsl_bsl_", "fml_fml_", "apl_apl_", "osl_osl_")
     for layer in _SELF_LAYERS:

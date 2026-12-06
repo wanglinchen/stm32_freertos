@@ -76,7 +76,7 @@ Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找�
 `NN` 是**跨日连续**的本机序号（至少两位，首编 `V00`），不是每天归零；默认双档共用一个号。状态文件在 `project/.build-version.json`，不入库、不受 `out` 清理影响，删掉后从 `0` 重新开始。
 
 版本号以 `-DFML_FW_PROJECT/-DFML_FW_DATE/-DFML_FW_ID/-DFML_FW_VERSION` 直接注入编译命令行（不生成头文件），
-由 `fml/src/fml_version.c` 编进镜像；同文件还在 `.fw_version` 段留一条
+由 `fml/core/src/fml_version.c` 编进镜像；同文件还在 `.fw_version` 段留一条
 `FMLVER:<项目名>|<版本号>|<日期>` 记录。
 
 ### 镜像版本记录（契约，解析已分拆）
@@ -89,7 +89,7 @@ Windows 优先固定目录，其次找 `arm-gnu-toolchain-*mingw*`；Linux 找�
 | `scripts/build/build.py` | `read_version_record(path)` / `find_version(data)` | 编译后校验镜像版本与本次分配一致 |
 | `scripts/flash/flash.py` | `read_version_record(path)` / `find_version(data)` | 回读文件按版本命名 |
 
-记录格式固定（`fml/src/fml_version.c` 定义、`hal/chip/linker/*.ld` 的 `.fw_version` 段 KEEP），
+记录格式固定（`fml/core/src/fml_version.c` 定义、`hal/chip/linker/*.ld` 的 `.fw_version` 段 KEEP），
 改字段顺序要同步改两处解析。回读文件命名只认这条记录，不读 `project/.build-version.json`。
 
 ### 环境注入

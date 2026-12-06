@@ -15,7 +15,9 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/fml/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
@@ -25,9 +27,7 @@ LOCAL_OBJS :=
 .PHONY: all clean subdirs
 
 all: $(LOCAL_OBJS)
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/src/core all
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/src/hmi all
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/src/storage all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/hmi/src all
 
 clean:
-	@$(PYTHON_RM) "$(BUILD_DIR)/fml/src"
+	@$(PYTHON_RM) "$(BUILD_DIR)/fml/hmi"
