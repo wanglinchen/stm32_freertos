@@ -22,8 +22,8 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/debug/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
@@ -32,37 +32,37 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_COMM),y)
-ifeq ($(CONFIG_APL_COMM_SRC),y)
-ifeq ($(CONFIG_APL_COMM_SRC_APL_AT),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/comm/src/apl_at.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_COMM),y)
-ifeq ($(CONFIG_APL_COMM_SRC),y)
-ifeq ($(CONFIG_APL_COMM_SRC_APL_SHELL),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/comm/src/apl_shell.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_CORE),y)
-ifeq ($(CONFIG_APL_CORE_SRC),y)
-ifeq ($(CONFIG_APL_CORE_SRC_APL_LOG),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/apl_log.o
-endif
-endif
-endif
-endif
-ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_CORE),y)
 ifeq ($(CONFIG_APL_CORE_SRC),y)
 ifeq ($(CONFIG_APL_CORE_SRC_MAIN),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/apl/core/src/main.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_DEBUG),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC_APL_AT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/debug/src/apl_at.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_DEBUG),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC_APL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/debug/src/apl_log.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_DEBUG),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC),y)
+ifeq ($(CONFIG_APL_DEBUG_SRC_APL_SHELL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/debug/src/apl_shell.o
 endif
 endif
 endif
@@ -94,8 +94,8 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/comm all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/core all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/debug all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/hmi all
 
 $(LIB): $(ARCHIVE_OBJS)

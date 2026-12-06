@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "comm"
+menu "debug"
 
-config APL_COMM_SRC
+config APL_DEBUG_SRC
 	bool "src"
 	default y
-if APL_COMM_SRC
-source "apl/comm/src/Kconfig"
+if APL_DEBUG_SRC
+source "apl/debug/src/Kconfig"
 endif
 
 endmenu

@@ -3,21 +3,23 @@
 应用层：决定「为什么」。红灯在报警时闪几下、短按唤醒长按息屏、五秒双键进维护模式，这些是业务；
 具体亮度曲线在 `fml_led`，引脚极性在 `bsl_led`，寄存器在 `hal`。本层不写寄存器、不解析协议、不算阈值。
 
-**依赖方向**：`apl` → `fml`（9 处）、`apl` → `osl`（15 处，主要是任务、延迟、临界区与 panic 兜底）。
+**依赖方向**：`apl` → `fml`（8 处）、`apl` → `osl`（15 处，主要是任务、延迟、临界区与 panic 兜底）。
 `apl` 不许直接 include `bsl` / `hal` 的头——要用板级能力，先问 `fml` 有没有对应功能接口。
 
 ## 目录一览
 
 | 目录 | 放什么 |
 |---|---|
-| `apl/core` | 入口 `main.c`、任务节点链表与启动、`[APL][模块]` 日志门面 |
-| `apl/hmi` | 人机交互业务：按键映射、LED 组合入口（与 `fml/hmi` 同名同域，改一条交互从这层直着走到 `bsl/dev`） |
-| `apl/comm` | 两个文本通道的**任务侧**：只负责初始化和按周期把字节交给 `fml_at` / `fml_shell` |
+| `apl/core` | 入口 `main.c` 与任务节点链表（层骨架） |
+| `apl/hmi` | 人机交互业务：按键映射、LED 组合入口 |
+| `apl/debug` | 调试面：AT 通道任务、shell 控制台任务、`[APL][模块]` 日志门面 |
 
 三个目录的名字都是**功能域**，不是「这一层」的同义词——`apl` 整层都是应用，再叫 `app` 等于没分类。
-`hmi` 是「人和板子打交道」（按键、指示），`comm` 是「把通道跑起来」（AT、shell），`core` 是层骨架（入口、
-任务链、日志门面）。同名的域在 `fml`（`hmi`/`comm`）、`bsl`（`dev`/`bus`）各有一份，自上而下对齐；
-往 `comm` 里加业务判断，一周后就会有人问「为什么 AT 任务里在算按键长按」。
+`hmi` 是「人和板子打交道」（按键、指示），`debug` 是「给开发者看的输出与入口」（AT 通道、shell 控制台、
+日志门面），`core` 是层骨架（入口、任务链）。`fml` 里对应的域叫 `hmi` / `comm`：**同名不是硬约束，语义对得上才是**
+——`fml/comm` 放的是「协议怎么解析」（AT 语法、shell 命令表），`apl/debug` 放的是「调试面怎么跑起来」，
+一个偏协议、一个偏运维，硬凑同名反而会把 shell 命令表塞进 apl。往 `debug` 里加业务判断，一周后就会有人问
+「为什么 AT 任务里在算按键长按」。
 
 ## 文件清单
 
@@ -27,7 +29,6 @@
 |---|---|---|
 | `apl/core/src/main.c` | 唯一入口：`HAL_Init` → `osl_boot` → `bsl_core` → `fml_core` → `apl_core_init` → `start_tasks` → 启动调度器；后半段是本层的任务链表实现。入口文件没有同名头（白名单例外） | `CONFIG_APL_CORE_SRC_MAIN` |
 | `apl/core/inc/apl_core.h` + `apl/core/src/main.c` | 任务节点：每个 app 模块提供 `static apl_task_t`，`apl_core_register_task()` 只改链表指针、不 malloc；`apl_core_start_tasks()` 遍历链表建任务。**实现在 `main.c` 里**——链表只有入口一个使用者，注册全发生在调度器启动前，拆成两份文件只会多一层「构造函数与 main 谁先跑」的疑问；`apl_core.h` 只留类型与声明（`_HEADER_ONLY_OK` 白名单） | `CONFIG_APL_CORE_SRC_MAIN` |
-| `apl/core/inc/apl_log.h` + `apl/core/src/apl_log.c` | `[APL][模块]` 门面，实际格式化/ring/等级过滤仍在 `fml_log`；启动 banner 也从这里发 | `CONFIG_APL_CORE_SRC_APL_LOG` |
 
 ### hmi
 
@@ -36,12 +37,13 @@
 | `apl/hmi/inc/apl_key.h` + `apl/hmi/src/apl_key.c` | 按键业务映射：KEY1 短按唤醒/回主页、长按息屏待机；KEY2 短按消音/确认、长按锁屏解锁；双键 5 s 维护模式请求。屏幕/报警尚未恢复时只维护系统状态，通过 weak 钩子留接口 | `CONFIG_APL_HMI_SRC_APL_KEY` |
 | `apl/hmi/inc/apl_led.h` + `apl/hmi/src/apl_led.c` | LED 组合入口：只注册 LED app 任务，不提供颜色/亮度包装（那些在 `fml_led`），任务里用 `osl_thread_delay_ms` 当效果节拍 | `CONFIG_APL_HMI_SRC_APL_LED` |
 
-### comm
+### debug
 
 | 文件 | 职责 | 开关 |
 |---|---|---|
-| `apl/comm/inc/apl_at.h` + `apl/comm/src/apl_at.c` | AT 任务：初始化 `fml_at`，每 10 ms 把 USART1 环形缓冲里的整行交给 `fml_at_poll()`。协议解析全在 `fml` | `CONFIG_APL_COMM_SRC_APL_AT` |
-| `apl/comm/inc/apl_shell.h` + `apl/comm/src/apl_shell.c` | shell 任务：USART3 设备节点控制台，周期调 `fml_shell_poll()` | `CONFIG_APL_COMM_SRC_APL_SHELL` |
+| `apl/debug/inc/apl_at.h` + `apl/debug/src/apl_at.c` | AT 任务：初始化 `fml_at`，每 10 ms 把 USART1 环形缓冲里的整行交给 `fml_at_poll()`。协议解析全在 `fml` | `CONFIG_APL_DEBUG_SRC_APL_AT` |
+| `apl/debug/inc/apl_shell.h` + `apl/debug/src/apl_shell.c` | shell 任务：USART3 设备节点控制台，周期调 `fml_shell_poll()` | `CONFIG_APL_DEBUG_SRC_APL_SHELL` |
+| `apl/debug/inc/apl_log.h` + `apl/debug/src/apl_log.c` | `[APL][模块]` 门面，实际格式化/ring/等级过滤仍在 `fml_log`；启动 banner 也从这里发 | `CONFIG_APL_DEBUG_SRC_APL_LOG` |
 
 ## 任务模型
 
@@ -51,8 +53,8 @@
 
 ## 新增一条业务线（五个位置）
 
-1. `apl/<域>/inc/apl_<模块>.h` + `src/apl_<模块>.c`（域取 `hmi` / `comm`，与 `fml` 下的同名域对齐；两者都不像，
-   说明它是新域，先在 `fml` 建同名域）：写一个 `static apl_task_t`，在构造函数里
+1. `apl/<域>/inc/apl_<模块>.h` + `src/apl_<模块>.c`（域取 `hmi` / `debug`，语义要能在 `fml` 里找到对应域：
+   交互对 `fml/hmi`、调试面对 `fml/comm`；对不上说明它是新域，先在 `fml` 建域）：写一个 `static apl_task_t`，在构造函数里
    `apl_core_register_task(&s_xxx_task)`，入口函数里循环 + `osl_thread_delay_ms`；
 2. `apl/<域>/src/Makefile` 与 `Kconfig` 不手改——跑 `update` 自动生成 `CONFIG_APL_<域>_SRC_APL_XXX`；
 3. `project/config/stm32f429_defconfig_common` 把开关打开（或在 `_userdebug` 差异层打开）；
@@ -61,7 +63,7 @@
 
 ## 裁剪
 
-`apl` 的开关是文件级的，但业务上成组：关掉 `apl_comm` 两个任务就必须同时关 `fml_comm` 与 `bsl_bus` 里
+`apl` 的开关是文件级的，但业务上成组：关掉 `apl_debug` 两个任务就必须同时关 `fml_comm` 与 `bsl_bus` 里
 对应的 shell/AT 三件套，否则会出现「协议层还在编、入口没了」的半开状态——`check` N 段专门拦这个
 （`shell` 三件、`at` 两件必须同开同关）。
 

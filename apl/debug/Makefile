@@ -22,8 +22,8 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/debug/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
@@ -33,7 +33,7 @@ LOCAL_OBJS :=
 .PHONY: all clean subdirs
 
 all: $(LOCAL_OBJS)
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/comm/src all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/apl/debug/src all
 
 clean:
-	@$(PYTHON_RM) "$(BUILD_DIR)/apl/comm"
+	@$(PYTHON_RM) "$(BUILD_DIR)/apl/debug"

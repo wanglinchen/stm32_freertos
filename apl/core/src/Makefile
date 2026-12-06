@@ -22,31 +22,15 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/dev/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/apl/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/apl/debug/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/apl/hmi/inc
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
--include $(BUILD_DIR)/apl/core/src/apl_log.d
 -include $(BUILD_DIR)/apl/core/src/main.d
-
-ifeq ($(CONFIG_APL),y)
-ifeq ($(CONFIG_APL_CORE),y)
-ifeq ($(CONFIG_APL_CORE_SRC),y)
-ifeq ($(CONFIG_APL_CORE_SRC_APL_LOG),y)
-LOCAL_OBJS += $(BUILD_DIR)/apl/core/src/apl_log.o
-$(BUILD_DIR)/apl/core/src/apl_log.o: $(PROJECT_ROOT)/apl/core/src/apl_log.c $(FLAG_DEPS)
-	@mkdir -p $(dir $@)
-	@echo "CC $<"
-	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/core/src/apl_log.d -c $< -o $@
-	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/core/src/apl_log.d
-endif
-endif
-endif
-endif
 
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_CORE),y)

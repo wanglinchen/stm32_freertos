@@ -116,7 +116,10 @@ OUT_RELEASE_DIR = out_release_dir(DEFAULT_BUILD_VARIANT)
 RELEASE_BUCKET_DAYS = 5
 RELEASE_DIR_NAME_RE = re.compile(r"^\d{4}_\d{2}_\d{2}-\d{2}_\d{2}_\d{2}$")
 EXCLUDE_DIRS = {
-    "debug",
+    # 这里只放「顶层不是层」的目录名。曾经的 "debug" 已删：它是早期顶层快照目录的
+    # 遗留，而 scripts/debug、tool/debug 本来就随父目录一起排除（is_skipped 看任一路径段）。
+    # 留着会按「任意层级同名即跳过」生效，把应用层的 apl/debug 静默吞掉——
+    # Kconfig 少生成一整组、.config 少掉整组开关，而 update 依旧退出 0。
     "docs",
     "flash",
     "project",
@@ -683,7 +686,7 @@ FEATURE_STACKS: dict[str, tuple[str, tuple[str, ...]]] = {
     "SHELL_STACK": (
         "shell 功能栈（APL 命令任务 + FML REPL/命令集 + BSL USART3）",
         (
-            "apl/comm/src/apl_shell.c",
+            "apl/debug/src/apl_shell.c",
             "fml/comm/src/fml_shell.c",
             "fml/comm/src/fml_shell_cmd.c",
             "bsl/bus/src/bsl_shell.c",
@@ -692,7 +695,7 @@ FEATURE_STACKS: dict[str, tuple[str, tuple[str, ...]]] = {
     "AT_STACK": (
         "AT 功能栈（APL AT 任务 + FML USART1 解释器）",
         (
-            "apl/comm/src/apl_at.c",
+            "apl/debug/src/apl_at.c",
             "fml/comm/src/fml_at.c",
         ),
     ),

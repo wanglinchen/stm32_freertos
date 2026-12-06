@@ -1,18 +1,18 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "apl"
 
-config APL_COMM
-	bool "comm"
-	default y
-if APL_COMM
-source "apl/comm/Kconfig"
-endif
-
 config APL_CORE
 	bool "core"
 	default y
 if APL_CORE
 source "apl/core/Kconfig"
+endif
+
+config APL_DEBUG
+	bool "debug"
+	default y
+if APL_DEBUG
+source "apl/debug/Kconfig"
 endif
 
 config APL_HMI

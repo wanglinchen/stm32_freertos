@@ -6,10 +6,10 @@ STM32F429IGT6（野火 F429 挑战者 V2）+ FreeRTOS 的分层固件工程：`a
 
 ```text
 stm32f429/
-├── apl/                        # 应用层 → libapl.a：按 core / hmi / comm 分类，每类自带 inc 与 src
-│   ├── core/{inc,src}/         #   main（初始化与调度器入口）、apl_core（节点链表）、apl_log
-│   ├── app/{inc,src}/          #   led、key
-│   └── comm/{inc,src}/         #   AT（USART1）、shell（USART3）
+├── apl/                        # 应用层 → libapl.a：按 core / hmi / debug 分类，每类自带 inc 与 src
+│   ├── core/{inc,src}/         #   main（初始化与调度器入口）、apl_core（节点链表）
+│   ├── hmi/{inc,src}/          #   led、key
+│   └── debug/{inc,src}/        #   AT（USART1）、shell（USART3）、apl_log（`[APL][模块]` 门面）
 ├── fml/                        # 功能层 → libfml.a：按 core / hmi / comm / storage 分类，每类自带 inc 与 src
 │   ├── core/{inc,src}/         #   设备模型、log、panic、SN、version
 │   ├── hmi/{inc,src}/          #   led、key、beep、tpad
