@@ -51,7 +51,7 @@ endmenu
 menu "功能模块（跨层成套开关，无独立任务）"
 
 config TPAD
-	bool "电容触控键（FML 接近判定 + BSL TIM2 捕获），无独立任务"
+	bool "电容触控键（APL 触摸映射 + FML 接近判定 + BSL TIM2 捕获），无独立任务"
 	default y
 
 config EEPROM

@@ -9,4 +9,9 @@ config APL_HMI_SRC_APL_LED
 	bool "apl_led.c"
 	default y
 
+config APL_HMI_SRC_APL_TPAD
+	bool
+	default y
+	depends on TPAD
+
 endmenu

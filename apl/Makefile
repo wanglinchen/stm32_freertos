@@ -87,6 +87,15 @@ endif
 endif
 endif
 ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_TPAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_tpad.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_MAIN),y)
 ifeq ($(CONFIG_APL_MAIN_SRC),y)
 ifeq ($(CONFIG_APL_MAIN_SRC_MAIN),y)

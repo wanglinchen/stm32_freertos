@@ -11,10 +11,19 @@
 
 #include "apl_core.h"
 #include "apl_log.h"
+#include "apl_tpad.h"
 #include "fml_key.h"
 #include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_thread.h"
+
+/* 第三颗键（PA5 电容触摸）的采样钩子属于 TPAD 模块，可能整体被裁掉：
+ * 这里只保留一个 weak 未定义引用，调用前判空。
+ * 不要图省事写成 weak 空实现——"已经有一个 weak 定义"会让链接器认定符号
+ * 已解决，归档里 apl_tpad.o 的真实现永远不会被抽出来，镜像里留个空桩，
+ * build 全绿、上板却是"触摸完全没反应"。现在由 makefile 的条件化链接根
+ * （generate.py 的 _MODULE_EXTRA_LINK_ROOTS → -u apl_tpad_poll）强制拉入。 */
+extern void apl_tpad_poll(void) __attribute__((weak));
 
 #define APL_KEY_TASK_NAME "key"
 #define APL_KEY_TASK_PRIORITY 1U
@@ -46,10 +55,8 @@ static void apl_key_log(const char *msg)
 static void apl_key_on_key1_short(void)
 {
     g_apl_key_state.key1_short_count++;
-    g_apl_key_state.screen_awake = 1U;
     apl_key_log("KEY1 short: wake + home\r\n");
-    apl_key_screen_wake();
-    apl_key_screen_home();
+    apl_key_notify_wake();
 }
 
 static void apl_key_on_key1_long(void)
@@ -148,6 +155,10 @@ static void apl_key_task(void *arg)
         for (i = 0; i < count; i++) {
             apl_key_dispatch(events[i]);
         }
+        /* 第三颗键（PA5 电容触摸）搭同一节拍采样，自己再分频；TPAD 裁掉时钩子为空。 */
+        if (apl_tpad_poll != NULL) {
+            apl_tpad_poll();
+        }
         osl_thread_delay_until(&previous_wake, APL_KEY_POLL_MS);
     }
 }
@@ -168,6 +179,13 @@ int apl_key_register_task(void)
 static void __attribute__((constructor)) apl_key_register_task_ctor(void)
 {
     (void)apl_key_register_task();
+}
+
+void apl_key_notify_wake(void)
+{
+    g_apl_key_state.screen_awake = 1U;
+    apl_key_screen_wake();
+    apl_key_screen_home();
 }
 
 /* 屏幕/报警层尚未恢复：默认空实现，显示层用强符号覆盖。 */

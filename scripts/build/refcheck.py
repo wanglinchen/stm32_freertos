@@ -1280,12 +1280,11 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
     # 归档成员不会被拉进链接，节点表里就悄悄少一个模块（build 全绿、上板才炸）。
     # 而且根符号必须条件化：模块关掉还留着 -u，会挂出一个没人定义的空引用。
     makefile = (generate.ROOT / "toolchain.make").read_text(encoding="utf-8")
-    for module in generate.FEATURE_MODULES:
-        sym = f"fml_{module.lower()}_register_node"
+    for module, sym in generate.module_link_root_pairs():
         if sym not in makefile:
             bad.append(
-                f"功能模块 {module} 的自注册入口 {sym} 不在链接根里："
-                f"构造函数不会被拉进镜像，模块会无声消失"
+                f"功能模块 {module} 的链接根 {sym} 不在链接根里："
+                f"归档成员不会被拉进镜像，模块会无声消失（build 全绿、上板才炸）"
             )
         elif f"$(filter y,$(CONFIG_{module})),{sym})" not in makefile:
             bad.append(
@@ -1304,7 +1303,7 @@ def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
         notes.append(
             f"功能栈同开同关：{stacks}；功能模块同开同关：{modules}"
             f"（成员无 prompt + depends on 所在组，两档一致）；"
-            f"模块自注册根 {len(generate.module_link_roots())} 个在链接根里；"
+            f"模块链接根 {len(generate.module_link_roots())} 个在链接根里；"
             f"目录开关向下传播：{len(generate.all_source_symbols())} 个源无一「半开」"
         )
 

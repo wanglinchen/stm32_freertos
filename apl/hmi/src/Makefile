@@ -33,6 +33,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/apl/hmi/src/apl_key.d
 -include $(BUILD_DIR)/apl/hmi/src/apl_led.d
+-include $(BUILD_DIR)/apl/hmi/src/apl_tpad.d
 
 ifeq ($(CONFIG_APL),y)
 ifeq ($(CONFIG_APL_HMI),y)
@@ -59,6 +60,21 @@ $(BUILD_DIR)/apl/hmi/src/apl_led.o: $(PROJECT_ROOT)/apl/hmi/src/apl_led.c $(FLAG
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/hmi/src/apl_led.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/hmi/src/apl_led.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_APL),y)
+ifeq ($(CONFIG_APL_HMI),y)
+ifeq ($(CONFIG_APL_HMI_SRC),y)
+ifeq ($(CONFIG_APL_HMI_SRC_APL_TPAD),y)
+LOCAL_OBJS += $(BUILD_DIR)/apl/hmi/src/apl_tpad.o
+$(BUILD_DIR)/apl/hmi/src/apl_tpad.o: $(PROJECT_ROOT)/apl/hmi/src/apl_tpad.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/apl/hmi/src/apl_tpad.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/apl/hmi/src/apl_tpad.d
 endif
 endif
 endif

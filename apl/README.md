@@ -3,7 +3,7 @@
 应用层：决定「为什么」。红灯在报警时闪几下、短按唤醒长按息屏、五秒双键进维护模式，这些是业务；
 具体亮度曲线在 `fml_led`，引脚极性在 `bsl_led`，寄存器在 `hal`。本层不写寄存器、不解析协议、不算阈值。
 
-**依赖方向**：`apl` → `fml`（9 处）、`apl` → `osl`（16 处，主要是任务、延迟、临界区与 panic 兜底）。
+**依赖方向**：`apl` → `fml`（10 处）、`apl` → `osl`（16 处，主要是任务、延迟、临界区与 panic 兜底）。
 `apl` 不许直接 include `bsl` / `hal` 的头——要用板级能力，先问 `fml` 有没有对应功能接口。
 
 ## 目录一览
@@ -12,7 +12,7 @@
 |---|---|
 | `apl/main` | 唯一入口 `main.c`：点火顺序与启动阶段码 |
 | `apl/core` | 核心节点链表与核心初始化（`apl_core`） |
-| `apl/hmi` | 人机交互业务：按键映射、LED 组合入口 |
+| `apl/hmi` | 人机交互业务：按键映射（含 PA5 电容触摸键）、LED 组合入口 |
 | `apl/debug` | 调试面：AT 通道任务、shell 控制台任务、`[APL][模块]` 日志门面 |
 
 四个目录的名字都是**功能域**，不是「这一层」的同义词——`apl` 整层都是应用，再叫 `app` 等于没分类。
@@ -45,7 +45,8 @@
 
 | 文件 | 职责 | 开关 |
 |---|---|---|
-| `apl/hmi/inc/apl_key.h` + `apl/hmi/src/apl_key.c` | 按键业务映射：KEY1 短按唤醒/回主页、长按息屏待机；KEY2 短按消音/确认、长按锁屏解锁；双键 5 s 维护模式请求。屏幕/报警尚未恢复时只维护系统状态，通过 weak 钩子留接口 | `CONFIG_APL_HMI_SRC_APL_KEY` |
+| `apl/hmi/inc/apl_key.h` + `apl/hmi/src/apl_key.c` | 按键业务映射：KEY1 短按唤醒/回主页、长按息屏待机；KEY2 短按消音/确认、长按锁屏解锁；双键 5 s 维护模式请求。唤醒动作抽成 `apl_key_notify_wake()`（状态 + 两个 weak 钩子），KEY1 短按与触摸键短按共用同一条路径。`key` 任务每拍顺带调 `apl_tpad_poll()`（weak 未定义引用，判空后调用）。屏幕/报警尚未恢复时只维护系统状态 | `CONFIG_APL_HMI_SRC_APL_KEY` |
+| `apl/hmi/inc/apl_tpad.h` + `apl/hmi/src/apl_tpad.c` | 第三颗键（PA5 电容触摸）：`fml_tpad` 给出 prox，本模块只做"上升沿 → 短按唤醒"，节拍搭在 `key` 任务上并按 3:1 分频（60 ms 采一次、每次放电 5 ms），**不新增任务**。首拍懒初始化（5 次基线采样约 30 ms 忙等），失败只打 `[APL][tpad]` 日志、`ready=0`、不改 `g_boot_stage`。随 TPAD 模块一起裁剪：关掉时本文件不进编译，链接根由 `generate.py` 的 `-u apl_tpad_poll` 强制拉入 | `CONFIG_APL_HMI_SRC_APL_TPAD` |
 | `apl/hmi/inc/apl_led.h` + `apl/hmi/src/apl_led.c` | LED 组合入口：只注册 LED app 任务，不提供颜色/亮度包装（那些在 `fml_led`），任务里用 `osl_thread_delay_ms` 当效果节拍 | `CONFIG_APL_HMI_SRC_APL_LED` |
 
 ### debug
@@ -59,6 +60,8 @@
 ## 任务模型
 
 - 当前 4 个 app 任务：`led`、`key`、`at`、`shell`，优先级都是 1，`configMAX_PRIORITIES = 2`，idle 为 0。
+- `key` 任务还兼管第三颗键（PA5 电容触摸）：每拍调一次 `apl_tpad_poll()`，由 `apl_tpad` 自己分频到 60 ms。
+  触摸只有一个动作（短按唤醒），为它再开一个 1.5 KB 栈的任务不划算；采样开销是每 60 ms 忙等放电 5 ms。
 - 栈来自 `osl_thread.h` 的静态槽位（`configMINIMAL_STACK_SIZE` 的整数倍），不动态分配；堆只有 `heap_4` 的 1 KB。
 - 任务建不起来属于「本来会静默失败」的路径：直接 `fml_panic(...)`，不要 return 继续跑。
 
@@ -76,7 +79,8 @@
 
 `apl` 的开关是文件级的，但业务上成组：关掉 `apl_debug` 两个任务就必须同时关 `fml_comm` 与 `bsl_bus` 里
 对应的 shell/AT 三件套，否则会出现「协议层还在编、入口没了」的半开状态——`check` N 段专门拦这个
-（`shell` 三件、`at` 两件必须同开同关）。
+（`shell` 三件、`at` 两件必须同开同关）。`apl_tpad` 不单独成组，它挂在 TPAD 功能模块里（`apl_tpad` + `fml_tpad`
++ `bsl_tpad` 三件同开同关）；`apl_key` 对它的调用写成 weak 未定义引用 + 判空，关掉 TPAD 时 `key` 任务照常跑。
 
 ## 相关
 

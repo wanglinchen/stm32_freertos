@@ -657,8 +657,8 @@ def write_toolchain(info: dict) -> None:
         "# .config 在本文件之后 include，所以这里只能写惰性展开（= 而非 :=）。",
         "MODULE_LINK_ROOTS = "
         + " ".join(
-            f"$(if $(filter y,$(CONFIG_{module})),fml_{module.lower()}_register_node)"
-            for module in FEATURE_MODULES
+            f"$(if $(filter y,$(CONFIG_{module})),{symbol})"
+            for module, symbol in module_link_root_pairs()
         ),
         "API_KEEP_MODULES = $(foreach sym,$(MODULE_LINK_ROOTS),-Wl,-u,$(sym))",
         "API_KEEP = " + " ".join(f"-Wl,-u,{name}" for name in API_KEEP_SYMBOLS) + " $(API_KEEP_MODULES)",
@@ -712,8 +712,9 @@ _STACK_OF_SOURCE = {
 # 触控键也占一个任务栈。
 FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
     "TPAD": (
-        "电容触控键（FML 接近判定 + BSL TIM2 捕获），无独立任务",
+        "电容触控键（APL 触摸映射 + FML 接近判定 + BSL TIM2 捕获），无独立任务",
         (
+            "apl/hmi/src/apl_tpad.c",
             "fml/hmi/src/fml_tpad.c",
             "bsl/dev/src/bsl_tpad.c",
         ),
@@ -742,16 +743,36 @@ def feature_groups() -> dict[str, tuple[str, tuple[str, ...]]]:
     return merged
 
 
+# 模块除 ctor 自注册入口外，还可能有一个必须强制拉进链接的 APL 侧入口（同样用 `-u`）。
+# TPAD 的 apl_tpad_poll 就是这种：apl_key.c 里给它留了 weak 兜底，但"已经有一个 weak
+# 定义"会让链接器认定符号已解决，归档里的强符号永远不会被抽出来——build 全绿、
+# 上板表现却是"触摸完全没反应"。所以它必须和自注册入口一样做成条件化链接根。
+_MODULE_EXTRA_LINK_ROOTS: dict[str, tuple[str, ...]] = {
+    "TPAD": ("apl_tpad_poll",),
+}
+
+
+def module_link_root_pairs() -> tuple[tuple[str, str], ...]:
+    """(模块, 链接根符号) 全表：自注册入口 + 额外强制入口，两者共用同一套条件化。"""
+    pairs: list[tuple[str, str]] = []
+    for module in FEATURE_MODULES:
+        pairs.append((module, f"fml_{module.lower()}_register_node"))
+        pairs.extend((module, symbol) for symbol in _MODULE_EXTRA_LINK_ROOTS.get(module, ()))
+    return tuple(pairs)
+
+
 def module_link_roots() -> tuple[str, ...]:
-    """功能模块的自注册链接根（make 变量 MODULE_LINK_ROOTS 的取值）。
+    """功能模块的链接根（make 变量 MODULE_LINK_ROOTS 的取值）。
 
     模块靠构造函数把节点登记进 fml 节点表，但构造函数住在静态库成员里：归档
     成员只有在"有外部引用"时才会被链接进来，没人引用就意味着整个 .o 不进镜像、
     ctor 根本不执行、节点表里也没有它——build 一片绿、上板才发现模块消失。
     所以每个模块的 register_node 必须是显式链接根（`-u`），并且要跟着模块开关
     条件化；这条规则不靠人记，由 refcheck N 段守门。
+    少数模块还会提供被上层以 weak 兜底调用的入口（见 _MODULE_EXTRA_LINK_ROOTS）：
+    weak 定义不算"未解决"，同样只能靠 `-u` 把强符号拉进来。
     """
-    return tuple(f"fml_{name.lower()}_register_node" for name in FEATURE_MODULES)
+    return tuple(symbol for _module, symbol in module_link_root_pairs())
 
 
 _GROUP_OF_SOURCE = {
