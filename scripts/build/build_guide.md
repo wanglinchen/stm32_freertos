@@ -38,7 +38,8 @@ python scripts/build/build.py <子命令>
 | `update` | 扫描源码树，生成 Kconfig、Makefile、defconfig、`.config` 与 DTS/DTB | 是 |
 | `build` | 先清掉 `out/` 下的编译产物（保留 `out/logs`、`out/tests`），再 `update`、编译 `userdebug` + `user` | 是 |
 | `clean` | 调用 `make clean`，删除 `out/`，清掉 `tool/**` 下空的 `tmp/` | 是（删除产物） |
-| `check` | 只读盘查层引用、环、DTB/ELF 一致性、关键符号等 | 否 |
+| `check` | 只读盘查：层引用、环、DTB/ELF 一致性、关键符号、文件形状、文档路径、功能栈 | 否 |
+| `status` | 打印唯一口径的工程读数（层边/节点/头/配对/符号/API/大文件/两档尺寸/DTB） | 否 |
 | `release` | 把最近一次双档四件套归档到 `release/version/<日期>/` | 是（写 release） |
 
 ## 3. `update`：生成构建描述
@@ -56,7 +57,8 @@ python scripts/build/build.py update
   - `project/dts/stm32f429_gpio_default.dtsi`
   - `project/dts/fire_gpio_overlay.dtsi`
 - 读取手写 `project/dts/fire_board.dtsi`（leds / keys / i2c / beep / 调试串口）；
-- 合成 `out/dts/fire.dts`，再由 `dtc` 编成 `out/dts/fire.dtb`。
+- 合成 `out/dts/fire.dts`，再由 `dtc` 编成 `out/dts/fire.dtb`；
+- 顺手把 `leds` / `beep` 节点摊成 `out/generated/osl_panic_hw.h`（panic 三灯/蜂鸣常量，`osl` 的 `-I` 比其它层多这一条）。
 
 **不要手改生成物**：`stm32f429_gpio_default.dtsi`、`fire_gpio_overlay.dtsi`、各层自动生成的 `Makefile`、`out/**` 都会被下一次 `update` 覆盖。要改配置改 `project/config/*_defconfig_*`，要改引脚改 pinmap 表，要改板级设备节点改 `project/dts/fire_board.dtsi`。
 
@@ -177,12 +179,37 @@ python scripts/build/build.py check
 - **产物一致性**：`out/dts/fire.dtb` 的 FDT magic、大小，以及 ELF 里 `.dtb` 段跨度是否 4 字节对齐；
 - **DTS 派生链**：重跑 `gen_dts.py` 与 `generate.build_dts_text()`，比对磁盘上的 dtsi/dts 是否过期；
 - **头守卫**：自研头的 `#ifndef/#define/#endif` 是否配对、守卫名是否重复；
+- **文件形状**：`.c/.h` 是否一一对应、每个 `.c` 第一个 include 是否为自己的头、公共头是否越级 include、
+  公共头是否出现**够不到的层**的标识符（`apl` 头里写 `BSL_FOO` 这类，注释也算；可达层的符号名允许）；
+  超过 600 行的 `.c` 是否被判过（拆掉，或登记进 `_BIG_FILE_OK` 写明「为什么两条以上职责不存在 / 为什么拆了更差」，
+  行数降回阈值以下后必须删掉过期登记）
+  （纯头白名单：`fml_vfs_util.h` / `bsl_err.h` / `FreeRTOSConfig.h` / `osl_alloc_guard.h` / `fml_shell_io.h`；入口白名单：`main.c`）；
 - **忽略规则**：`out/` 是否被 `.gitignore` 覆盖；
 - **公开命名**：层前缀是否重复，例如 `bsl_board_*`；
 - **API 面**：头里声明的函数是否真的出现在 ELF 符号表；
-- **测试契约**：`test.py` 依赖的符号是否还在。
+- **复位原因映射**：`RCC_CSR` 七位 RSTF ↔ `osl_reset_cause_t` 一一对应、`POR/BOR` 判在 `PIN` 之前、`RMVF` 在判定之后；
+- **测试契约**：`test.py` 依赖的符号是否还在；
+- **文档路径**：`SKILL.md`、三份工程规格、`文档维护.md`、`代码风格.md`、`docs/design/*.md` 里
+  反引号中的仓库路径必须存在（模板路径含 `<`、`*`、`…` 的免检；同行写「已删 / 曾经 / 早先 / 历史」的历史实名免检；
+  台账 `架构缺陷.md` 整体不在扫描范围）；
+- **功能栈**：`SHELL_STACK`（apl 命令任务 + fml REPL/命令集 + bsl USART3，四件）与 `AT_STACK`（apl/fml 两件）
+  由 `project/generate.py` 的 `FEATURE_STACKS` 定义。成员源在 Kconfig 里**没有 prompt、带 `depends on 栈`**，
+  所以 menuconfig 里点不出半开组合；`.config` 生成时栈 `=n` 会把成员强制成 `n`。判据只做回归守门：
+  成员是否挂在栈上、defconfig 两档取值是否一致。实测整套关掉 userdebug `text` 少 9272 B、`bss` 少 648 B。
 
 退出码：`0` 全部通过，`1` 存在任一问题。
+
+## 5b. `status`：唯一读数出口
+
+```powershell
+python scripts/build/build.py status
+```
+
+只读、不编译，打印当前工程的一组数字：层边明细（按处数排序）、文件级节点与强连通分量、自研源/头/同名配对/纯头、
+公开符号与 API 面、`>600 行` 的大文件清单（评分卡「文件职责单一」的机器判据）、两档 text/data/bss、DTB 字节。**文档里不要抄这些数字**——抄了必然漂移，写「见 `build.py status`」即可；
+台账的「影响面」一栏抄现值。
+
+前提：`arm-none-eabi-size` 在 PATH 里（`set-buildenv` 会注入），否则尺寸一行会提示未测。
 
 ## 6. `clean`
 
@@ -254,6 +281,10 @@ python scripts/build/build.py release
 | `找不到 dtc` | 确认 `tool/build/win_x86_64/bin/dtc.exe` 存在，或 PATH 里有 `dtc` |
 | `缺少 out/dts/fire.dtb` | 不要用 `--fast`，跑完整 `update` 或 `build` |
 | `check` 跳过符号检查 | PATH 里没有 `arm-none-eabi-nm`，先 `set-buildenv` 注入 |
+| `status` 尺寸一行显示未测 | 同一原因，`arm-none-eabi-size` 不在 PATH |
+| `check` 报文档路径不存在 | 文档里写了不存在的文件；有意保留的历史实名需同行写「已删 / 曾经」并说明，模板路径写成 `name_<x>.c` |
+| `check` 报功能栈半开 | 有人绕过栈开关单独改了成员（defconfig 手写 `CONFIG_FML_COMM_SRC_FML_SHELL=y` 之类）；把成员删掉，只留 `CONFIG_<栈>=n` |
+| `check` 报「超过 600 行」 | 拆文件，或加进 `refcheck._BIG_FILE_OK` 写清判据；拆完/缩回阈值以下要删掉旧登记 |
 | `release` 返回 1 | 对应档位没有构建产物，先完整 `build` 两档 |
 | BIN/HEX 大小异常 | 先看 `.map`；确认没有误改链接脚本或优化档位 |
 

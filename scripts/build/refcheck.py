@@ -404,6 +404,170 @@ def _check_header_guards(problems: list[str], notes: list[str]) -> None:
         notes.append(f"自研头 {count} 个守卫齐全且不重名")
 
 
+# 纯头白名单：允许"只有头、没有同名 .c"的自研头，每一条都要写清理由。
+# 判据是「谁在用」：要么是跨模块共用的内联小工具，要么是列举式常量，要么是
+# 被工具链 -include 注入的守卫；其余头都必须能对上同名源文件。
+_HEADER_ONLY_OK = {
+    "fml/storage/inc/fml_vfs_util.h": "跨模块共用的 /dev 节点读写内联工具",
+    "bsl/core/inc/bsl_err.h": "错误码枚举，没有实现",
+    "osl/core/inc/FreeRTOSConfig.h": "FreeRTOS 约定的配置头名",
+    "osl/core/inc/osl_alloc_guard.h": "靠 -include 注入的 poison 守卫",
+}
+
+# 源文件白名单：允许"只有 .c、没有同名 .h"。
+_SOURCE_ONLY_OK = {
+    "apl/core/src/main.c": "程序入口，没有对外声明",
+}
+
+# 大文件判定：> _BIG_FILE_LINES 只是"该看一眼"的信号，不是"必须拆"。
+# 拆不拆的判据是「同一文件里有没有两条以上互不共用状态的职责」——拆开要把
+# 游标、错误码这类共享状态外置成新结构体时，行数降了、内聚性也降了，属于为了
+# 凑数字改代码。所以超阈值文件只有两条合法出路：拆掉，或在这里登记"已判定不拆"
+# 的理由。机器只能保证"每个超阈值文件都被判过一次"，判得对不对写在理由里。
+_BIG_FILE_LINES = 600
+_BIG_FILE_OK = {
+    "bsl/core/src/bsl_fdt.c": (
+        "DTB 头/结构体校验 → 节点遍历 → 属性查找是同一条链，三段共用校验后的指针"
+        "游标与同一个错误码出口；拆开要把游标与错误码外置成新结构体，只换来行数达标。"
+        "未来加 overlay 或 phandle 缓存时再按「解析 / 查询」两段拆。"
+    ),
+}
+
+
+def _check_file_shape(problems: list[str], notes: list[str], allowed: dict) -> None:
+    """L. 文件形状：.c/.h 一一对应、自己的头先包含、公共头不向上层伸手。
+
+    一对一不是洁癖。同名头让"这个文件对外给什么"一眼可见，也让 include 顺序里
+    第一行永远是自己 —— 头里漏了依赖时，编译错误会报在它自己身上，而不是报在
+    某个恰好先 include 了别人的 .c 里（那种报错会把人引去改错的文件）。
+    公共头是给上层看的门面，所以只准伸手到"本层允许依赖"的方向；反过来把下层
+    类型透传给上层，会让上层被迫跟着下层的头一起改。
+    """
+    sources = _collect_sources()
+    by_name: dict[str, Path] = {}
+    for p in sources:
+        by_name.setdefault(p.name, p)
+    owners = _header_owner_map()
+
+    bad: list[str] = []
+    pairs = 0
+    for p in sources:
+        rel = p.relative_to(_ROOT).as_posix()
+        if p.suffix == ".c":
+            if rel in _SOURCE_ONLY_OK:
+                continue
+            h = by_name.get(p.stem + ".h")
+            if h is None:
+                bad.append(f"{rel}：没有同名头（补 {p.stem}.h，或加进 _SOURCE_ONLY_OK 并写明理由）")
+                continue
+            pairs += 1
+            first = None
+            for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                m = _INCLUDE_RE.match(line)
+                if m:
+                    first = Path(m.group(1)).name
+                    break
+            if first != h.name:
+                bad.append(f"{rel}：第一个 #include 不是自己的 {h.name}（实际 {first or '无'}）")
+            continue
+        if rel in _HEADER_ONLY_OK:
+            continue
+        if p.stem + ".c" not in by_name:
+            bad.append(f"{rel}：没有同名源（纯头请加进 _HEADER_ONLY_OK 并写明理由）")
+
+    # 职责注释：每个自研源的第一行必须是 `/* <职责一句话>：<文件名>`。
+    # 文件名写进注释，是为了 `grep` 一句职责就能落到实现；职责在前，是为了
+    # 打开文件先看到"它为什么存在"，而不是先看到 include 清单。M 组的文档路径判据
+    # 只保证"文档里写的路径存在"，管不了"这行描述是否还诚实"，这条补的就是后者。
+    for p in sources:
+        if p.suffix != ".c":
+            continue
+        rel = p.relative_to(_ROOT).as_posix()
+        head = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+        first = head[0].strip() if head else ""
+        if not first.startswith("/*") or first.startswith("/**"):
+            bad.append(
+                f"{rel}：第一行不是职责注释（补 `/* <职责一句话>：{p.name} */`，"
+                f"不写 Doxygen 的 `/**`）"
+            )
+            continue
+        duty = first[2:].split("：")[0].strip()
+        if not duty or f"：{p.name}" not in first:
+            bad.append(
+                f"{rel}：职责注释缺文件名或职责为空（写成 `/* <职责一句话>：{p.name} */`，"
+                f"让 grep 一把能找到实现）"
+            )
+
+    # 公共头（<层>/<类>/inc/*.h）只能 include 本层、允许的下层，或 osl 这类共享库头。
+    for p in sources:
+        if p.suffix != ".h" or "/inc/" not in p.relative_to(_ROOT).as_posix():
+            continue
+        layer = _layer_of(p)
+        if layer is None:
+            continue
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = _INCLUDE_RE.match(line)
+            if not m:
+                continue
+            name = Path(m.group(1)).name
+            dst_layer = owners.get(name)
+            if dst_layer is None or dst_layer == layer:
+                continue
+            if dst_layer not in allowed.get(layer, ()):
+                rel = p.relative_to(_ROOT).as_posix()
+                bad.append(f"{rel}：公共头 include 了 {name}（{layer} 只允许 {', '.join(allowed.get(layer, ()))}）")
+
+    # 公共头的"越级标识符"：把**够不到的层**的符号名写进公共头（注释也算），等于
+    # 在文档层造一条不存在的依赖——读者会以为这层能调那层。可达层的符号名照旧允许
+    # （osl 写 HAL_*、fml 写 BSL_* 都合法，它们本来就是允许边）。
+    own = {"apl": "APL", "fml": "FML", "bsl": "BSL", "osl": "OSL", "hal": "HAL"}
+    foreign = re.compile(r"\b(APL|FML|BSL|OSL|HAL)_[A-Z0-9_]{2,}\b")
+    for p in sources:
+        if p.suffix != ".h" or "/inc/" not in p.relative_to(_ROOT).as_posix():
+            continue
+        layer = _layer_of(p)
+        if layer is None:
+            continue
+        reachable = set(allowed.get(layer, ())) | {layer}
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in foreign.finditer(text):
+            token_layer = {v: k for k, v in own.items()}.get(m.group(1))
+            if token_layer is None or token_layer in reachable:
+                continue
+            rel = p.relative_to(_ROOT).as_posix()
+            bad.append(
+                f"{rel}：公共头出现够不到的层标识符 {m.group(0)}"
+                f"（{layer} 只到 {', '.join(sorted(reachable - {layer})) or '本层'}）"
+            )
+            break
+
+    # 大文件：行数只触发"必须被判一次"，判据看 _BIG_FILE_OK。
+    for p in sources:
+        if p.suffix != ".c":
+            continue
+        rel = p.relative_to(_ROOT).as_posix()
+        lines = _count_lines(p)
+        if lines > _BIG_FILE_LINES:
+            if rel not in _BIG_FILE_OK:
+                bad.append(
+                    f"{rel}：{lines} 行超过 {_BIG_FILE_LINES}（拆掉，或加进 _BIG_FILE_OK 写明"
+                    f"「为什么两条以上职责不存在 / 为什么拆了更差」）"
+                )
+        elif rel in _BIG_FILE_OK:
+            bad.append(f"{rel}：已不在 {_BIG_FILE_LINES} 行以上，删掉 _BIG_FILE_OK 里的过期登记")
+
+    if bad:
+        problems.extend(bad[:6])
+        if len(bad) > 6:
+            problems.append(f"…另有 {len(bad) - 6} 处文件形状缺陷")
+    else:
+        notes.append(
+            f"文件形状 {pairs} 对 .c/.h 一一对应（自带头先包含），"
+            f"纯头 {len(_HEADER_ONLY_OK)} 个有理由，公共头无越级 include，"
+            f"超 {_BIG_FILE_LINES} 行文件 {len(_BIG_FILE_OK)} 个均已判定"
+        )
+
+
 _LOG_TAG_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\["')
 _LAYER_TAGS = {"apl": "APL", "fml": "FML", "bsl": "BSL", "osl": "OSL", "hal": "HAL"}
 
@@ -686,9 +850,53 @@ def _nm_defs(elf: Path) -> set[str] | None:
     return None
 
 
+def _public_names() -> set[str]:
+    """自研头里出现的公开函数名与 `<层>_..._t` 类型名（口径与 G 块一致）。"""
+    names: set[str] = set()
+    for layer in _SELF_LAYERS:
+        base = _ROOT / layer
+        if not base.is_dir():
+            continue
+        for h in base.rglob("*.h"):
+            if not h.is_file() or _is_vendored(h):
+                continue
+            text = h.read_text(encoding="utf-8", errors="ignore")
+            text = re.sub(r"/\*[\s\S]*?\*/", "", text)
+            names.update(re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+)(?=\s*\()", text))
+            names.update(re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+_t)\b", text))
+    return names
+
+
+# HAL / libc / FreeRTOS 回调不归自研头管，按前缀排除
+_VENDOR_CALLBACK_PREFIX = (
+    "HAL_", "System", "osDelay", "osThread", "osKernel", "xTask",
+    "vApplication", "fault_entry", "assert_failed", "__", "_",
+)
+
+
+def _declared_api() -> dict[str, str]:
+    """自研头声明的函数名 → 所在头（口径与 H 块一致）。"""
+    declared: dict[str, str] = {}
+    for layer in _SELF_LAYERS:
+        base = _ROOT / layer
+        if not base.is_dir():
+            continue
+        for h in base.rglob("*.h"):
+            if not h.is_file() or _is_vendored(h):
+                continue
+            rel = h.relative_to(_ROOT).as_posix()
+            text = h.read_text(encoding="utf-8", errors="ignore")
+            for m in _DECL_RE.finditer(text):
+                name = m.group(1)
+                if name == "void" or name.startswith(_VENDOR_CALLBACK_PREFIX):
+                    continue
+                declared.setdefault(name, rel)
+    return declared
+
+
 def _check_public_naming(problems: list[str], notes: list[str]) -> None:
     """公开符号的层前缀只能出现一次：bsl 后不再接 bsl_/board_。"""
-    names: set[str] = set()
+    names = _public_names()
     bad: list[tuple[str, str]] = []
 
     def repeated_prefix(name: str, layer: str) -> bool:
@@ -712,11 +920,9 @@ def _check_public_naming(problems: list[str], notes: list[str]) -> None:
             text = h.read_text(encoding="utf-8", errors="ignore")
             text = re.sub(r"/\*[\s\S]*?\*/", "", text)
             for name in re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+)(?=\s*\()", text):
-                names.add(name)
                 if repeated_prefix(name, layer):
                     bad.append((rel, name))
             for name in re.findall(r"\b((?:bsl|fml|apl|osl)_[a-z0-9_]+_t)\b", text):
-                names.add(name)
                 if repeated_prefix(name, layer):
                     bad.append((rel, name))
     # 源码里也扫一遍：防止只有定义、没进公开头的符号漏网。
@@ -759,24 +965,7 @@ def _check_api_surface(problems: list[str], notes: list[str]) -> None:
         notes.append("跳过 API 面：PATH 里没有 arm-none-eabi-nm")
         return
 
-    # HAL / libc / FreeRTOS 回调不归自研头管，按前缀排除
-    vendor_prefix = ("HAL_", "System", "osDelay", "osThread", "osKernel", "xTask",
-                     "vApplication", "fault_entry", "assert_failed", "__", "_")
-    declared: dict[str, str] = {}
-    for layer in _SELF_LAYERS:
-        base = _ROOT / layer
-        if not base.is_dir():
-            continue
-        for h in base.rglob("*.h"):
-            if not h.is_file() or _is_vendored(h):
-                continue
-            rel = h.relative_to(_ROOT).as_posix()
-            text = h.read_text(encoding="utf-8", errors="ignore")
-            for m in _DECL_RE.finditer(text):
-                name = m.group(1)
-                if name == "void" or name.startswith(vendor_prefix):
-                    continue
-                declared.setdefault(name, rel)
+    declared = _declared_api()
 
     missing = [n for n in declared if n not in defined and n not in _API_ALLOWLIST]
     if missing:
@@ -829,6 +1018,306 @@ def _nm_symbols(elf: Path) -> dict[str, int] | None:
     return None
 
 
+def _elf_sizes(elf: Path) -> tuple[int, int, int] | None:
+    """(text, data, bss)：直接问 `arm-none-eabi-size`，不自己解析 map。"""
+    for exe in ("arm-none-eabi-size", "arm-none-eabi-size.exe"):
+        try:
+            out = subprocess.run([exe, str(elf)], capture_output=True, text=True, timeout=30)
+        except (FileNotFoundError, subprocess.SubprocessError):
+            continue
+        if out.returncode != 0:
+            continue
+        lines = [ln for ln in out.stdout.splitlines() if ln.strip()]
+        if len(lines) >= 2:
+            parts = lines[1].split()
+            if len(parts) >= 3:
+                try:
+                    return int(parts[0]), int(parts[1]), int(parts[2])
+                except ValueError:
+                    return None
+    return None
+
+
+_FEATURE_STACKS = {
+    # 历史口径（已由 generate.FEATURE_STACKS 取代）：那时成员符号各有 prompt，
+    # 只能靠这里读 defconfig 事后发现"半开"。现在成员无 prompt 且 depends on 栈，
+    # 配置层已不可能造出半开组合，本名字只作函数内引用的占位说明。
+}
+
+
+def _kconfig_files() -> list[Path]:
+    files = [_ROOT / "Kconfig"]
+    for layer in ("apl", "fml", "bsl", "osl", "hal", "project"):
+        files.extend(sorted((_ROOT / layer).rglob("Kconfig")))
+    return [p for p in files if p.is_file()]
+
+
+def _kconfig_symbols() -> set[str]:
+    names: set[str] = set()
+    for kcfg in _kconfig_files():
+        for line in kcfg.read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = re.match(r"\s*config\s+([A-Z0-9_]+)\s*$", line)
+            if m:
+                names.add(f"CONFIG_{m.group(1)}")
+    return names
+
+
+def _defconfig_state(variant: str) -> dict[str, bool]:
+    states: dict[str, bool] = {}
+    base = _ROOT / "project" / "config"
+    for name in ("stm32f429_defconfig_common", f"stm32f429_defconfig_{variant}"):
+        f = base / name
+        if not f.is_file():
+            continue
+        for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = re.match(r"\s*(CONFIG_[A-Z0-9_]+)=y\b", line)
+            if m:
+                states[m.group(1)] = True
+                continue
+            m = re.match(r"\s*#\s*(CONFIG_[A-Z0-9_]+)\s+is not set", line)
+            if m:
+                states[m.group(1)] = False
+    return states
+
+
+def _kconfig_blocks() -> dict[str, list[str]]:
+    """把每层 Kconfig 拆成「符号 → 该块的其它行」，供结构判据读。"""
+    blocks: dict[str, list[str]] = {}
+    current: str | None = None
+    stop = ("menu", "endmenu", "if ", "endif", "source ", "mainmenu", "comment", "choice", "endchoice")
+    for kcfg in _kconfig_files():
+        for line in kcfg.read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = re.match(r"\s*config\s+([A-Z0-9_]+)\s*$", line)
+            if m:
+                current = f"CONFIG_{m.group(1)}"
+                blocks.setdefault(current, [])
+                continue
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if stripped.startswith(stop):
+                current = None
+                continue
+            if current:
+                blocks[current].append(stripped)
+    return blocks
+
+
+def _check_feature_stacks(problems: list[str], notes: list[str]) -> None:
+    """N. 跨层功能要么整套开、要么整套关。
+
+    单片关一层是最坏的一种"裁剪"：编译能过、链接可能也能过（悬空调用方在没人调的
+    文件里），现场才炸。本段的重点已经从"事后发现半开"移到"配置层不可能半开"：
+    generate.FEATURE_STACKS 里的成员源在 Kconfig 里被写成"无 prompt + depends on 栈"，
+    用户在 menuconfig 里只能点栈开关；.config 生成时栈=n 会把成员强制成 n。
+    这里只做两件守门的事：成员确实挂在栈上；defconfig 的取值没有绕过强制逻辑。
+    """
+    import generate
+
+    declared = _kconfig_symbols()
+    blocks = _kconfig_blocks()
+    bad: list[str] = []
+
+    for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+        stack_sym = f"CONFIG_{stack}"
+        if stack_sym not in declared:
+            bad.append(f"功能栈 {stack} 没有在 Kconfig 里声明（{stack_sym} 缺失）")
+            continue
+        if any(line.startswith("bool ") or line.startswith('bool"') for line in blocks.get(stack_sym, [])):
+            continue  # 有 prompt：用户可点，正常
+        bad.append(f"功能栈 {stack} 的开关没有 prompt（用户点不到，整套功能没法整关）")
+    for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+        for rel in files:
+            sym = generate.source_symbol_for(rel)
+            if not sym:
+                bad.append(f"功能栈 {stack} 的成员 {rel} 没有对应的 CONFIG 符号")
+                continue
+            if sym not in declared:
+                continue  # 已被 config_gated 裁掉的源不必再挂依赖
+            body = " ".join(blocks.get(sym, []))
+            if f"depends on {stack}" not in body:
+                bad.append(f"{rel}（{sym}）没有 depends on {stack}：单点这个开关就能造出半开组合")
+            if re.search(r"bool\s+\"", body):
+                bad.append(f"{rel}（{sym}）仍有 prompt：用户可绕过栈开关单独勾选")
+
+    for variant in ("userdebug", "user"):
+        state = _defconfig_state(variant)
+        if not state:
+            continue
+        for stack, (_prompt, files) in generate.FEATURE_STACKS.items():
+            members = []
+            for rel in files:
+                sym = generate.source_symbol_for(rel)
+                if sym:
+                    members.append(sym)
+            on = [s for s in members if state.get(f"CONFIG_{s}", False)]
+            if on and len(on) != len(members):
+                off = [s for s in members if s not in on]
+                bad.append(
+                    f"{variant}：功能栈 {stack} 半开（开 {', '.join(on)}；关 {', '.join(off)}）"
+                )
+        # 目录（模块）级同关：目录 =n 时其下任何源都不该还写着 =y。
+        # generate.parse_defconfig() 已经在合并处强制，这里守的是"强制逻辑被删了"。
+        for source, symbol in generate.all_source_symbols():
+            if not state.get(f"CONFIG_{symbol}", False):
+                continue
+            for dir_sym in generate.ancestor_dir_symbols(source):
+                if state.get(dir_sym, True):
+                    continue
+                bad.append(
+                    f"{variant}：{symbol}=y 但它的目录 {dir_sym}=n —— "
+                    f"目录关掉后成员必须一起关，否则 .config 自相矛盾"
+                )
+                break
+        for directory in generate.walk_dirs():
+            if directory == generate.ROOT or not generate.needs_build_metadata(directory):
+                continue
+            dir_symbol = generate.dir_symbol(directory)
+            if not state.get(f"CONFIG_{dir_symbol}", False):
+                continue
+            for dir_sym in generate.ancestor_dir_symbols(directory):
+                if state.get(dir_sym, True):
+                    continue
+                bad.append(
+                    f"{variant}：目录 {dir_symbol}=y 但上级 {dir_sym}=n —— "
+                    f"目录关掉后子目录必须一起关，否则 .config 自相矛盾"
+                )
+                break
+    if bad:
+        problems.extend(bad)
+    else:
+        stacks = "，".join(f"{k} {len(f)} 件" for k, (_p, f) in generate.FEATURE_STACKS.items())
+        notes.append(
+            f"功能栈同开同关：{stacks}（成员无 prompt + depends on 栈，两档一致）；"
+            f"目录开关向下传播：{len(generate.all_source_symbols())} 个源无一「半开」"
+        )
+
+
+_DOC_SKIP_PREFIX = ("out/", "tool/", "http", "~", "$")
+_DOC_SKIP_CHARS = "<>*?|{}[]（）…＝= "
+_DOC_PATH_SUFFIX = (
+    ".c", ".h", ".py", ".md", ".dts", ".dtsi", ".json", ".xlsx", ".ld", ".s",
+    ".txt", ".make", ".bin", ".elf", ".map", ".hex",
+)
+# 只查"现行契约"类文档：台账（架构缺陷.md）里大量路径是历史实名，故意保留。
+_DOC_ENFORCED_ROOTS = (
+    "apl/", "fml/", "bsl/", "osl/", "hal/", "project/", "scripts/", "docs/",
+    ".skills/", "README.md", "Makefile", "toolchain.make",
+)
+
+
+def _doc_targets() -> list[Path]:
+    out: list[Path] = []
+    for name in ("SKILL.md", "工程规格.md", "工程规格-构建与生成链.md",
+                 "工程规格-运行时与驱动.md", "工程规格-裁剪与配置.md",
+                 "文档维护.md", "代码风格.md"):
+        p = _ROOT / ".skills" / name
+        if p.is_file():
+            out.append(p)
+    for layer in ("apl", "fml", "bsl", "osl", "hal"):
+        p = _ROOT / layer / "README.md"
+        if p.is_file():
+            out.append(p)
+    design = _ROOT / "docs" / "design"
+    if design.is_dir():
+        out.extend(sorted(design.glob("*.md")))
+    return out
+
+
+def _check_doc_paths(problems: list[str], notes: list[str]) -> None:
+    """M. 文档里的仓库路径必须指向真实文件。
+
+    `.skills` 与 `docs` 是维护者的地图，路径写错不会让任何代码失败，只会让下一个
+    人照着去翻一个不存在的文件（`bsl/src/bsl_fdt.c` 就这样活了几天）。这里只查
+    反引号里带 `/` 且带已知后缀、或以 `/` 结尾的 token；带 `<…>`、`*`、`…` 的模板
+    路径与人名/寄存器名一律不算。
+    """
+    targets = _doc_targets()
+    bad: list[str] = []
+    checked = 0
+    for doc in targets:
+        text = doc.read_text(encoding="utf-8", errors="ignore")
+        rel_doc = doc.relative_to(_ROOT).as_posix()
+        for line in text.splitlines():
+            # 台账/规格里大量路径是历史实名，同一行写明「已删 / 曾经 / 早先」就不再追。
+            if any(w in line for w in ("已删", "曾经", "早先", "历史", "改名前", "不再")):
+                continue
+            for token in re.findall(r"`([^`\n]+)`", line):
+                tok = token.strip()
+                if not tok or "/" not in tok:
+                    continue
+                if not tok.startswith(_DOC_ENFORCED_ROOTS):
+                    continue
+                if tok.startswith(_DOC_SKIP_PREFIX) or any(c in tok for c in _DOC_SKIP_CHARS):
+                    continue
+                if not (tok.endswith("/") or tok.endswith(_DOC_PATH_SUFFIX)):
+                    continue
+                checked += 1
+                cand = [(_ROOT / tok.rstrip("/")), (doc.parent / tok.rstrip("/"))]
+                if not any(p.exists() for p in cand):
+                    bad.append(f"{rel_doc}：`{tok}` 不存在")
+    if bad:
+        problems.extend(bad[:12])
+        if len(bad) > 12:
+            problems.append(f"…另有 {len(bad) - 12} 处文档路径失效")
+    else:
+        notes.append(f"文档路径 {checked} 条全部指向真实文件（现行契约文档）")
+
+
+def _count_lines(path: Path) -> int:
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        return sum(1 for _ in fh)
+
+
+def status() -> int:
+    """打印工程读数。文档只写"见 `build.py status`"，不要再抄数字。"""
+    sources = _collect_sources()
+    owners = _header_owner_map()
+    edges, adj, _ = _build_graph(sources, owners)
+    total = sum(edges.values())
+    order = sorted(edges.items(), key=lambda kv: (-kv[1], kv[0]))
+    cs = [p for p in sources if p.suffix == ".c"]
+    hs = [p for p in sources if p.suffix == ".h"]
+    stems_h = {p.stem for p in hs}
+    pairs = sum(1 for p in cs if p.stem in stems_h)
+    sccs = _tarjan_scc(adj)
+
+    print("== 工程读数（唯一口径；文档引用本命令，不抄数字） ==")
+    print(f"  层边 {total} 处：" + "，".join(f"{a}→{b} {n}" for (a, b), n in order))
+    print(f"  文件级 {len(adj)} 个节点 / {len(sccs)} 个强连通分量")
+    print(
+        f"  自研源 {len(cs)} 个 / 自研头 {len(hs)} 个 / 同名配对 {pairs} 对 / "
+        f"纯头 {len(_HEADER_ONLY_OK)} 个（白名单）"
+    )
+    print(f"  公开符号 {len(_public_names())} 个（函数 + 类型）/ API 面 {len(_declared_api())} 个函数")
+    big = sorted(((_count_lines(p), p) for p in cs), key=lambda t: (-t[0], t[1].as_posix()))
+    big = [(n, p) for n, p in big if n > _BIG_FILE_LINES]
+    if big:
+        shown = "，".join(
+            f"{p.relative_to(_ROOT).as_posix()} {n}"
+            + ("（已判定不拆）" if p.relative_to(_ROOT).as_posix() in _BIG_FILE_OK else "")
+            for n, p in big[:6]
+        )
+        print(f"  大文件（>{_BIG_FILE_LINES} 行）{len(big)} 个：{shown}")
+    else:
+        print(f"  大文件（>{_BIG_FILE_LINES} 行）：无")
+    for variant in ("userdebug", "user"):
+        elf = _target_elf(variant)
+        if not elf.is_file():
+            print(f"  {variant}：未构建")
+            continue
+        sizes = _elf_sizes(elf)
+        if sizes is None:
+            print(f"  {variant}：{elf.name}（arm-none-eabi-size 不在 PATH，尺寸未测）")
+            continue
+        text, data, bss = sizes
+        print(f"  {variant}：{elf.name}  text={text} data={data} bss={bss}")
+    dtb = _ROOT / "out" / "dts" / "fire.dtb"
+    if dtb.is_file():
+        print(f"  DTB：{dtb.relative_to(_ROOT).as_posix()} {dtb.stat().st_size} B")
+    return 0
+
+
 def run() -> int:
     import generate
 
@@ -844,7 +1333,7 @@ def run() -> int:
     order = sorted(edges.items(), key=lambda kv: (-kv[1], kv[0]))
     notes.append(f"层边 {total} 处：" + "，".join(f"{a}→{b} {n}" for (a, b), n in order))
 
-    allowed = {k: tuple(v) for k, v in generate.LAYER_DEPENDENCIES.items()}
+    allowed = {k: tuple(v) for k, v in generate.allowed_layer_edges().items()}
     for (src, dst), n in order:
         if dst not in allowed.get(src, ()):
             problems.append(
@@ -897,12 +1386,15 @@ def run() -> int:
     # D / E / F / G
     _check_dts_chain(problems, notes)
     _check_header_guards(problems, notes)
+    _check_file_shape(problems, notes, allowed)
     _check_public_naming(problems, notes)
     _check_ignore_rules(problems, notes)
     _check_api_surface(problems, notes)
     _check_log_tags(problems, notes)
     _check_reset_cause(problems, notes)
     _check_test_contract(problems, notes)
+    _check_doc_paths(problems, notes)
+    _check_feature_stacks(problems, notes)
 
     print("== 只读盘查（不是门禁，不改任何文件） ==")
     for n in notes:

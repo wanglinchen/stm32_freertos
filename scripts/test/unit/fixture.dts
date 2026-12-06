@@ -1,0 +1,44 @@
+/dts-v1/;
+
+/* bsl_fdt 单元测试的输入树。只放判据需要的形态：
+ *   - 两个同 compatible 的节点（find 的 index 语义）
+ *   - active-low 的三种写法：布尔 / = <0> / 不存在（prop_flag 按值判）
+ *   - 一个被 phandle 引用的 gpio 节点（by_phandle + 多 cell 属性）
+ *   - 一组子节点（child_count / child / node_name）
+ * 不追求像真实板子，只追求每一种解析分支都有对应节点。 */
+/ {
+    compatible = "test,unit";
+    model = "bsl_fdt unit fixture";
+
+    led-r {
+        compatible = "brd,led";
+        label = "red";
+        active-low;
+        gpios = <&gpiob 1 1>;
+    };
+
+    led-g {
+        compatible = "brd,led";
+        label = "green";
+        active-low = <0>;
+        gpios = <&gpiob 2 1>;
+    };
+
+    keys {
+        compatible = "brd,keys";
+
+        key-a {
+            compatible = "brd,key";
+            pressed-high;
+        };
+
+        key-b {
+            compatible = "brd,key";
+        };
+    };
+
+    gpiob: gpio@40020400 {
+        compatible = "st,stm32-gpio";
+        reg = <0x40020400 0x400>;
+    };
+};

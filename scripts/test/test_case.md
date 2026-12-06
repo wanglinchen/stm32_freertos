@@ -149,13 +149,19 @@
 
 ## J. 稳定性回归（`scripts/test/test.py`）
 
-`--only dtb|reset|soak` 可单跑；报告落 `out/tests/stability_<时间戳>.json`；退出码 0 = 无 FAIL。无串口时 reset/soak 明确 FAIL，不再用 SKIP 伪装通过。`--variant user` 时 `reset` 会在复位后发 `AT+LOG=1`，剥掉 `OK\r\n` 后按同一 banner 黄金串判稳定。
+`--only dtb|reset|shell|fault|soak` 可单跑；报告落 `out/tests/stability_<时间戳>.json`；退出码 0 = 无 FAIL。无串口时 reset/soak 明确 FAIL，不再用 SKIP 伪装通过。`--variant user` 时 `reset` 会在复位后发 `AT+LOG=1`，剥掉 `OK\r\n` 后按同一 banner 黄金串判稳定。`--only fault` 会真的把板子打进 panic 再等看门狗复位（约 30 s），只在需要验故障现场时单独跑；`--only all` 也会带上它。
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-S01 | 镜像 DTB 不陈旧 | 已 `update` + `build` | `--only dtb` | ELF `.dtb` 段与 `out/dts/fire.dtb` 逐字节一致（尾部对齐填充全零、`totalsize` 与文件等长） | H | 已覆盖（反证：改 dtb 一字节 → 偏移报红） |
 | TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须为 `[层][模块] ` 开头（层标签 `APL/FML/BSL/OSL/HAL`，模块 2–8 字符）、`\r\n` 收尾 | B | 已覆盖 |
-| TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同 | B | 已覆盖 |
+| TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同；栈水位三个槽按 **±8 word 带宽**比（`STACK_BAND_WORDS`）——高水位含抢占时机，逐字节相等本来就不成立（2026-12-06 上板实测 175/177、188/190、238..245） | B | 已覆盖 |
+| TC-S08 | 栈水位绝对下限 | 同上 | 同上 | 三个槽都 ≥ 48 word（`STACK_FLOOR_WORDS`，栈共 256 word）；低于下限直接 FAIL | B | 已覆盖 |
+| TC-S09 | 板上 shell 冒烟 | USART3 那一路的 USB-TTL | `--only shell`（口自动探：谁回 `commands:` 就是谁） | 9 条命令（help/pwd/ls/ls -a/uname/uptime/cat/未知命令/非法写入）回包含期望文本且都回到 `<sn>:<cwd>> ` 提示符；`logcat -d` 有抬头与 `[FML][fw] version` 行，且**每条记录独立成行**（粘行 FAIL） | B | 已覆盖（2026-12-06 上板） |
+| TC-S10 | 硬故障现场 | 探针在位 | `--only fault`：把 PC 指到 `0xFFFFFFFE` 再放行 | `g_panic_record` 变为 `magic=PANC`、`code=6`、`fault_pc=0xfffffffe`、`seq` 在上一次基础上 +1；`fault_kind` 落在 MemManage 族 | H | 已覆盖（2026-12-06 上板） |
+| TC-S11 | panic 三灯全亮 | 同上 | 同上，读 `GPIOH->ODR` | PH10..12 全为 0（LED 低电平点亮），即 `PANIC_LED_MASK` 生效 | B | 已覆盖 |
+| TC-S12 | 关中断自旋被看门狗咬断 | 同上 | panic 后不干预，等 `IWDG` 32.7 s | 30 s 左右重新收到 40 字节 banner；`RCC->CSR` 的 `IWDGRSTF`（bit29）置位 | H | 已覆盖（实测 28.8 s） |
+| TC-S13 | 现场跨复位保留 | 同上 | 复位后读 `g_panic_record` | `.noinit` 里的 `magic/code/seq` 原样保留（seq 不因复位自增，只有新 panic 才 +1） | H | 已覆盖 |
 | TC-S04 | 启动不变量 | 同上 | 同上 | `g_boot_stage=0`、`g_bsl_last_error=0`、`g_iwdg_sync_fail=0`、`g_stack_slot_err=0`；`g_heap_free_min` 为 UNSET 或 0 或 ≤1 KB | B | 已覆盖 |
 | TC-S05 | tick 不漂移 | 同上 | `--only soak --soak T` | `Δg_tick_ms / Δ墙钟` ∈ [0.97, 1.03]；tick 不回落 | B | 已覆盖（30 s 实测） |
 | TC-S06 | 长跑无意外重启 | 同上 | 同上 | 期间串口不出现 banner 片段 | B | 已覆盖 |

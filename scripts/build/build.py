@@ -951,6 +951,7 @@ def main(argv: list[str] | None = None) -> None:
   build   默认先 update，再编译 userdebug + user；可加 --fast / --variant
   clean   删除 out/；并移除空的 tool/**/tmp（MSYS 副作用，正式临时目录为 out/msys-tmp）
   check   只读盘查：层边与环、DTB 与 elf .dtb 段一致性、关键符号是否在位（不改任何文件）
+  status  打印唯一口径的工程读数（层边/节点/头/符号/API/两档尺寸），文档引用它而不是抄数字
   release 把最近一次 out/<档位>/release/<时间戳>/ 的四件套拷进 release/version/<日期>/<档位>/，
           并写 release/version/<日期>/RELEASE.txt（.hex/.map 转 LF；可加 --date YYYY-MM-DD）
 
@@ -960,6 +961,7 @@ def main(argv: list[str] | None = None) -> None:
   python3 scripts/build/build.py build --fast --variant userdebug
   python3 scripts/build/build.py clean
   python3 scripts/build/build.py check
+  python3 scripts/build/build.py status
   python3 scripts/build/build.py release --date 2026-11-28
 
 工具链环境: python3 scripts/build/build.py install-toolchain / set-buildenv
@@ -973,9 +975,10 @@ def main(argv: list[str] | None = None) -> None:
             "update",
             "clean",
             "check",
+            "status",
             "release",
         ),
-        metavar="{build|update|clean|check|release}",
+        metavar="{build|update|clean|check|status|release}",
         help="build 会先 update；update 只刷新 Kconfig / Makefile / defconfig 与 DTS 产物；"
              "check 只读盘查层引用/环与产物一致性；release 归档四件套",
     )
@@ -1006,13 +1009,14 @@ def main(argv: list[str] | None = None) -> None:
         return
     option = argv[0]
     rest = argv[1:]
-    if option not in ("build", "update", "clean", "check", "release"):
+    if option not in ("build", "update", "clean", "check", "status", "release"):
         parser.error(f"未知子命令: {option}")
     allowed = {
         "build": {"--fast", "--no-update", "--variant"},
         "update": set(),
         "clean": set(),
         "check": set(),
+        "status": set(),
         "release": {"--date"},
     }[option]
     skip_next = False
@@ -1056,6 +1060,10 @@ def main(argv: list[str] | None = None) -> None:
         import refcheck
 
         raise SystemExit(refcheck.run())
+    elif args.option == "status":
+        import refcheck
+
+        raise SystemExit(refcheck.status())
     elif args.option == "release":
         raise SystemExit(make_release(release_date))
     else:

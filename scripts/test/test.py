@@ -86,6 +86,13 @@ BANNER = f"\r\n{PROJECT_NAME}: USART1 115200 debug ready\r\n".encode()
 
 # 与 osl_thread.h 的 OSL_THREAD_STACK_WORDS_DEFAULT 对齐；只用于栈水位合理区间。
 STACK_WORDS_DEFAULT = 256
+# 栈水位下限：256 word 的栈只剩不到 48 word（19%）就当故障报出来。
+# 高水位不是常量——中断落到哪一层，异常帧（8 word，带 FP 时 26 word）就压在哪一层，
+# 所以上板实测同一份 ELF 六次复位，槽 0 会是 175/177、槽 1 是 188/190、槽 2 是 238..245。
+# 逐字节相等的要求属于"判据写错了"，改成带宽比较 + 绝对下限（见 STACK_BAND_WORDS）。
+STACK_FLOOR_WORDS = 48
+# 轮间允许的水位抖动（word）。超过它就说明启动路径真的变了，不是抢占位置变了。
+STACK_BAND_WORDS = 8
 # 与 FreeRTOSConfig.h 的 configTOTAL_HEAP_SIZE 对齐；只用于堆水位上限。
 HEAP_SIZE_BYTES = 1024
 
@@ -100,6 +107,8 @@ SYMS: dict[str, int] = {
     "g_heap_free_min": 1,    # FreeRTOS 堆历史最低（未用堆时 UNSET）
     "g_stack_free_min": 3,   # [0]=LED、[1]=key、[2]=AT 三个 app 任务
     "g_stack_slot_err": 1,   # 健康统计槽号越界计数
+    "g_panic_record": 2,     # 只取 magic + code；fault_kind/pc/seq 按偏移单独读（见 check_fault）
+    "g_reset_csr": 1,        # RCC->CSR 原始值：跨复位保留，用来判上一次是不是看门狗复位
 }
 
 # 轮与轮之间允许不同的量（时间是单调走的，本来就不该相等）
@@ -242,6 +251,13 @@ def invariants(snap: dict[str, object]) -> list[str]:
                 bad.append(
                     f"g_stack_free_min[{idx}]={value}，超出 1..{STACK_WORDS_DEFAULT} word；"
                     "0 表示栈已用尽")
+    # 绝对下限：精确值不稳定（见 STACK_FLOOR_WORDS 处的说明），能判安全的只有下限。
+    for idx in (0, 1, 2):
+        value = int(snap[f"stack_free_min{idx}"])
+        if value != 0xFFFFFFFF and value < STACK_FLOOR_WORDS:
+            bad.append(
+                f"g_stack_free_min[{idx}]={value} word，低于 {STACK_FLOOR_WORDS} word 下限"
+                f"（栈共 {STACK_WORDS_DEFAULT} word，剩余 {100.0 * value / STACK_WORDS_DEFAULT:.0f}%）")
     return bad
 
 
@@ -512,19 +528,29 @@ def check_reset(port: str, elf: Path, cycles: int, window: float,
                 f"tick(绝对值,受DWT跨复位影响)={snap['tick_ms']}")
         snaps.append(snap)
 
-    # 轮间一致：除 g_tick_ms 外逐字段比
+    # 轮间一致：栈水位按带宽比，其余字段逐字节比（g_tick_ms 是单调量，不比）
     if snaps:
         keys = [k for k in snaps[0] if k not in VOLATILE]
         diffs: list[str] = []
         ref = snaps[0]
         for idx, s in enumerate(snaps[1:], start=2):
             for k in keys:
-                if s[k] != ref[k]:
-                    diffs.append(f"第{idx}轮 {k}: {s[k]} ≠ {ref[k]}")
+                if not k.startswith("stack_free_min"):
+                    if s[k] != ref[k]:
+                        diffs.append(f"第{idx}轮 {k}: {s[k]} ≠ {ref[k]}")
+                    continue
+                a, b = int(s[k]), int(ref[k])
+                if a == 0xFFFFFFFF or b == 0xFFFFFFFF or abs(a - b) > STACK_BAND_WORDS:
+                    diffs.append(f"第{idx}轮 {k}: {b} → {a}（带宽 ±{STACK_BAND_WORDS}）")
+        bands = "、".join(
+            f"{k.replace('stack_free_min', 'stack')}={min(int(x[k]) for x in snaps)}.."
+            f"{max(int(x[k]) for x in snaps)}w"
+            for k in keys if k.startswith("stack_free_min"))
         if diffs:
             add("reset-轮间一致", "FAIL", "；".join(diffs[:6]))
         else:
-            add("reset-轮间一致", "PASS", f"{cycles} 轮 {len(keys)} 个字段完全一致")
+            add("reset-轮间一致", "PASS",
+                f"{cycles} 轮 {len(keys)} 个字段一致（栈水位按 ±{STACK_BAND_WORDS} word 带宽：{bands}）")
     if baselines:
         if len(set(baselines)) == 1 and baselines[0] == BANNER:
             add("reset-banner稳定", "PASS",
@@ -532,6 +558,214 @@ def check_reset(port: str, elf: Path, cycles: int, window: float,
         else:
             add("reset-banner稳定", "FAIL",
                 f"{cycles} 轮里 banner 出现 {len(set(baselines))} 种内容/长度，不满足逐字节稳定")
+
+
+def pick_shell_port(exclude: str | None) -> str | None:
+    """找 shell 口（USART3）：逐个候选发一条 `help`，谁回 `commands:` 就是它。
+
+    不按 CH340/FTDI 名字猜——这台机器上 USART1 走 CH340、USART3 走 FTDI，
+    别处的板子可能正好相反。探一次比写死名字稳。
+    """
+    try:
+        from serial.tools import list_ports
+    except Exception:
+        return None
+    cands = [p.device for p in list_ports.comports() if p.device != exclude]
+    for dev in cands:
+        try:
+            ser = open_port(dev)
+        except Exception:
+            continue
+        try:
+            ser.reset_input_buffer()
+            ser.write(b"\r\nhelp\r\n")
+            buf = bytearray()
+            t0 = time.monotonic()
+            while time.monotonic() - t0 < 1.0:
+                chunk = ser.read(256)
+                if chunk:
+                    buf.extend(chunk)
+                    if b"commands:" in buf:
+                        return dev
+        finally:
+            ser.close()
+    return None
+
+
+def shell_cmd(ser, line: str, timeout: float = 4.0, idle: float = 1.0) -> bytes:
+    """发一条命令行，读到提示符（`> `）为止；提示符丢了就按空闲/超时收尾。
+
+    不看固定时长：`help` 有二十多行、logcat 要分块吐环，115200 下都超过 1 s，
+    按时间截会把"回得慢"误判成"内容不对"。
+    """
+    ser.reset_input_buffer()
+    ser.write((line + "\r\n").encode())
+    buf = bytearray()
+    t0 = last = time.monotonic()
+    # 认提示符要认整行（`<sn>:<cwd>> `），不能只看结尾的 "> "：
+    # `help` 里 `echo <value> > <path>` 本身就带 "> "，按结尾判会在那里提前收工。
+    prompt = re.compile(rb"(?:^|\n)[0-9A-Fa-f]{4,}:[^\r\n]*> $")
+    while time.monotonic() - t0 < timeout:
+        chunk = ser.read(256)
+        if chunk:
+            buf.extend(chunk)
+            last = time.monotonic()
+            if prompt.search(bytes(buf[-64:])):
+                break
+        elif buf and time.monotonic() - last > idle:
+            break
+    return bytes(buf)
+
+
+def check_shell(port: str, elf: Path) -> None:
+    """板上 shell 冒烟：USART3 RX 中断 → REPL → VFS → logcat 全链路。
+
+    宿主机单测只能贴桩测 REPL 状态机，真正把"中断收到的字节交给状态机"这
+    一段是桩不出来的（周期、半包、提示符时序都在硬件上）。
+    """
+    version = elf.stem.split("_", 1)[1] if "_" in elf.stem else elf.stem
+    ser = open_port(port)
+    try:
+        ser.reset_input_buffer()
+        ser.write(b"\r\n")
+        time.sleep(0.2)
+        ser.reset_input_buffer()
+
+        cases = [
+            ("help 命令表", "help", [b"commands:", b"logcat [-d|-c]", b"write <path> <value>"]),
+            ("pwd 在根", "pwd", [b"\r\n/\r\n"]),
+            ("ls / 只有 dev", "ls /", [b"\r\ndev/\r\n"]),
+            ("ls -a /dev 带模式", "ls -a /dev", [b"dr-x led/\r\n", b"dr-x uart/\r\n"]),
+            ("uname 版本", "uname", [f"stm32f429 freertos {version}\r\n".encode()]),
+            ("uptime 有读数", "uptime", [b"\r\nup "]),
+            ("cat 读 LED 模式", "cat /dev/led/state", [b"\r\nauto\r\n"]),
+            ("未知命令有提示", "nosuchcmd", [b"unknown command; type 'help'\r\n"]),
+            ("VFS 拒绝非法值", "write /dev/led/state 1", [b"ERROR"]),
+        ]
+        for name, line, wants in cases:
+            raw = shell_cmd(ser, line)
+            miss = [w for w in wants if w not in raw]
+            if miss:
+                add(f"shell-{name}", "FAIL",
+                    f"`{line}` 回包里缺 {miss[0]!r}；实收={raw.decode('ascii', 'replace')[:400]!r}")
+            elif not raw.rstrip().endswith(b">"):
+                add(f"shell-{name}", "FAIL",
+                    f"`{line}` 之后没回到提示符；实收={raw.decode('ascii', 'replace')[:400]!r}")
+            else:
+                add(f"shell-{name}", "PASS", f"`{line}` → {len(raw)} B，提示符已回")
+
+        # logcat：除了抬头，还要验**每条记录都单独一行**。行终止符现在由
+        # osl_log_line_build 统一补（tpad/eeprom 曾漏过，两条粘成一行）。
+        raw = shell_cmd(ser, "logcat -d", timeout=2.5)
+        text = raw.decode("ascii", "replace")
+        problems = []
+        if "[logcat] " not in text or " lost " not in text:
+            problems.append("缺 logcat 抬头")
+        if f"[FML][fw] version {version}" not in text:
+            problems.append(f"环里没有本版固件的 version 行（{version}）")
+        glued = [ln for ln in text.split("\r\n")
+                 if ln.count("[FML][") + ln.count("[APL][") + ln.count("[BSL][") > 1]
+        if glued:
+            problems.append(f"有记录粘行：{glued[0][:60]!r}")
+        if problems:
+            add("shell-logcat 行完整", "FAIL", "；".join(problems))
+        else:
+            add("shell-logcat 行完整", "PASS",
+                f"{len(raw)} B，抬头 + version 行在内，每条记录独立成行")
+    finally:
+        ser.close()
+
+
+def check_fault(port: str, elf: Path) -> None:
+    """硬故障现场：注入 MemManage → panic 记录 → 三灯全亮 → IWDG 复位 → 现场跨复位保留。
+
+    注入不改固件：把 PC 指到 0xFFFFFFFE（bit0=0，取指即 INVSTATE）再放行，等于
+    "程序跳飞了"。这是唯一能证明 osl_panic_fault 那条链的办法——它在宿主机上只能桩掉。
+    """
+    addrs = resolve_syms(elf)
+    rec = addrs["g_panic_record"]
+    # PANIC_MAGIC 是 0x50414E43（"PANC" 按书写顺序当字看），不是按小端装出来的 0x434E4150。
+    magic_word = 0x50414E43
+
+    def words(off: int, n: int) -> list[int]:
+        a = rec + off
+        raw = cap.run_openocd(["init", "halt", f"mdw 0x{a:08x} {n}", "resume"])
+        return cap.parse_mdw_groups(raw, a)[-1]
+
+    head = words(0, 2)                     # magic, code
+    kind = words(36, 1)[0]                 # fault_kind
+    pc = words(96, 1)[0]                   # fault_pc
+    seq_before = words(104, 1)[0]          # seq
+
+    cap.run_openocd(["init", "halt", "reg pc 0xfffffffe", "resume"])
+    time.sleep(2.5)
+
+    head = words(0, 2)
+    kind = words(36, 1)[0]
+    pc = words(96, 1)[0]
+    seq = words(104, 1)[0]
+    bad = []
+    if head[0] != magic_word:
+        bad.append(f"g_panic_record.magic={head[0]:08x}，不是 PANIC_MAGIC")
+    if head[1] != 6:
+        bad.append(f"code={head[1]}，期望 6（OSL_PANIC_HARDWARE_FAULT）")
+    if pc != 0xFFFFFFFE:
+        bad.append(f"fault_pc={pc:08x}，期望注入的 0xFFFFFFFE")
+    if seq != (seq_before + 1 if seq_before != 0xFFFFFFFF else 1):
+        bad.append(f"seq={seq}，期望在上一次 {seq_before} 基础上 +1")
+    if bad:
+        add("fault-panic 记录", "FAIL", "；".join(bad))
+    else:
+        add("fault-panic 记录", "PASS",
+            f"magic=PANC code=6 fault_kind={kind} fault_pc=0x{pc:08x} seq={seq}")
+
+    # panic 之后三灯全亮：LED 低电平点亮，故 ODR 的 PH10..12 全为 0。
+    odr_addr = 0x40021C14
+    raw = cap.run_openocd(["init", "halt", f"mdw 0x{odr_addr:08x} 1", "resume"])
+    odr = cap.parse_mdw_groups(raw, odr_addr)[-1][0]
+    if (odr >> 10) & 0x7 == 0:
+        add("fault-三灯全亮", "PASS", f"GPIOH->ODR=0x{odr:08x}，PH10..12 全低（点亮）")
+    else:
+        add("fault-三灯全亮", "FAIL", f"GPIOH->ODR=0x{odr:08x}，PH10..12 = {((odr >> 10) & 7):03b}")
+
+    # panic 末尾关中断自旋，靠 IWDG 32.7 s 复位；复位后 .noinit 必须还在。
+    ser = open_port(port)
+    try:
+        ser.reset_input_buffer()
+        got = bytearray()
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 45.0:
+            chunk = ser.read(128)
+            if chunk:
+                got.extend(chunk)
+                if BANNER in got:
+                    break
+    finally:
+        ser.close()
+    if BANNER in got:
+        add("fault-IWDG 复位", "PASS",
+            f"{time.monotonic() - t0:.1f} s 后重新收到 banner（关中断自旋被看门狗咬断）")
+    else:
+        add("fault-IWDG 复位", "FAIL",
+            f"45 s 内没等到复位：实收 {len(got)} B；若 IWDG 在调试器下被冻结，本项需上板手测")
+
+    head = words(0, 2)
+    seq_after = words(104, 1)[0]
+    csr = cap.parse_mdw_groups(
+        cap.run_openocd(["init", "halt", f"mdw 0x{addrs['g_reset_csr']:08x} 1", "resume"]),
+        addrs["g_reset_csr"])[-1][0]
+    bad = []
+    if head[0] != magic_word or head[1] != 6:
+        bad.append(f"复位后现场丢了（magic={head[0]:08x} code={head[1]}）")
+    if seq_after != seq:
+        bad.append(f"seq 从 {seq} 变成 {seq_after}，不该在没有新 panic 时改")
+    if (csr >> 29) & 1 == 0:
+        bad.append(f"RCC->CSR=0x{csr:08x} 没有 IWDGRSTF（bit29），复位不是看门狗给的")
+    if bad:
+        add("fault-现场跨复位", "FAIL", "；".join(bad))
+    else:
+        add("fault-现场跨复位", "PASS",
+            f".noinit 保留 magic/code/seq={seq_after}，RCC->CSR=0x{csr:08x} 命中 IWDGRSTF")
 
 
 def check_soak(port: str, elf: Path, seconds: float) -> None:
@@ -624,6 +858,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--variant", default="userdebug", choices=["userdebug", "user"])
     ap.add_argument("--elf", default=None, help="直接指定 ELF（覆盖 --variant）")
     ap.add_argument("--port", default=None, help="串口设备，默认自动按 CH340/STLink 挑")
+    ap.add_argument("--shell-port", default=None,
+                    help="shell 口（USART3），默认自动探：谁回 commands: 就是谁")
     ap.add_argument(
         "--probe",
         choices=("stlink", "dap"),
@@ -633,7 +869,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cycles", type=int, default=3, help="复位轮数（默认 3）")
     ap.add_argument("--window", type=float, default=3.0, help="每轮抓 banner 的窗口秒数")
     ap.add_argument("--soak", type=float, default=30.0, help="长跑秒数（默认 30）")
-    ap.add_argument("--only", default="all", choices=["all", "dtb", "reset", "soak"])
+    ap.add_argument("--only", default="all",
+                    choices=["all", "dtb", "reset", "shell", "fault", "soak"])
     args = ap.parse_args(argv)
 
     elf = Path(args.elf) if args.elf else _default_elf(args.variant)
@@ -645,7 +882,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"检查: {args.only}  复位轮数={args.cycles}  长跑={args.soak:.0f}s", flush=True)
     cap.set_probe(args.probe)
 
-    need_port = args.only in ("all", "reset", "soak")
+    need_port = args.only in ("all", "reset", "soak", "fault")
     port = pick_port(args.port) if need_port else None
     if need_port and port is None:
         # 不能记 SKIP 后照样返回 0：--only all 只跑 DTB 会伪装成“全通过”。
@@ -661,6 +898,14 @@ def main(argv: list[str] | None = None) -> int:
         check_led_pwm()
     if args.only in ("all", "reset") and need_port:
         check_reset(port, elf, args.cycles, args.window, args.variant)
+    if args.only in ("all", "shell"):
+        shell_port = args.shell_port or pick_shell_port(port)
+        if shell_port is None:
+            add("shell", "FAIL", "没找到 shell 口：用 --shell-port COMx 指定（USART3 那一路）")
+        else:
+            check_shell(shell_port, elf)
+    if args.only in ("all", "fault") and need_port:
+        check_fault(port, elf)
     if args.only in ("all", "soak") and need_port:
         check_soak(port, elf, args.soak)
 
