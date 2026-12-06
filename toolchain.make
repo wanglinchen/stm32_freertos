@@ -38,7 +38,7 @@ PYTHON_RM := "$(PYTHON)" "$(PROJECT_ROOT)/scripts/build/rm_paths.py"
 OPT ?= -Og
 DEBUG ?= -g3
 REPRO := -ffile-prefix-map=$(PROJECT_ROOT)=.
-ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/inc/osl_alloc_guard.h
+ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/core/inc/osl_alloc_guard.h
 VERSION_DEFS ?=
 # 两档的串口日志上电默认值：user 静默，userdebug 打开。运行期仍可用 AT+LOG=1/0 切换。
 ifeq ($(BUILD_VARIANT),user)

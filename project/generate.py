@@ -479,7 +479,7 @@ def needs_build_metadata(directory: Path) -> bool:
     """这个目录该不该有自己的 Makefile / Kconfig？
 
     这里只看「有没有东西要被这层构建描述管住」：有源文件要编，或还有子目录要下发。
-    纯头文件目录（`bsl/inc`、`hal/periph/inc`、`osl/inc/freertos/portable/GCC/ARM_CM4F`
+    纯头文件目录（`bsl/inc`、`hal/periph/inc`、`osl/vendor/freertos/inc/portable/GCC/ARM_CM4F`
     这类）一条都不满足 —— 它只需要 `-I`，而 `-I` 来自 `header_dirs()` 走 `walk_dirs`
     的遍历，与生成物无关。此前这类目录也各生成了 Makefile + Kconfig，产物是
     `LOCAL_OBJS :=` 空 + 重列 include + `clean` 删一个不存在的目录，以及一条
@@ -612,7 +612,7 @@ def write_toolchain(info: dict) -> None:
         "OPT ?= -Og",
         "DEBUG ?= -g3",
         "REPRO := -ffile-prefix-map=$(PROJECT_ROOT)=.",
-        "ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/inc/osl_alloc_guard.h",
+        "ALLOC_GUARD := -include $(PROJECT_ROOT)/osl/core/inc/osl_alloc_guard.h",
         # 版本号不落文件：根 Makefile 把本次版本展开成 -D 注入，子目录 Makefile
         # 从导出的 VERSION_DEFS 里拿到同一份；直接 make 时为空，固件退化为 unknown。
         "VERSION_DEFS ?=",
@@ -792,7 +792,7 @@ def config_gated_sources(sources: list[Path]) -> list[Path]:
 
     只对 `freertos/` 子目录下的三个文件生效，其余源文件原样返回。
     """
-    config = ROOT / "osl" / "inc" / "FreeRTOSConfig.h"
+    config = ROOT / "osl" / "core" / "inc" / "FreeRTOSConfig.h"
     if not config.is_file():
         return sources
     text = _strip_comments_keep_offsets(config.read_text(encoding="utf-8"))

@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "src"
+menu "log"
 
-config OSL_SRC_VENDOR
-	bool "vendor"
+config OSL_LOG_SRC
+	bool "src"
 	default y
-if OSL_SRC_VENDOR
-source "osl/src/vendor/Kconfig"
+if OSL_LOG_SRC
+source "osl/log/src/Kconfig"
 endif
 
 endmenu

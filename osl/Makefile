@@ -8,9 +8,11 @@ include $(PROJECT_ROOT)/toolchain.make
 -include $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config
 
 INCLUDE_DIRS :=
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/inc/vendor/freertos/portable/GCC/ARM_CM4F
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/log/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
@@ -21,102 +23,122 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_boot.o
-endif
-endif
-ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_health.o
-endif
-endif
-ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_log.o
-endif
-endif
-ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_panic.o
-endif
-endif
-ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/osl_thread.o
-endif
-endif
-ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_EVENT_GROUPS),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/event_groups.o
-endif
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_BOOT),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_boot.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_HEAP_4),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/heap_4.o
-endif
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_HEALTH),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_health.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_LIST),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/list.o
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_THREAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_thread.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_LOG),y)
+ifeq ($(CONFIG_OSL_LOG_SRC),y)
+ifeq ($(CONFIG_OSL_LOG_SRC_OSL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/log/src/osl_log.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_PANIC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC),y)
+ifeq ($(CONFIG_OSL_PANIC_SRC_OSL_PANIC),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/panic/src/osl_panic.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_EVENT_GROUPS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/event_groups.o
 endif
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_PORT_M4),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/port_m4.o
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_HEAP_4),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/heap_4.o
 endif
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_QUEUE),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/queue.o
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_LIST),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/list.o
 endif
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_STREAM_BUFFER),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/stream_buffer.o
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_PORT_M4),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/port_m4.o
 endif
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_SRC),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS),y)
-ifeq ($(CONFIG_OSL_SRC_VENDOR_FREERTOS_TASKS),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/src/vendor/freertos/tasks.o
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_QUEUE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/queue.o
+endif
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_STREAM_BUFFER),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/stream_buffer.o
+endif
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_VENDOR),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC),y)
+ifeq ($(CONFIG_OSL_VENDOR_FREERTOS_SRC_TASKS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/vendor/freertos/src/tasks.o
 endif
 endif
 endif
@@ -131,8 +153,10 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/inc all
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/src all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/core all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/log all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/panic all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/vendor all
 
 $(LIB): $(ARCHIVE_OBJS)
 	@mkdir -p $(dir $@)

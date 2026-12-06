@@ -1,0 +1,8 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config OSL_LOG_SRC_OSL_LOG
+	bool "osl_log.c"
+	default y
+
+endmenu

@@ -1,0 +1,8 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config OSL_PANIC_SRC_OSL_PANIC
+	bool "osl_panic.c"
+	default y
+
+endmenu

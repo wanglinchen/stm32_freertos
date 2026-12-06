@@ -36,7 +36,7 @@
 |----|----------|------|------|------|------|------|
 | TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32f429: USART1 115200 debug ready\r\n`（40 字节，逐字节稳定），随后 `[FML][fw] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
 | TC-S02 | 启动阶段哨兵 | 同上 | `capture.py boot-stage` 读 `g_boot_stage` | `0xFFFFFFFF` = main 第一行早期哨兵；`1` = `HAL_Init` 失败（含 VOSRDY 超时/HSE/PLL）；`2` 保留；`3` = DTB 校验失败；`4` = LED app 任务创建失败（随后 `fml_panic(4U)`，三灯后每秒短鸣）或 LED 初始化/设色失败（不 panic、不响）；`5` = LED 任务进行中；`0` = LED app 任务完成初始化与设色 | B | 手工 |
-| TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/inc/osl_boot.h:16-24`） | B | 手工 |
+| TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/core/inc/osl_boot.h:16-24`） | B | 手工 |
 | TC-S04 | 系统时钟 168 MHz + 48 MHz | — | `capture.py --probe dap` 读 `RCC->PLLCFGR`/`SystemCoreClock`/`PWR->CR` | 168 MHz（HSE 25 MHz、PLLM=25、PLLN=336、PLLP=2）、APB1 42 MHz、APB2 84 MHz；PLLQ=7 → 48 MHz，供 USB OTG FS/SDIO/RNG；`PWR->CR` 为 VOS=scale1（168 MHz 不需要 over-drive），`PWR->CSR` 的 VOSRDY 置位 | B | 已覆盖（启动快照） |
 | TC-S05 | IWDG 非阻塞启动 | — | 上电后连续看 `capture.py` 两次采样 | 正常运行不触发 IWDG 复位；`g_iwdg_sync_fail` 保持 0；PR/RLR 在几个 tick 内落地，tick 不被几十毫秒阻塞 | B | 手工 |
 | TC-S06 | IWDG 放行 | panic 后不复位 | 读 `g_panic_record.wd_sync_fail` | `osl_watchdog_relax()` 把超时拉到 ≈32.7 s 并启动计数器；`wd_sync_fail=0` 才说明 PR/RLR 真进了 LSI 域 | B | 手工 |

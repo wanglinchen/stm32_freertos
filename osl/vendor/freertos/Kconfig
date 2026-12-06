@@ -1,0 +1,18 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "freertos"
+
+config OSL_VENDOR_FREERTOS_INC
+	bool "inc"
+	default y
+if OSL_VENDOR_FREERTOS_INC
+source "osl/vendor/freertos/inc/Kconfig"
+endif
+
+config OSL_VENDOR_FREERTOS_SRC
+	bool "src"
+	default y
+if OSL_VENDOR_FREERTOS_SRC
+source "osl/vendor/freertos/src/Kconfig"
+endif
+
+endmenu

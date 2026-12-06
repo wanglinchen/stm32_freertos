@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "inc"
+
+config OSL_VENDOR_FREERTOS_INC_PORTABLE
+	bool "portable"
+	default y
+if OSL_VENDOR_FREERTOS_INC_PORTABLE
+source "osl/vendor/freertos/inc/portable/Kconfig"
+endif
+
+endmenu

@@ -9,20 +9,22 @@ stm32f429/
 ├── apl/                        # 应用层 → libapl.a
 │   ├── inc/                    #   （空）
 │   └── src/                    #   main.c（初始化与调度器入口）
-├── fml/                        # 功能层 → libfml.a（fml_panic + fml_log 日志门面）
-│   ├── inc/                    #   fml_panic.h、fml_log.h
-│   └── src/                    #   fml_panic.c、fml_log.c
+├── fml/                        # 功能层 → libfml.a：先分类，每类自带 inc 与 src
+│   ├── core/{inc,src}/         #   设备模型、VFS、shell、SN、log、panic、version、AT
+│   ├── hmi/{inc,src}/          #   led、key、beep、tpad
+│   └── storage/{inc,src}/      #   eeprom
 ├── bsl/                        # 板级支持层 → libbsl.a
 │   ├── inc/                    #   bsl_*.h：FDT、serial、err 等
 │   └── src/                    #   bsl_*.c（core / fdt / serial / led）
-├── osl/                        # OS 抽象层 → libosl.a
-│   ├── inc/                    #   FreeRTOSConfig.h、osl_boot/health/panic*.h、freertos/
-│   └── src/                    #   osl_boot.c、osl_panic.c、osl_health.c、osl_thread.c、
-│                               #   freertos/（内核源文件 + port_m4.c）
+├── osl/                        # OS 抽象层 → libosl.a：同样按分类带 inc 与 src
+│   ├── core/{inc,src}/         #   osl_boot、osl_thread、osl_health、osl_alloc_guard.h、FreeRTOSConfig.h
+│   ├── log/{inc,src}/          #   osl_log
+│   ├── panic/{inc,src}/        #   osl_panic + panic 记录/硬件常量头
+│   └── vendor/freertos/{inc,src}/   # FreeRTOS V11.1.0 原样收录（port_m4.c、heap_4.c）
 ├── hal/                        # 芯片与外设支持层 → libhal.a
 │   ├── arch/                   #   CMSIS 头（cmsis_gcc.h 等）
 │   ├── chip/                   #   register/（寄存器定义）、startup/（启动汇编）、linker/（.ld）
-│   └── periph/                 #   STM32F4 HAL 驱动（gpio/uart/i2c/spi/tim/…）
+│   └── periph/                 #   STM32F4 HAL 驱动（gpio/uart/i2c/spi/tim/…）+ hal_log.c（自有叶子日志）
 ├── project/                    # 工程描述与配置真源
 │   ├── project-info.json       #   芯片型号、Flash/RAM、工程名
 │   ├── config/                 #   defconfig：common + userdebug + user 三份

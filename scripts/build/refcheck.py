@@ -509,8 +509,8 @@ def _check_reset_cause(problems: list[str], notes: list[str]) -> None:
     提前清掉，同一函数第二次进来（HAL_RCC_ClockConfig 还会再调一次
     HAL_InitTick）读到全零，`g_reset_cause` 被覆写成 UNKNOWN。
     """
-    src = _ROOT / "osl" / "src" / "osl_boot.c"
-    hdr = _ROOT / "osl" / "inc" / "osl_boot.h"
+    src = _ROOT / "osl" / "core" / "src" / "osl_boot.c"
+    hdr = _ROOT / "osl" / "core" / "inc" / "osl_boot.h"
     if not src.is_file() or not hdr.is_file():
         notes.append("跳过复位原因校验：osl_boot.c/.h 不存在")
         return

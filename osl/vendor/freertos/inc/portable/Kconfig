@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "portable"
+
+config OSL_VENDOR_FREERTOS_INC_PORTABLE_GCC
+	bool "GCC"
+	default y
+if OSL_VENDOR_FREERTOS_INC_PORTABLE_GCC
+source "osl/vendor/freertos/inc/portable/GCC/Kconfig"
+endif
+
+endmenu

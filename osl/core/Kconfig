@@ -1,11 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
-menu "inc"
+menu "core"
 
-config OSL_INC_VENDOR
-	bool "vendor"
+config OSL_CORE_SRC
+	bool "src"
 	default y
-if OSL_INC_VENDOR
-source "osl/inc/vendor/Kconfig"
+if OSL_CORE_SRC
+source "osl/core/src/Kconfig"
 endif
 
 endmenu

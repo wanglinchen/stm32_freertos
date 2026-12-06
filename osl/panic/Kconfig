@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "panic"
+
+config OSL_PANIC_SRC
+	bool "src"
+	default y
+if OSL_PANIC_SRC
+source "osl/panic/src/Kconfig"
+endif
+
+endmenu

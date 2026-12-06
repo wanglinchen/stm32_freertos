@@ -60,7 +60,7 @@ CASES = [
     },
     {
         "name": "复位原因映射（POR 判成 PIN）",
-        "path": "osl/src/osl_boot.c",
+        "path": "osl/core/src/osl_boot.c",
         "old": "g_reset_cause = OSL_RESET_POWER_ON;",
         "new": "g_reset_cause = OSL_RESET_PIN; /* 负测注入 */",
         "expect": "应为 OSL_RESET_POWER_ON",
