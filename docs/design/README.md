@@ -18,8 +18,7 @@ stm32f429/
 │   ├── bus/{inc,src}/          #   gpio、uart、serial、shell、i2c
 │   └── dev/{inc,src}/          #   led、key、beep、tpad、eeprom
 ├── osl/                        # OS 抽象层 → libosl.a：同样按分类带 inc 与 src
-│   ├── core/{inc,src}/         #   osl_boot、osl_thread、osl_health、osl_alloc_guard.h、FreeRTOSConfig.h
-│   ├── log/{inc,src}/          #   osl_log
+│   ├── core/{inc,src}/         #   osl_boot、osl_thread、osl_health、osl_log、osl_alloc_guard.h、FreeRTOSConfig.h
 │   ├── panic/{inc,src}/        #   osl_panic + panic 记录/硬件常量头
 │   └── vendor/freertos/{inc,src}/   # FreeRTOS V11.1.0 原样收录（port_m4.c、heap_4.c）
 ├── hal/                        # 芯片与外设支持层 → libhal.a

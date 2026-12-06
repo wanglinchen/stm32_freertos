@@ -9,7 +9,6 @@ include $(PROJECT_ROOT)/toolchain.make
 
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/log/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
@@ -23,6 +22,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/osl/core/src/osl_boot.d
 -include $(BUILD_DIR)/osl/core/src/osl_health.d
+-include $(BUILD_DIR)/osl/core/src/osl_log.d
 -include $(BUILD_DIR)/osl/core/src/osl_thread.d
 
 ifeq ($(CONFIG_OSL),y)
@@ -50,6 +50,21 @@ $(BUILD_DIR)/osl/core/src/osl_health.o: $(PROJECT_ROOT)/osl/core/src/osl_health.
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/osl/core/src/osl_health.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/osl/core/src/osl_health.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_OSL),y)
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_LOG),y)
+LOCAL_OBJS += $(BUILD_DIR)/osl/core/src/osl_log.o
+$(BUILD_DIR)/osl/core/src/osl_log.o: $(PROJECT_ROOT)/osl/core/src/osl_log.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/osl/core/src/osl_log.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/osl/core/src/osl_log.d
 endif
 endif
 endif

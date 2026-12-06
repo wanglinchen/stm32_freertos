@@ -9,7 +9,6 @@ include $(PROJECT_ROOT)/toolchain.make
 
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/log/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
@@ -43,17 +42,17 @@ endif
 ifeq ($(CONFIG_OSL),y)
 ifeq ($(CONFIG_OSL_CORE),y)
 ifeq ($(CONFIG_OSL_CORE_SRC),y)
-ifeq ($(CONFIG_OSL_CORE_SRC_OSL_THREAD),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_thread.o
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_LOG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_log.o
 endif
 endif
 endif
 endif
 ifeq ($(CONFIG_OSL),y)
-ifeq ($(CONFIG_OSL_LOG),y)
-ifeq ($(CONFIG_OSL_LOG_SRC),y)
-ifeq ($(CONFIG_OSL_LOG_SRC_OSL_LOG),y)
-ARCHIVE_OBJS += $(BUILD_DIR)/osl/log/src/osl_log.o
+ifeq ($(CONFIG_OSL_CORE),y)
+ifeq ($(CONFIG_OSL_CORE_SRC),y)
+ifeq ($(CONFIG_OSL_CORE_SRC_OSL_THREAD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/osl/core/src/osl_thread.o
 endif
 endif
 endif
@@ -154,7 +153,6 @@ all: subdirs
 
 subdirs:
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/core all
-	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/log all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/panic all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/osl/vendor all
 

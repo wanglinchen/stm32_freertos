@@ -8,13 +8,6 @@ if OSL_CORE
 source "osl/core/Kconfig"
 endif
 
-config OSL_LOG
-	bool "log"
-	default y
-if OSL_LOG
-source "osl/log/Kconfig"
-endif
-
 config OSL_PANIC
 	bool "panic"
 	default y

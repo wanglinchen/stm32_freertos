@@ -9,7 +9,6 @@ include $(PROJECT_ROOT)/toolchain.make
 
 INCLUDE_DIRS :=
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/core/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/osl/log/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/panic/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
