@@ -15,7 +15,6 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
-INCLUDE_DIRS += $(PROJECT_ROOT)/out/generated
 INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)

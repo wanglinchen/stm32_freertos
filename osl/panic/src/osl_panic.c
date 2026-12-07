@@ -8,7 +8,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "stm32f4xx_hal.h"
-#include "osl_panic_hw.h"
+#include "board_panic_hw.h"
 #include "osl_boot.h"
 #include "osl_health.h"
 #include "osl_panic_record.h"
@@ -28,8 +28,8 @@
 static volatile uint32_t g_panic_reporting;
 
 /*
- * 灯脚 / 掩码：见 out/generated/osl_panic_hw.h —— 由 update 从 fire.dts 的
- * leds / beep 节点生成，板级事实仍只有 DTS 一份（勿手改生成物）。
+ * 灯脚 / 掩码：见 osl/panic/inc/board_panic_hw.h —— 由 update 从 fire.dts 的
+ * leds / beep 节点生成（入库保存，refcheck 复算比对），板级事实仍只有 DTS 一份（勿手改生成物）。
  * 这里故意绕过 HAL_GPIO / 板级驱动：栈可能已溢出，只写寄存器。
  */
 #define PANIC_SPIN 2000000U    /* 未校时的粗延时：只求肉眼可辨，主频越高闪得越快 */

@@ -368,6 +368,23 @@ def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
     else:
         notes.append("out/dts/fire.dts 由当前三份 dtsi（含 fire_board.dtsi）精确派生")
 
+    # panic 播报常量头同样由 fire.dts 派生，而且它躺在源树里（入库保存）——
+    # 过期最难发现：改板后忘了 update，编译照样通过，只是 panic 会点亮旧引脚。
+    # 所以这里按生成器的同一份函数复算，逐字节比对。
+    panic_hw = _ROOT / "osl" / "panic" / "inc" / "board_panic_hw.h"
+    if not panic_hw.is_file():
+        problems.append(
+            "缺 osl/panic/inc/board_panic_hw.h（python scripts/build/build.py update 生成）"
+        )
+    elif panic_hw.read_text(encoding="utf-8") != generate.panic_hw_header_text(
+        dts.read_text(encoding="utf-8")
+    ):
+        problems.append(
+            "osl/panic/inc/board_panic_hw.h 过期：与 fire.dts 复算的 panic 常量不同（重跑 update）"
+        )
+    else:
+        notes.append("board_panic_hw.h 与 fire.dts 的 leds / beep 节点逐字节一致")
+
 
 _GUARD_IFNDEF_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
 _GUARD_DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)", re.MULTILINE)
@@ -418,6 +435,10 @@ _HEADER_ONLY_OK = {
     "bsl/core/inc/bsl_err.h": "错误码枚举，没有实现",
     "osl/core/inc/FreeRTOSConfig.h": "FreeRTOS 约定的配置头名",
     "osl/core/inc/osl_alloc_guard.h": "靠 -include 注入的 poison 守卫",
+    "osl/panic/inc/board_panic_hw.h": (
+        "生成物（update 从 fire.dts 的 leds/beep 算出来，refcheck F 段复算比对），"
+        "只有宏与一张 static const 引脚表，没有实现"
+    ),
 }
 
 # 源文件白名单：允许"只有 .c、没有同名 .h"。

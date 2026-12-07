@@ -24,11 +24,11 @@
                                    │
         scripts/build/build.py update ────┴──→ out/dts/fire.dts ──dtc──→ out/dts/fire.dtb
                                      │                                │
-                                     └→ out/generated/osl_panic_hw.h   project/dts/fire_dtb.s .incbin ──┘ → 固件 .dtb 段
+                                     └→ osl/panic/inc/board_panic_hw.h   project/dts/fire_dtb.s .incbin ──┘ → 固件 .dtb 段
 ```
 
 改引脚只改 xlsx 再 `update`，C 里没有第二份引脚常量；运行期由 `bsl_fdt` 从 DTB 解析。
-panic 停机环例外：它不能遍历 FDT，所以 `update` 把 `leds` / `beep` 节点摊成编译期常量头 `out/generated/osl_panic_hw.h`（生成物，勿手改）。
+panic 停机环例外：它不能遍历 FDT，所以 `update` 把 `leds` / `beep` 节点摊成编译期常量头 `osl/panic/inc/board_panic_hw.h`（生成物，勿手改）。
 
 ## 列布局（两张表不同，不要混读）
 

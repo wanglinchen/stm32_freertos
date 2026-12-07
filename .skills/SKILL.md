@@ -117,7 +117,7 @@ python scripts/build/build.py install-toolchain  # 工具链
 - **板级事实只写一次**：引脚 / 极性 / 波特率写在 `docs/hardware/pinmap/*.xlsx`，由
   `docs/hardware/pinmap/gen_dts.py` 产 dtsi，`bsl/core/src/bsl_fdt.c` 在运行期从内嵌 DTB 读回。
   当前骨架已无设备消费者，只剩 `bsl_core_peripheral_init()` 的头部校验；恢复设备层时不得另建第二份
-  引脚常量。`out/generated/osl_panic_hw.h` 不是第二份手写事实：它由 `update` 从 `fire.dts` 的 `leds` / `beep`
+  引脚常量。`osl/panic/inc/board_panic_hw.h` 不是第二份手写事实：它由 `update` 从 `fire.dts` 的 `leds` / `beep`
   节点生成，panic 路径只 include 它（不能遍历 FDT）。
 - **目录落点按「源 / 产物」分**：入库的源只有 `project/dts/*.dtsi`（由 xlsx 唯一决定）；
   `fire.dts` / `fire.dtb` 是构建中间产物，落 `out/dts/`（已在 `.gitignore`，`clean` 清干净）。

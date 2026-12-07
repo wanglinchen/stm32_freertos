@@ -249,9 +249,10 @@ LAYER_DEPENDENCIES = {
 SHARED_SERVICE_LAYERS = ("osl",)
 
 # 由 update 生成、但只对某一层可见的头目录（相对工程根）。
-# 目前只有 osl：panic 播报的三灯/蜂鸣常量由 DTS 生成到 out/generated/osl_panic_hw.h，
-# 不再手写一份板级事实（见 write_panic_hw_header）。
-GENERATED_INCLUDE_DIRS: dict[str, tuple[str, ...]] = {"osl": ("out/generated",)}
+# 目前为空：panic 播报的板级常量头已落在 osl/panic/inc/board_panic_hw.h，
+# 与本层其它自研头共用同一条 -I，不再需要额外的生成目录（见 write_panic_hw_header）。
+# 这张表留着，供将来确有「只对某层可见的生成头目录」时登记。
+GENERATED_INCLUDE_DIRS: dict[str, tuple[str, ...]] = {}
 LAYER_DIRS = (
     "apl",
     "fml",
@@ -1659,8 +1660,10 @@ def build_dts_text(default_src: str, overlay_src: str, board_src: str) -> str:
 # --- panic 播报常量：由 DTS 生成，不再手写 ---------------------------------
 # panic 路径不能遍历 FDT、也不能走 bsl 驱动，只能拿编译期常量直写寄存器；
 # 这些常量本身就是板级事实（三灯脚、蜂鸣器脚），所以由 update 从合成后的
-# fire.dts 算出来、写到 out/generated/，osl 只 include 生成物 —— DTS 仍是唯一真源。
-PANIC_HW_REL = Path("out") / "generated" / "osl_panic_hw.h"
+# fire.dts 算出来、写进 osl/panic/inc/，osl 只 include 生成物 —— DTS 仍是唯一真源。
+# 头落在源树里（而不是 out/）：它和项目里三份 dtsi 一样是「生成后入库」的文件，
+# 靠 refcheck 的 F 段复算字节比对来防漂移，读代码时也不用跳到构建产物目录。
+PANIC_HW_REL = Path("osl") / "panic" / "inc" / "board_panic_hw.h"
 DTS_GPIO_CELL_RE = re.compile(r"\bgpios\s*=\s*<&(gpio[a-k])\s+(\d+)\s+(\d+)\s*>")
 
 
@@ -1753,14 +1756,14 @@ def panic_hw_header_text(dts_text: str) -> str:
 
     return "\n".join(
         [
-            "/* 自动生成，勿手改：python scripts/build/build.py update",
+            "/* 自动生成，勿手改（入库保存，refcheck 会复算比对）：python scripts/build/build.py update",
             " * 源：project/dts/fire_board.dtsi 的 leds / beep 节点（合成进 out/dts/fire.dts）",
             " *",
             " * 只给 panic 停机环用：panic 时栈可能已经崩了，不能遍历 FDT、也不能走 bsl",
             " * 驱动，只能拿编译期常量直写 GPIO 寄存器。值由 update 从 DTS 现算，",
             " * 所以「板级事实唯一真源 = DTS」在这里同样成立，不再需要人工同步。 */",
-            "#ifndef OSL_PANIC_HW_H",
-            "#define OSL_PANIC_HW_H",
+            "#ifndef BOARD_PANIC_HW_H",
+            "#define BOARD_PANIC_HW_H",
             "",
             "#include <stdint.h>",
             "",
@@ -1782,7 +1785,7 @@ def panic_hw_header_text(dts_text: str) -> str:
             f"#define PANIC_BEEP_MODE_OUT 0x{beep_mode_out:08X}U",
             f"#define PANIC_BEEP_RCC_CLK_ENABLE() __HAL_RCC_{beep_bank.upper()}_CLK_ENABLE()",
             "",
-            "#endif /* OSL_PANIC_HW_H */",
+            "#endif /* BOARD_PANIC_HW_H */",
             "",
         ]
     )
@@ -1791,7 +1794,7 @@ def panic_hw_header_text(dts_text: str) -> str:
 def write_panic_hw_header(dts_text: str) -> None:
     write_generated_text(ROOT / PANIC_HW_REL, panic_hw_header_text(dts_text))
     print(
-        f"已生成 {PANIC_HW_REL.as_posix()}（panic 三灯/蜂鸣常量取自 fire.dts）"
+        f"已生成 {PANIC_HW_REL.as_posix()}（panic 三灯/蜂鸣常量取自 fire.dts，入库保存）"
     )
 
 

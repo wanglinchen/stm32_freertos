@@ -62,4 +62,4 @@ project/dts/fire_board.dtsi                          （手写：leds / keys / i
 - `out/dts/` 已在 `.gitignore`（整目录是构建产物）；`*.dtsi` 入库，便于 review。
 - 同一个 `gen_dts.py` 不要在别处再产一份副本：`docs/hardware/pinmap/` 只放 xlsx + 脚本 + README，
   生成物只有 `project/dts/` 一个落点（曾经的 `docs/hardware/pinmap/generated/` 双份副本已删除）。
-- panic 播报不走这条链：栈可能已崩、不能再遍历 FDT，所以 `update` 会把这里的 `leds` / `beep` 节点摊成编译期常量头 `out/generated/osl_panic_hw.h`（生成物，勿手改），panic 只 include 它。
+- panic 播报不走这条链：栈可能已崩、不能再遍历 FDT，所以 `update` 会把这里的 `leds` / `beep` 节点摊成编译期常量头 `osl/panic/inc/board_panic_hw.h`（生成物、入库保存，`check` 复算比对），panic 只 include 它。

@@ -45,8 +45,9 @@
 
 - `osl_fault_monitor_init()` **必须留在 `osl_panic_fault.c`**。向量表是按符号名引用这四个入口的，
   谁把它挪走、或者换成 weak 定义，那个槽位就静默回落到 `UnhandledIRQ_Handler`，现场只剩「重启了但没灯码」。
-- 播报用的引脚与极性**不写在 C 里**：`out/generated/osl_panic_hw.h` 由 `update` 从
-  `project/dts` 下的板级 dtsi（入口 `fire_board.dtsi`）生成。改灯的位置改 DTS，不要手改生成头（下次 `update` 会覆盖）。
+- 播报用的引脚与极性**不写在 C 里**：`osl/panic/inc/board_panic_hw.h` 由 `update` 从
+  `project/dts` 下的板级 dtsi（入口 `fire_board.dtsi`）生成。改灯的位置改 DTS；生成头入库保存，
+  `check` 的 F 段会用 `panic_hw_header_text(fire.dts)` 复算逐字节比对，手改或忘了 `update` 都会报红。
 
 ### vendor/freertos
 
