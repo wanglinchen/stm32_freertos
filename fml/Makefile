@@ -18,6 +18,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/sensor/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/storage/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/bsl/core/inc
@@ -155,6 +156,15 @@ endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SENSOR),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC_FML_IMU),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_imu.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_STORAGE),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC_FML_EEPROM),y)
@@ -184,6 +194,7 @@ subdirs:
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/comm all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/core all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/hmi all
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/sensor all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/storage all
 
 $(LIB): $(ARCHIVE_OBJS)

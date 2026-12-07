@@ -42,7 +42,10 @@ bsl_err_t bsl_core_peripheral_init(void);
 
 /* 最近一次 bsl 初始化/外设初始化的细分错误码；成功时清 BSL_OK。
  * fml/main 的启动阶段只保留 3/4，现场读这个变量才能区分 FDT magic/结构/
- * 字符串块与 LED 节点/GPIO 失败。 */
-extern volatile bsl_err_t g_bsl_last_error;
+ * 字符串块与 LED 节点/GPIO 失败。
+ * aligned(4)：bsl_err_t 在 -fshort-enums 下是 1 字节，不加对齐会被 linker
+ * 摆到字节中间（例如 0x20001049），test.py 按字读再取低字节就会读到邻居
+ * 变量，出现"g_bsl_last_error=1"这种假故障。 */
+extern volatile bsl_err_t g_bsl_last_error __attribute__((aligned(4)));
 
 #endif

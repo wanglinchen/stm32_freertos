@@ -99,6 +99,14 @@
             page-size = <8>;
             addr-bytes = <1>;
         };
+
+        /* 六轴 MPU6050：与 EEPROM 同一条 I2C1（PB6/PB7），从机 0x68。
+         * INT 接 PI1，本驱动暂不用中断（读数走按需突发读）。 */
+        imu: mpu6050@68 {
+            compatible = "invensense,mpu6050";
+            reg = <0x68>;
+            bus-index = <0>;
+        };
     };
 
     beep {

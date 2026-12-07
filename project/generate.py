@@ -734,6 +734,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/dev/src/bsl_beep.c",
         ),
     ),
+    "IMU": (
+        "六轴 MPU6050（FML 寄存器读数节点 + BSL I2C 寄存器驱动），无独立任务",
+        (
+            "fml/sensor/src/fml_imu.c",
+            "bsl/dev/src/bsl_mpu6050.c",
+        ),
+    ),
 }
 
 

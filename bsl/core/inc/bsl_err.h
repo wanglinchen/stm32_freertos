@@ -49,6 +49,10 @@ typedef enum {
     BSL_ERR_CLOCK_NODE = -34,   /* clocks 节点缺失，或 hse/lse 属性缺失、值为 0 */
     BSL_ERR_CLOCK_HSE = -35,    /* DTS hse-frequency 与 HAL 的 HSE_VALUE 不一致 */
     BSL_ERR_CLOCK_LSE = -36,    /* DTS lse-frequency 与 HAL 的 LSE_VALUE 不一致 */
+    BSL_ERR_MPU_NODE = -37,     /* mpu6050 节点缺失，或 reg 不是 7 位地址 */
+    BSL_ERR_MPU_ID = -38,       /* WHO_AM_I 不是 0x68：焊的是别的片子或地址错 */
+    BSL_ERR_MPU_NOT_READY = -39,/* 未初始化就读写寄存器 */
+    BSL_ERR_MPU_IO = -40,       /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
 } bsl_err_t;
 
 #endif

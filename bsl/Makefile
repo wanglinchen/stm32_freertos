@@ -162,6 +162,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_DEV),y)
 ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_MPU6050),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
 ifeq ($(CONFIG_BSL_DEV_SRC_BSL_TPAD),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_tpad.o
 endif

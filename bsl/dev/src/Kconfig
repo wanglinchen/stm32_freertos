@@ -19,6 +19,11 @@ config BSL_DEV_SRC_BSL_LED
 	bool "bsl_led.c"
 	default y
 
+config BSL_DEV_SRC_BSL_MPU6050
+	bool
+	default y
+	depends on IMU
+
 config BSL_DEV_SRC_BSL_TPAD
 	bool
 	default y

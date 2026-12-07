@@ -1,0 +1,9 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config FML_SENSOR_SRC_FML_IMU
+	bool
+	default y
+	depends on IMU
+
+endmenu

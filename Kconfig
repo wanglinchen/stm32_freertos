@@ -62,4 +62,8 @@ config BEEP
 	bool "蜂鸣器（FML 开关语义 + BSL GPIO 驱动），无独立任务"
 	default y
 
+config IMU
+	bool "六轴 MPU6050（FML 寄存器读数节点 + BSL I2C 寄存器驱动），无独立任务"
+	default y
+
 endmenu

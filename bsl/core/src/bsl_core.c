@@ -28,7 +28,7 @@ static bsl_node_t *s_node_tail;
  * 白设。现在它表示“上电以来最近一次失败码”，成功不会把它洗掉；要清零只有
  * 复位。bsp 各模块的失败分支照旧写它，不许在成功分支写 BSL_OK。
  */
-volatile bsl_err_t g_bsl_last_error;
+volatile bsl_err_t g_bsl_last_error __attribute__((aligned(4)));
 
 static int bsl_name_eq(const char *a, const char *b)
 {

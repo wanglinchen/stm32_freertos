@@ -22,6 +22,13 @@ if FML_HMI
 source "fml/hmi/Kconfig"
 endif
 
+config FML_SENSOR
+	bool "sensor"
+	default y
+if FML_SENSOR
+source "fml/sensor/Kconfig"
+endif
+
 config FML_STORAGE
 	bool "storage"
 	default y

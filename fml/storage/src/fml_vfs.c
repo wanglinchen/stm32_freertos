@@ -7,9 +7,9 @@
 
 /* 注册表槽位。曾经是 16，而节点已到 17 —— EEPROM 三兄弟进表后，最后一个
  * （按注册顺序）必然撞满返回 BSL_ERR_IO，`ls /dev` 少一行、fml_core_init()
- * 还会把 g_boot_stage 抬到 6。槽位是编译期常量，不占 RAM 以外的代价，
- * 留 6 格余量给后续 storage/sensor 的节点。 */
-#define FML_VFS_MAX_NODES 24U
+ * 还会把 g_boot_stage 抬到 6。24 在 IMU 四节点（who-am-i/accel/gyro/selftest）
+ * 进表时又撞满一次，同样表现为 g_boot_stage=6。留 24 格余量给后续驱动。 */
+#define FML_VFS_MAX_NODES 48U
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;
