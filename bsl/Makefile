@@ -213,6 +213,15 @@ endif
 endif
 endif
 endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_WM8978),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_wm8978.o
+endif
+endif
+endif
+endif
 
 .PHONY: all clean subdirs
 

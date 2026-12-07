@@ -44,4 +44,9 @@ config BSL_DEV_SRC_BSL_TPAD
 	default y
 	depends on TPAD
 
+config BSL_DEV_SRC_BSL_WM8978
+	bool
+	default y
+	depends on AUDIO
+
 endmenu

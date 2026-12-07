@@ -769,6 +769,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_spi.c",
         ),
     ),
+    "AUDIO": (
+        "音频编解码 WM8978（FML 控制面节点 + BSL 9 位寄存器驱动），无独立任务",
+        (
+            "fml/audio/src/fml_audio.c",
+            "bsl/dev/src/bsl_wm8978.c",
+        ),
+    ),
 }
 
 

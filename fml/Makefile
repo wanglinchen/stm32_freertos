@@ -15,6 +15,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/audio/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
@@ -30,6 +31,15 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 ARCHIVE_OBJS :=
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_AUDIO),y)
+ifeq ($(CONFIG_FML_AUDIO_SRC),y)
+ifeq ($(CONFIG_FML_AUDIO_SRC_FML_AUDIO),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/audio/src/fml_audio.o
+endif
+endif
+endif
+endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_BUS),y)
 ifeq ($(CONFIG_FML_BUS_SRC),y)
@@ -228,6 +238,7 @@ all: subdirs
 	@$(MAKE) --no-print-directory $(LIB)
 
 subdirs:
+	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/audio all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/bus all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/comm all
 	@$(MAKE) --no-print-directory -C $(PROJECT_ROOT)/fml/core all

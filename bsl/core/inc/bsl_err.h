@@ -68,6 +68,10 @@ typedef enum {
     BSL_ERR_NOR_ID = -53,       /* JEDEC ID 厂商码或容量码不是这颗片子 */
     BSL_ERR_NOR_NOT_READY = -54,/* 未初始化就读状态/数据 */
     BSL_ERR_NOR_TIMEOUT = -55,  /* 轮询 BUSY 位超时（擦写没在预期时间内完成） */
+    BSL_ERR_WM_NODE = -56,      /* wm8978 节点缺失，或 reg 不是 7 位地址 */
+    BSL_ERR_WM_ID = -57,        /* R4 写回读不一致：0x1A 上不是 WM8978 */
+    BSL_ERR_WM_NOT_READY = -58, /* 未初始化就读写寄存器 */
+    BSL_ERR_WM_IO = -59,        /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
 } bsl_err_t;
 
 #endif

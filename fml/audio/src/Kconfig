@@ -1,0 +1,9 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config FML_AUDIO_SRC_FML_AUDIO
+	bool
+	default y
+	depends on AUDIO
+
+endmenu

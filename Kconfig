@@ -82,4 +82,8 @@ config FLASH
 	bool "SPI NOR Flash W25Q256（FML 只读节点 + BSL JEDEC/读写擦 + 软件 SPI5 总线），无独立任务"
 	default y
 
+config AUDIO
+	bool "音频编解码 WM8978（FML 控制面节点 + BSL 9 位寄存器驱动），无独立任务"
+	default y
+
 endmenu
