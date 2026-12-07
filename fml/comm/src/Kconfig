@@ -6,6 +6,11 @@ config FML_COMM_SRC_FML_AT
 	default y
 	depends on AT_STACK
 
+config FML_COMM_SRC_FML_CAN
+	bool
+	default y
+	depends on CAN
+
 config FML_COMM_SRC_FML_SHELL
 	bool
 	default y

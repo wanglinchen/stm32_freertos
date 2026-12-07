@@ -121,8 +121,9 @@
         };
 
         /* 音频编解码 WM8978：同一条 I2C1，从机 0x1A。
-         * 这颗没有 ID 寄存器，驱动靠"R4 写 0x050 再读回 0x50"自证在位；
-         * 采样率/混音/音量全交给上层，本节点只负责寄存器可达。 */
+         * 这颗 2-wire 控制口**只写不可读**（datasheet：can be written to only and cannot
+         * be read back），驱动靠"定死地址 0x1A + 写事务被 ACK"判在位；
+         * 采样率/混音/音量全交给上层，本节点只负责控制面可达。 */
         audio: wm8978@1a {
             compatible = "wolfson,wm8978";
             reg = <0x1A>;
@@ -154,6 +155,18 @@
         compatible = "winbond,w25q256";
         bus-index = <0>;
         size = <33554432>;
+    };
+
+    /* CAN1（片内 bxCAN）：PB8 = CAN1_RX、PB9 = CAN1_TX，AF9。板上经 TJA1042T 收发器
+     * 引到 CAN_H/CAN_L。注意 PB8 同时是 RS485-RE、PB9 同时是 LTDC_B7 / RGB→LVDS，
+     * 同一时刻只能有一路占用；LCD / RS-485 落地时要在这里显式取舍。
+     * bitrate 写在 DTB 里而不是代码常量：换板换速率只改这一行。 */
+    can: can1@40006400 {
+        compatible = "brd,bxcan";
+        reg = <0x40006400 0x400>;
+        rx-gpios = <&gpiob 8 0>;
+        tx-gpios = <&gpiob 9 0>;
+        bitrate = <500000>;
     };
 
     /* 电容键：盖 J78 跳帽后 PA5 才接到感应焊盘；AF1 = TIM2_CH1 做输入捕获。

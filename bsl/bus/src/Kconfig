@@ -1,6 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "src"
 
+config BSL_BUS_SRC_BSL_CAN
+	bool
+	default y
+	depends on CAN
+
 config BSL_BUS_SRC_BSL_GPIO
 	bool "bsl_gpio.c"
 	default y

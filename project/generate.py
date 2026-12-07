@@ -776,6 +776,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/dev/src/bsl_wm8978.c",
         ),
     ),
+    "CAN": (
+        "片内 bxCAN 控制器（FML 控制面节点 + BSL 寄存器驱动，含回环自检），无独立任务",
+        (
+            "fml/comm/src/fml_can.c",
+            "bsl/bus/src/bsl_can.c",
+        ),
+    ),
 }
 
 

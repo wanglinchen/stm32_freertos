@@ -8,8 +8,10 @@
 /* 注册表槽位。曾经是 16，而节点已到 17 —— EEPROM 三兄弟进表后，最后一个
  * （按注册顺序）必然撞满返回 BSL_ERR_IO，`ls /dev` 少一行、fml_core_init()
  * 还会把 g_boot_stage 抬到 6。24 在 IMU 四节点（who-am-i/accel/gyro/selftest）
- * 进表时又撞满一次，同样表现为 g_boot_stage=6。留 24 格余量给后续驱动。 */
-#define FML_VFS_MAX_NODES 48U
+ * 进表时又撞满一次，同样表现为 g_boot_stage=6。48 在 audio 三节点进表后只剩 3 格，
+ * CAN 四节点（state/bitrate/loopback/selftest）会撞满，直接抬到 56：剩下的显示、
+ * 摄像头、SD 卡三类驱动每类 3–4 个节点，一次留够。 */
+#define FML_VFS_MAX_NODES 56U
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;

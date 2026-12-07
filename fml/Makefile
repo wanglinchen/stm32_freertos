@@ -61,6 +61,15 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_COMM),y)
 ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_CAN),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_can.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
 ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell.o
 endif

@@ -23,6 +23,7 @@ INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
+-include $(BUILD_DIR)/bsl/bus/src/bsl_can.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_gpio.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_i2c.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_serial.d
@@ -30,6 +31,21 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/bus/src/bsl_spi.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_uart.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_CAN),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_can.o
+$(BUILD_DIR)/bsl/bus/src/bsl_can.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_can.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_can.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_can.d
+endif
+endif
+endif
+endif
 
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_BUS),y)

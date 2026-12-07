@@ -72,6 +72,13 @@ typedef enum {
     BSL_ERR_WM_ID = -57,        /* R4 写回读不一致：0x1A 上不是 WM8978 */
     BSL_ERR_WM_NOT_READY = -58, /* 未初始化就读写寄存器 */
     BSL_ERR_WM_IO = -59,        /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
+    BSL_ERR_CAN_NODE = -60,     /* can 节点缺失，或 reg 没给控制器基址 */
+    BSL_ERR_CAN_GPIO = -61,     /* rx-gpios / tx-gpios 解析失败 */
+    BSL_ERR_CAN_TIMEOUT = -62,  /* 等 INAK / RQCP 超时 */
+    BSL_ERR_CAN_NOT_READY = -63,/* 未初始化就收发 */
+    BSL_ERR_CAN_BITRATE = -64,  /* 没有任何 tq 组合能整除 APB1：波特率配不出来 */
+    BSL_ERR_CAN_BUSY = -65,     /* 三个发送邮箱全满，帧发不出去 */
+    BSL_ERR_CAN_EMPTY = -66,    /* 接收 FIFO0 为空（不算错误，是"现在没有"） */
 } bsl_err_t;
 
 #endif

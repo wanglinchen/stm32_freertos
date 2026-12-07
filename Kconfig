@@ -86,4 +86,8 @@ config AUDIO
 	bool "音频编解码 WM8978（FML 控制面节点 + BSL 9 位寄存器驱动），无独立任务"
 	default y
 
+config CAN
+	bool "片内 bxCAN 控制器（FML 控制面节点 + BSL 寄存器驱动，含回环自检），无独立任务"
+	default y
+
 endmenu

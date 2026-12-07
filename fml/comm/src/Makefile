@@ -31,6 +31,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/comm/src/fml_at.d
+-include $(BUILD_DIR)/fml/comm/src/fml_can.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell_cmd.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell_io.d
@@ -46,6 +47,21 @@ $(BUILD_DIR)/fml/comm/src/fml_at.o: $(PROJECT_ROOT)/fml/comm/src/fml_at.c $(FLAG
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_at.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_at.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_CAN),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/comm/src/fml_can.o
+$(BUILD_DIR)/fml/comm/src/fml_can.o: $(PROJECT_ROOT)/fml/comm/src/fml_can.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_can.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_can.d
 endif
 endif
 endif
