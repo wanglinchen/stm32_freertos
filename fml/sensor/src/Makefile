@@ -29,8 +29,24 @@ INCLUDES := $(addprefix -I,$(INCLUDE_DIRS))
 FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROOT)/out/$(BUILD_VARIANT)/.config)
 
 LOCAL_OBJS :=
+-include $(BUILD_DIR)/fml/sensor/src/fml_als.d
 -include $(BUILD_DIR)/fml/sensor/src/fml_imu.d
 -include $(BUILD_DIR)/fml/sensor/src/fml_mag.d
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SENSOR),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC_FML_ALS),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_als.o
+$(BUILD_DIR)/fml/sensor/src/fml_als.o: $(PROJECT_ROOT)/fml/sensor/src/fml_als.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/sensor/src/fml_als.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/sensor/src/fml_als.d
+endif
+endif
+endif
+endif
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SENSOR),y)

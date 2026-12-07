@@ -74,4 +74,8 @@ config MAG
 	bool "三轴磁力计 HMC5883L（FML 原始场强节点 + BSL 寄存器驱动），无独立任务"
 	default y
 
+config ALS
+	bool "光感/接近/红外 AP3216C（FML 三组原始值节点 + BSL 采样驱动），无独立任务"
+	default y
+
 endmenu

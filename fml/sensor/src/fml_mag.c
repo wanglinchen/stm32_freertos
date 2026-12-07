@@ -28,6 +28,8 @@ static struct fml_mag_dev s_fml_mag_dev = {
 static const char *mag_err_text(int rc)
 {
     switch (rc) {
+    case (int)BSL_ERR_HMC_NODE:
+        return "no node: not fitted";
     case (int)BSL_ERR_HMC_ID:
         return "id not H43: 0x1E is another chip";
     case (int)BSL_ERR_I2C_NACK:

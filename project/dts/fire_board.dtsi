@@ -108,11 +108,14 @@
             bus-index = <0>;
         };
 
-        /* 三轴磁力计 HMC5883L：同一条 I2C1，从机 0x1E。
-         * 0x1E 也是 AP3216C 的地址，两者只能有一颗在板；驱动靠 0x0A..0x0C
-         * 拼 "H43" 自证身份，拼不出来就报 ID 不匹配而不是当磁力计用。 */
-        mag: hmc5883l@1e {
-            compatible = "honeywell,hmc5883l";
+        /* 三合一光感/接近/红外 AP3216C：同一条 I2C1，从机 0x1E。
+         * 0x1E 这颗地址只能挂一个：/dev/i2c/scan 在板上扫到 0x1E，而 0x0A..0x0C
+         * 拼不出 "H43"，说明贴的是 AP3216C 而不是 HMC5883L。
+         * HMC5883L 驱动（bsl_hmc5883l / fml_mag）已实现但本板未贴件；换板贴磁力计时
+         * 把这一段换成 hmc5883l@1e { compatible = "honeywell,hmc5883l"; reg = <0x1E>; } 即可，
+         * 两个节点不能同时存在（同一 unit-address 只允许一颗）。 */
+        als: ap3216c@1e {
+            compatible = "liteon,ap3216c";
             reg = <0x1E>;
             bus-index = <0>;
         };

@@ -754,6 +754,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/dev/src/bsl_hmc5883l.c",
         ),
     ),
+    "ALS": (
+        "光感/接近/红外 AP3216C（FML 三组原始值节点 + BSL 采样驱动），无独立任务",
+        (
+            "fml/sensor/src/fml_als.c",
+            "bsl/dev/src/bsl_ap3216c.c",
+        ),
+    ),
 }
 
 

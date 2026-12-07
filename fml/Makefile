@@ -168,6 +168,15 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SENSOR),y)
 ifeq ($(CONFIG_FML_SENSOR_SRC),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC_FML_ALS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_als.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SENSOR),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC),y)
 ifeq ($(CONFIG_FML_SENSOR_SRC_FML_IMU),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_imu.o
 endif
