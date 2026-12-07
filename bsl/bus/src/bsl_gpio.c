@@ -77,6 +77,9 @@ void bsl_gpio_output(GPIO_TypeDef *port, uint16_t pin, uint32_t mode,
 {
     GPIO_InitTypeDef init = {0};
 
+    /* 端口时钟开在配置入口，而不是指望每个调用方记得开：时钟没开时 MODER/AFR
+     * 的写会被静默丢弃，症状是"配置一路返回成功、脚却还是复位态"。 */
+    bsl_gpio_clock_enable(port);
     init.Pin = pin;
     init.Mode = mode;
     init.Pull = pull;
@@ -88,6 +91,7 @@ void bsl_gpio_input(GPIO_TypeDef *port, uint16_t pin, uint32_t pull)
 {
     GPIO_InitTypeDef init = {0};
 
+    bsl_gpio_clock_enable(port);
     init.Pin = pin;
     init.Mode = GPIO_MODE_INPUT;
     init.Pull = pull;
@@ -100,6 +104,7 @@ void bsl_gpio_alternate(GPIO_TypeDef *port, uint16_t pin, uint32_t alternate,
 {
     GPIO_InitTypeDef init = {0};
 
+    bsl_gpio_clock_enable(port);
     init.Pin = pin;
     init.Mode = GPIO_MODE_AF_PP;
     init.Pull = pull;
