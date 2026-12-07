@@ -1,8 +1,8 @@
 /* 电容键功能层：fml_tpad.c
  * 在 bsl_tpad 的原始充电 tick 上做三件事：
  *   1) 上电取 5 次中值定基线，并判基线是否落在合理窗口（J78 未盖 / 焊盘开路 / 短路）；
- *   2) 每次采样按相对基线的增量判"有手靠近"，绝对数值不参与判定；
- *   3) 非触摸样本上按 1/32 慢跟踪基线，吸收温漂与板面污染。
+ *   2) 每次采样按相对基线的增量判"按下"，档位只有按/不按，不做悬停或接近；
+ *   3) 未按下时按 1/32 慢跟踪基线吸收温漂，基线偏高则一次采样直接拉下来。
  * 业务动作（亮屏、提示音）不在这里。
  */
 
@@ -23,15 +23,14 @@
  * 正常值通常在 100–2000 之间（约 10–200 µs）。 */
 #define FML_TPAD_VALID_MIN 50U
 #define FML_TPAD_VALID_MAX 400000U
-/* 慢跟踪：只在线差小于基线 1/16 的样本上更新，避免把按住的手指学成新基线。 */
-#define FML_TPAD_TRACK_DIV 16U
+/* 慢跟踪：未按下时按 1/32 一步跟；偏到半个基线才一次拉正，避免锚死。 */
 #define FML_TPAD_TRACK_SHIFT 5
 #define FML_TPAD_INIT_SAMPLES 5U
 
 struct fml_tpad_dev {
     bsl_tpad_handle_t bsl;
     uint32_t baseline;
-    uint8_t prox;
+    uint8_t pressed;
     uint8_t ready;
     uint8_t busy;
 };
@@ -124,7 +123,7 @@ static int fml_tpad_dev_init(fml_tpad_handle_t self)
     }
 
     self->baseline = tmp;
-    self->prox = 0U;
+    self->pressed = 0U;
     self->busy = 0U;
     self->ready = 1U;
     return (int)BSL_OK;
@@ -135,7 +134,7 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
 {
     uint32_t raw = 0U;
     uint32_t baseline;
-    uint32_t band;
+    uint32_t delta;
     int rc;
 
     if (self == 0 || self->bsl == 0) {
@@ -158,15 +157,39 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
     }
 
     baseline = self->baseline;
-    self->prox = (raw > baseline &&
-                  (raw - baseline) > baseline / FML_TPAD_PROX_DIV) ? 1U : 0U;
+    delta = (raw > baseline) ? (raw - baseline) : 0U;
 
-    band = baseline / FML_TPAD_TRACK_DIV;
-    if (raw + band >= baseline && raw <= baseline + band) {
+    /* 按下判定：增量到 65 tick 置位、回落到 32 tick 以内才释放（中间留滞回，
+     * 免得手指松一半就抖成两次短按）。两个门限都是绝对 tick 数，见头文件实测值。 */
+    if (self->pressed != 0U) {
+        if (delta <= FML_TPAD_RELEASE_DELTA) {
+            self->pressed = 0U;
+        }
+    } else if (delta >= FML_TPAD_PRESS_DELTA) {
+        self->pressed = 1U;
+    }
+
+    /* 基线只在未按下时跟：按下时 raw 整体抬高，此时学基线等于把按压抹掉。 */
+    if (self->pressed == 0U) {
         int32_t diff = (int32_t)raw - (int32_t)baseline;
+        int32_t step;
 
-        self->baseline = (uint32_t)((int32_t)baseline +
-                                    (diff >> FML_TPAD_TRACK_SHIFT));
+        if (diff < 0 && -diff > (int32_t)(baseline / 2U)) {
+            /* 基线整体错位（上电那 5 次读数被残留电荷带偏，差值到不了门限，
+             * 键就成了死键——现场出现过 baseline 536 / 静止 49 的那一版）。
+             * 只有差到"半个基线"这种量级才一次拉正；小幅低侧偏差交给慢跟，
+             * 否则一次低噪声采样（曾出现 542 → 485）会把基线锚死在低处，
+             * 静止增量被抬到 57 tick，离按下门限只剩 8 tick。 */
+            self->baseline = raw;
+        } else {
+            /* 其余样本一律 1/32 慢跟，上下都跟；至少走 1 tick 保证收敛，
+             * 单点毛刺在一步里只挪 1–2 tick，不会把基线带走。 */
+            step = diff / (int32_t)(1U << FML_TPAD_TRACK_SHIFT);
+            if (step == 0 && diff != 0) {
+                step = (diff > 0) ? 1 : -1;
+            }
+            self->baseline = (uint32_t)((int32_t)baseline + step);
+        }
     }
     self->busy = 0U;
 
@@ -176,13 +199,13 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
     return (int)BSL_OK;
 }
 
-/* ---- VFS 节点：/dev/tpad/state（接近判定）、/dev/tpad/raw、/dev/tpad/baseline ---- */
+/* ---- VFS 节点：/dev/tpad/state（按下判定）、/dev/tpad/raw、/dev/tpad/baseline ---- */
 
 static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_tpad_handle_t self = (fml_tpad_handle_t)ctx;
     uint32_t raw = 0U;
-    int prox = 0;
+    int pressed = 0;
 
     if (self == 0 || buf == 0 || cap == 0U) {
         return -1;
@@ -196,17 +219,17 @@ static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
     case 1:
         return fml_vfs_util_u32(buf, cap, self->baseline);
     case 2:
-        if (fml_tpad_handle_read(self, &raw, &prox) != (int)BSL_OK) {
+        if (fml_tpad_handle_read(self, &raw, &pressed) != (int)BSL_OK) {
             return -1;
         }
-        return fml_vfs_util_u32(buf, cap, (uint32_t)prox);
+        return fml_vfs_util_u32(buf, cap, (uint32_t)pressed);
     default:
         return -1;
     }
 }
 
 static const fml_vfs_node_t s_fml_tpad_vfs_nodes[] = {
-    {"/dev/tpad/state", "r", "proximity 0|1",
+    {"/dev/tpad/state", "r", "pressed 0|1",
      fml_tpad_vfs_read, 0,
      &s_fml_tpad_dev, 2, 13},
     {"/dev/tpad/raw", "r", "raw charge ticks",
@@ -269,7 +292,7 @@ int fml_tpad_handle_init(fml_tpad_handle_t self)
     return fml_tpad_dev_init(self);
 }
 
-int fml_tpad_handle_read(fml_tpad_handle_t self, uint32_t *raw, int *prox)
+int fml_tpad_handle_read(fml_tpad_handle_t self, uint32_t *raw, int *pressed)
 {
     int rc;
 
@@ -277,8 +300,8 @@ int fml_tpad_handle_read(fml_tpad_handle_t self, uint32_t *raw, int *prox)
         return (int)BSL_ERR_INVAL;
     }
     rc = fml_tpad_dev_update(self, raw);
-    if (rc == (int)BSL_OK && prox != NULL) {
-        *prox = (int)self->prox;
+    if (rc == (int)BSL_OK && pressed != NULL) {
+        *pressed = (int)self->pressed;
     }
     return rc;
 }

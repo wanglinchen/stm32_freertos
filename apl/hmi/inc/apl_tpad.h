@@ -1,5 +1,6 @@
 /* 应用层电容触摸键（PA5）：apl_tpad.h
- * 定位是"第三颗按键"——只做一件事：手靠近/触摸 → 短按唤醒。
+ * 定位是"第三颗按键"——只做一件事：按下 → 短按唤醒。不做悬停/接近档位，
+ * fml 侧只回一个"按下"布尔量。
  *
  * 为什么不给它开任务：触摸只有一个动作、一次采样要在 bsl 里忙等放电
  * （DTB discharge-ms = 5），为它单开一个默认栈（1.5 KB）的任务不划算。
@@ -21,7 +22,7 @@
 typedef struct {
     volatile uint32_t touch_short_count;
     volatile uint8_t ready;
-    volatile uint8_t prox;
+    volatile uint8_t pressed;
 } apl_tpad_state_t;
 
 extern volatile apl_tpad_state_t g_apl_tpad_state;

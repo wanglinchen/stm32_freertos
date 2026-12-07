@@ -1,5 +1,5 @@
 /* 应用层电容触摸键：apl_tpad.c
- * fml_tpad 只给出"当前有没有手靠近"（prox），本模块把它变成一次短按事件：
+ * fml_tpad 只给出"当前是否按下"（pressed），本模块把它变成一次短按事件：
  * 上升沿 → 唤醒。动作与 KEY1 短按共用 apl_key_notify_wake()，所以屏幕状态
  * 只有一条写入口，不会出现"按键唤醒亮屏、触摸唤醒只亮钩子"的两套语义。
  *
@@ -19,7 +19,7 @@ volatile apl_tpad_state_t g_apl_tpad_state;
 static fml_tpad_handle_t s_tpad;
 static uint8_t s_opened;
 static uint8_t s_div;
-static uint8_t s_prev_prox;
+static uint8_t s_prev_pressed;
 
 static void apl_tpad_open(void)
 {
@@ -37,7 +37,7 @@ static void apl_tpad_open(void)
 void apl_tpad_poll(void)
 {
     uint32_t raw = 0U;
-    int prox = 0;
+    int pressed = 0;
 
     if (s_opened == 0U) {
         apl_tpad_open();
@@ -51,17 +51,17 @@ void apl_tpad_poll(void)
     }
     s_div = 0U;
 
-    if (fml_tpad_handle_read(s_tpad, &raw, &prox) != 0) {
+    if (fml_tpad_handle_read(s_tpad, &raw, &pressed) != 0) {
         return;
     }
-    g_apl_tpad_state.prox = (uint8_t)(prox != 0 ? 1U : 0U);
+    g_apl_tpad_state.pressed = (uint8_t)(pressed != 0 ? 1U : 0U);
 
-    /* 只认上升沿：按着实测余量（静止 +13、贴近 +29、触摸 +693，门限 65），
+    /* 只认上升沿：按着实测余量（静止 +6、贴近 +29、触摸 +693，按下门限 65），
      * 单次采样就够判定，不需要多拍确认；手一直搭在焊盘上也不会连发。 */
-    if (g_apl_tpad_state.prox != 0U && s_prev_prox == 0U) {
+    if (g_apl_tpad_state.pressed != 0U && s_prev_pressed == 0U) {
         g_apl_tpad_state.touch_short_count++;
         APL_LOG_INFO("tpad", "touch short: wake + home\r\n");
         apl_key_notify_wake();
     }
-    s_prev_prox = g_apl_tpad_state.prox;
+    s_prev_pressed = g_apl_tpad_state.pressed;
 }
