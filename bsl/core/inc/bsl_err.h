@@ -45,6 +45,10 @@ typedef enum {
     BSL_ERR_EEPROM_NODE = -31,  /* eeprom 节点缺失，或 reg 不是 7 位地址 */
     BSL_ERR_EEPROM_RANGE = -32, /* 读写越界（offset+len 超过容量） */
     BSL_ERR_EEPROM_NOT_READY = -33,
+
+    BSL_ERR_CLOCK_NODE = -34,   /* clocks 节点缺失，或 hse/lse 属性缺失、值为 0 */
+    BSL_ERR_CLOCK_HSE = -35,    /* DTS hse-frequency 与 HAL 的 HSE_VALUE 不一致 */
+    BSL_ERR_CLOCK_LSE = -36,    /* DTS lse-frequency 与 HAL 的 LSE_VALUE 不一致 */
 } bsl_err_t;
 
 #endif

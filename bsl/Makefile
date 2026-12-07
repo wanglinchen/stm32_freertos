@@ -81,6 +81,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_CORE),y)
 ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_CLOCK),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_clock.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
 ifeq ($(CONFIG_BSL_CORE_SRC_BSL_CORE),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_core.o
 endif

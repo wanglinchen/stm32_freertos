@@ -661,6 +661,10 @@ def check_shell(port: str, elf: Path) -> None:
             problems.append("缺 logcat 抬头")
         if f"[FML][fw] version {version}" not in text:
             problems.append(f"环里没有本版固件的 version 行（{version}）")
+        # 板级时钟事实：banner 里这行是"DTB clocks 节点 ↔ HAL 常量"核对通过后的
+        # 唯一可复核读数（fml_core 的闸门拦错频率，这里拦"读数没打/打错"）。
+        if "[FML][clock] hse 25000000 lse 32768" not in text:
+            problems.append("环里没有板级时钟事实行（[FML][clock] hse 25000000 lse 32768）")
         glued = [ln for ln in text.split("\r\n")
                  if ln.count("[FML][") + ln.count("[APL][") + ln.count("[BSL][") > 1]
         if glued:

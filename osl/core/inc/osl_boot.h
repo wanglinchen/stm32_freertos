@@ -31,8 +31,11 @@ extern volatile uint32_t g_iwdg_sync_fail; /* IWDG SR 同步等待失败次数�
  * 启动阶段，跨复位保留（.noinit）：
  *   0xFFFFFFFF = 上电/复位后 main 尚未完成第一阶段（早期哨兵，冷上电可读到）；
  *   1 = HAL_Init() 失败（含它内部的 HAL_SystemClock_Config）；
- *   2 = 保留：旧 SystemClock_Config 独立阶段已并入 HAL_Init，当前不再产生；
- *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/边界/token 树校验不通过）；
+ *   2 = 板级时钟事实核对失败：DTB 的 clocks 节点与 HAL 的 HSE_VALUE / LSE_VALUE
+ *       不一致（旧值是"保留：独立 SystemClock_Config 阶段已并入 HAL_Init"，
+ *       现在这一格改由"时钟事实闸门"占用——拦的正是同一个阶段的两份输入）；
+ *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/边界/token 树校验不通过，
+ *       或 clocks 节点缺失/属性非法）；
  *   4 = app 任务创建失败，或 LED app 任务里的 fml_led_handle_init()/fml_led_handle_set_level() 失败
  *       （不 panic；4 为粘滞失败态，不允许后续 0 覆盖）；
  *   5 = apl_core_init() 已成功、app 任务尚未完成初始化；
@@ -51,7 +54,7 @@ extern volatile uint32_t g_iwdg_sync_fail; /* IWDG SR 同步等待失败次数�
 #define OSL_BOOT_STAGE_EARLY 0xFFFFFFFFUL
 #define OSL_BOOT_STAGE_OK 0U
 #define OSL_BOOT_STAGE_HAL 1U
-#define OSL_BOOT_STAGE_RESERVED 2U
+#define OSL_BOOT_STAGE_CLOCK 2U
 #define OSL_BOOT_STAGE_FDT 3U
 #define OSL_BOOT_STAGE_LED_FAIL 4U
 #define OSL_BOOT_STAGE_LED_BUSY 5U

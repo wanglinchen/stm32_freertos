@@ -1,11 +1,12 @@
 /* fml 日志门面：fml_log.c
  * 级别/模块前缀/十进制格式化/启动 banner/panic 环形缓冲。
- * 字节传输在 bsl_serial；newlib 出口注册给 osl 的 weak 钩子。本层不碰 HAL/DTB。 */
+ * 字节传输在 bsl_serial；banner 里的时钟事实走 bsl_clock（只读 DTB，不碰 HAL）。 */
 
 #include "fml_log.h"
 #include "fml_version.h"
 #include "fml_vfs.h"
 #include "fml_vfs_util.h"
+#include "bsl_clock.h"
 #include "bsl_serial.h"
 #include "osl_log.h"
 #include "osl_syscalls.h"
@@ -334,6 +335,22 @@ int fml_log_startup_banner(void)
     fml_log_puts("[FML][fw] version ");
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
+    /* 板级时钟事实只打一份：它已经过了 fml_core 的闸门（与 HAL 的 HSE_VALUE /
+     * LSE_VALUE 一致），打出来是给"换板后又跑起来了"一个可复核的读数——
+     * 现场/日志里能直接看到 25 MHz 还是 8 MHz，不用再连调试器读 RAM。
+     * 读不到就整行不打：启动闸门已经在上一步拦过，这里不再制造第二条错误路径。 */
+    {
+        uint32_t hse = 0U;
+        uint32_t lse = 0U;
+
+        if (bsl_clock_board_facts(&hse, &lse) == BSL_OK) {
+            fml_log_puts("[FML][clock] hse ");
+            fml_log_put_dec((int)hse);
+            fml_log_puts(" lse ");
+            fml_log_put_dec((int)lse);
+            fml_log_puts("\r\n");
+        }
+    }
     return 0;
 }
 

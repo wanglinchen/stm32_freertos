@@ -3,7 +3,7 @@
 
 门禁已于 2026-11-22 删除，`build.py check` 是只读盘查。只读盘查最大的
 风险不是漏报，而是判据写歪了、却每次都打 `== 通过 ==`；这种状态下
-"我改对了"和"检查坏了"在输出上长得一模一样。本脚本对四条判据逐个注入
+"我改对了"和"检查坏了"在输出上长得一模一样。本脚本对七条判据逐个注入
 坏样本，要求 check 变红、且报出的原因正是注入的那条，然后按内存备份还原。
 
 用法：
@@ -32,7 +32,7 @@ TOOLCHAIN_BIN = ROOT / "tool" / "build" / "win_x86_64" / "bin"
 CASES = [
     {
         "name": "越级引用（apl 直接 include hal）",
-        "path": "apl/src/apl_log.c",
+        "path": "apl/debug/src/apl_log.c",
         "old": '#include "apl_log.h"',
         "new": '#include "apl_log.h"\n#include "hal_log.h" /* 负测注入 */',
         "expect": "越级引用 apl→hal",
@@ -40,8 +40,8 @@ CASES = [
     {
         "name": "层标签归属（bsl 打 APL 标签）",
         "path": "bsl/core/src/bsl_log.c",
-        "old": '"[BSL]["',
-        "new": '"[APL]["',
+        "old": 'osl_log_line_build(line, sizeof(line), "BSL"',
+        "new": 'osl_log_line_build(line, sizeof(line), "APL"',
         "expect": "打 [APL] 标签",
     },
     {
@@ -64,6 +64,20 @@ CASES = [
         "old": "g_reset_cause = OSL_RESET_POWER_ON;",
         "new": "g_reset_cause = OSL_RESET_PIN; /* 负测注入 */",
         "expect": "应为 OSL_RESET_POWER_ON",
+    },
+    {
+        "name": "孤儿节点（clocks 没人读）",
+        "path": "bsl/core/src/bsl_clock.c",
+        "old": '#define CLOCK_NODE_COMPATIBLE "brd,board-clocks"',
+        "new": '#define CLOCK_NODE_COMPATIBLE "brd,board-clock-old" /* 负测注入 */',
+        "expect": "顶层设备节点没有消费者",
+    },
+    {
+        "name": "时钟两份事实不一致",
+        "path": "out/dts/fire.dts",
+        "old": "hse-frequency = <25000000>;",
+        "new": "hse-frequency = <8000000>; /* 负测注入 */",
+        "expect": "板级时钟事实两份不一致",
     },
 ]
 
@@ -105,6 +119,10 @@ def main() -> int:
     failures = 0
     for index, case in enumerate(CASES, 1):
         path = ROOT / case["path"]
+        if not path.exists():
+            print(f"负测 {index}/{len(CASES)} {case['name']:<28} SKIP（{case['path']} 不存在）")
+            failures += 1
+            continue
         backup = path.read_text(encoding="utf-8")
         started = time.time()
         try:

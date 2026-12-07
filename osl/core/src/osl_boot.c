@@ -30,8 +30,10 @@ volatile uint32_t g_iwdg_sync_fail;
  * 启动阶段，跨复位保留（.noinit）：
  *   0xFFFFFFFF = main 尚未完成第一阶段（早期哨兵，冷上电可读到）；
  *   1 = HAL_Init() 失败（含其内部的 HAL_SystemClock_Config）；
- *   2 = 保留（旧独立 SystemClock_Config 阶段已并入 HAL_Init，当前不再产生）；
- *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/结构/字符串块校验不通过）；
+ *   2 = 板级时钟事实核对失败：DTB 的 clocks 节点与 HAL 的 HSE_VALUE / LSE_VALUE
+ *       不一致（这一格原来是"保留"，改由时钟闸门占用——拦的是同一阶段的输入）；
+ *   3 = bsl_core_peripheral_init() 失败（内嵌 DTB 头部/结构/字符串块校验不通过，
+ *       或 clocks 节点缺失/属性非法）；
  *   4 = app 任务创建失败，或 LED app 任务里的 fml_led_handle_init()/fml_led_handle_set_level() 失败
  *       （不 panic；4 为粘滞失败态，不允许后续任何其它 stage 覆盖）；
  *   5 = apl_core_init() 成功、app 任务尚未完成初始化；
@@ -53,7 +55,7 @@ volatile uint32_t g_iwdg_sync_fail;
  * main 还没执行到重新赋值那一行，.bss 版本已被 Reset_Handler 清零，读到 0 会被
  * 误读成「启动正常」。跨复位这件事只有 .noinit 做得到。
  *
- * 起始哨兵与 1/3/5 由 main 写；0 由 LED app 任务入口写，4 由 main（任一 app
+ * 起始哨兵与 1/2/3/5 由 main 写；0 由 LED app 任务入口写，4 由 main（任一 app
  * 任务创建失败）或 LED app 任务（初始化/设色失败）写。apl_core_init() / fml_core_init() /
  * bsl_core_init() 只返回、不 panic；而 fml_panic(4U) 标了 noreturn（内部关中断自旋），
  * 进了它就再没机会写。

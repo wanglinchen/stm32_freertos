@@ -1,6 +1,10 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "src"
 
+config BSL_CORE_SRC_BSL_CLOCK
+	bool "bsl_clock.c"
+	default y
+
 config BSL_CORE_SRC_BSL_CORE
 	bool "bsl_core.c"
 	default y

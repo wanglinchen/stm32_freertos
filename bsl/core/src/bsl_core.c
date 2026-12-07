@@ -7,6 +7,7 @@
 
 #include "bsl_core.h"
 
+#include "bsl_clock.h"
 #include "bsl_fdt.h"
 #include "stm32f4xx_hal.h"
 
@@ -89,6 +90,7 @@ static int bsl_core_dev_init(void)
 static bsl_err_t bsl_core_dev_peripheral_init(void)
 {
     int rc;
+    bsl_err_t crc;
 
     /* 当前没有设备注册表/驱动层，板级外设初始化只剩内嵌 DTB 的可用性校验。
      * DTB 是后续所有设备事实的入口：头部校验失败不能当成成功返回，否则后面
@@ -97,6 +99,15 @@ static bsl_err_t bsl_core_dev_peripheral_init(void)
     if (rc != 0) {
         g_bsl_last_error = (bsl_err_t)rc;
         return (bsl_err_t)rc;
+    }
+    /* 时钟事实是 DTB 与 HAL 编译期常量唯一的重叠处，也是唯一会“各自都对、
+     * 合起来跑错”的地方：核对不上就返回细分错误码，让上层拒绝启动。
+     * 真正的拦截点在 fml_core 的 HAL_Init 之前（本函数在 HAL_Init 之后），
+     * 这里保留一次是为了让直接调用 core 句柄的路径也拿到同一条契约。 */
+    crc = bsl_clock_check();
+    if (crc != BSL_OK) {
+        g_bsl_last_error = crc;
+        return crc;
     }
     return BSL_OK;
 }

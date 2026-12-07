@@ -9,11 +9,13 @@
 #include "fml_vfs.h"
 
 #include "bsl_core.h"
+#include "bsl_clock.h"
 
 #include "fml_vfs_util.h"
 
 /* 与 osl_boot.h 的 g_boot_stage 口径一致，供 apl/main 原样落盘。 */
 #define FML_CORE_STAGE_BSL        1
+#define FML_CORE_STAGE_CLOCK      2
 #define FML_CORE_STAGE_PERIPHERAL 3
 #define FML_CORE_STAGE_VFS        6
 
@@ -77,6 +79,8 @@ const fml_node_t *fml_core_find_node(const char *name)
 
 static int fml_core_dev_init(struct fml_core_dev *self)
 {
+    bsl_err_t crc;
+
     if (self == 0) {
         return FML_CORE_STAGE_BSL;
     }
@@ -85,6 +89,18 @@ static int fml_core_dev_init(struct fml_core_dev *self)
     }
     if (self->bsl == 0) {
         return FML_CORE_STAGE_BSL;
+    }
+    /* 时钟闸门必须在 HAL_Init 之前：HAL_Init 内部就用 HSE_VALUE 算 PLL 并切换
+     * 时钟，算完再比只能判"已经跑错了"。DTB 解析不需要外设，这一步在 16 MHz
+     * HSI 下就能做。返回码分两类：
+     *   CLOCK_HSE / CLOCK_LSE —— 两份事实互相矛盾，记 2 并 panic；
+     *   其余（DTB 自身坏 / clocks 节点缺失）—— 与 DTB 校验同口径，记 3。 */
+    crc = bsl_clock_check();
+    if (crc != BSL_OK) {
+        if (crc == BSL_ERR_CLOCK_HSE || crc == BSL_ERR_CLOCK_LSE) {
+            return FML_CORE_STAGE_CLOCK;
+        }
+        return FML_CORE_STAGE_PERIPHERAL;
     }
     if (bsl_core_handle_init(self->bsl) != 0) {
         return FML_CORE_STAGE_BSL;

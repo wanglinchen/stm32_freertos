@@ -27,13 +27,16 @@ int main(void)
     osl_health_init();
 
     /* 初始化链：main → apl_core → fml_core → bsl_core（板级实体 core 句柄）。
-     * apl_core_init() 返回 1 / 3，main 把它原样写进 g_boot_stage：1 = HAL_Init 失败，
-     * 3 = DTB 校验失败。
-     * DTB 失败不 panic：单块 DTB 异常不应把整机拖进复位循环，但也不能静默吞掉——
-     * g_boot_stage=3 与 g_bsl_last_error 已写进 RAM，调试器可直接读。 */
+     * apl_core_init() 返回 1 / 2 / 3，main 把它原样写进 g_boot_stage：
+     *   1 = HAL_Init 失败，2 = DTB clocks 节点与 HAL 的 HSE_VALUE/LSE_VALUE 不一致，
+     *   3 = DTB 校验失败。
+     * 1 与 2 都是"整机时基已经不对"：串口波特率、PWM、tick、IWDG 超时全偏，
+     * 继续跑只是把配置错误伪装成偶发通信错，所以和 HAL 失败一样 panic(4)。
+     * 3 不 panic：单块 DTB 异常不应把整机拖进复位循环，g_boot_stage 与
+     * g_bsl_last_error 已写进 RAM，调试器可直接读。 */
     rc = apl_core_init();
-    if (rc == OSL_BOOT_STAGE_HAL) {
-        osl_boot_stage_note(OSL_BOOT_STAGE_HAL);
+    if (rc == OSL_BOOT_STAGE_HAL || rc == OSL_BOOT_STAGE_CLOCK) {
+        osl_boot_stage_note((uint32_t)rc);
         fml_panic(4U);
     }
     if (rc != 0) {

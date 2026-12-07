@@ -3,7 +3,7 @@
 板级支持层：把**器件手册上的时序**翻译成函数，不掺业务。它知道「LED 是共阳、低电平点亮、TIM5 三路 20 kHz」，
 不知道「红灯该在报警时闪几下」；知道「24C02 的页是 8 字节、写完要等 5 ms」，不知道「参数区从哪个偏移开始」。
 
-**依赖方向**：`bsl` → `hal`（12 处）、`bsl` → `osl`（1 处）。`bsl` **不许** include `fml` / `apl` 的头——
+**依赖方向**：`bsl` → `hal`（14 处）、`bsl` → `osl`（2 处）。`bsl` **不许** include `fml` / `apl` 的头——
 日志也不例外：`bsl_log` 直接把字节写到 `bsl_serial` 的出口，环缓冲、等级过滤、格式化全在 `fml_log`。
 这是本工程最早的一条边，破一次就会出现 `bsl`↔`fml` 环。
 
@@ -11,7 +11,7 @@
 
 | 目录 | 放什么 |
 |---|---|
-| `bsl/core` | 设备节点链表与句柄、错误码、FDT 解析、芯片 UID、板级日志门面 |
+| `bsl/core` | 设备节点链表与句柄、错误码、FDT 解析、板级时钟事实核对、芯片 UID、板级日志门面 |
 | `bsl/bus` | 总线与通道：GPIO 公共配置、软件 I2C、UART 驱动、两个串口的角色划分 |
 | `bsl/dev` | 板载器件：RGB LED、蜂鸣器、两个按键、电容键、I2C EEPROM |
 
@@ -24,6 +24,7 @@
 | `bsl/core/inc/bsl_core.h` + `bsl/core/src/bsl_core.c` | 静态侵入式节点链表（`bsl_core_register_node` 只改指针、不 malloc）、`bsl_core_open` 句柄、`HAL_Init()` 与 `bsl_core_peripheral_init()` 的返回码判定 | `CONFIG_BSL_CORE_SRC_BSL_CORE` |
 | `bsl/core/inc/bsl_err.h` | 纯头：错误码枚举 + `g_bsl_last_error` 的细分原因（FDT 头部/块结构失败点原样透出，不压成 `BSL_ERR_INVAL`） | 纯头，无 .c |
 | `bsl/core/inc/bsl_fdt.h` + `bsl/core/src/bsl_fdt.c` | 最小 FDT 解析：按 `compatible` 找节点、数/取子节点、读 u32 与 string。**有意不做**：`reg` 地址翻译、`interrupt-parent` 继承、overlay 合并 | `CONFIG_BSL_CORE_SRC_BSL_FDT` |
+| `bsl/core/inc/bsl_clock.h` + `bsl/core/src/bsl_clock.c` | 板级时钟事实：从 `brd,board-clocks` 读 `hse-frequency` / `lse-frequency`，与 HAL 的 `HSE_VALUE` / `LSE_VALUE` 核对，不一致返回细分错误码。**不配置 RCC**，PLL 仍归 HAL | `CONFIG_BSL_CORE_SRC_BSL_CLOCK` |
 | `bsl/core/inc/bsl_uid.h` + `bsl/core/src/bsl_uid.c` | 读 96 位芯片唯一 ID（`0x1FFF7A10` 三个字），上电早期可用，不需要外设 | `CONFIG_BSL_CORE_SRC_BSL_UID` |
 | `bsl/core/inc/bsl_log.h` + `bsl/core/src/bsl_log.c` | `[BSL][模块]` 门面，出口是 `bsl_serial` 的字节写；等级阈值查 `hal_log.h` | `CONFIG_BSL_CORE_SRC_BSL_LOG` |
 
@@ -70,6 +71,13 @@
 所有引脚、极性、外设实例来自 `project/dts`，运行时由 `bsl_fdt` 从 `out/dts/fire.dtb` 解析。
 换板只改 DTS，本层一行不动。新写驱动时的检查顺序：DTS 里有没有节点 → `compatible` 是否与代码里一致 →
 `bsl_fdt_find` 拿到节点没有 → 极性是否按 `active-low` 取反。
+
+时钟是这条规则唯一的例外，且例外只在**载体**不在**谁说了算**：`clocks` 节点的 `hse-frequency` /
+`lse-frequency` 是板级事实（DTS 一份），但 `HSE_VALUE` / `LSE_VALUE` 必须编译期可知（`hal_rcc`
+拿它算 PLL），所以 HAL 那边还有一份。`bsl_clock_check()` 在 `HAL_Init()` **之前**把两份比一次，
+不一致就拒绝启动（`boot_stage=2`）；`check` 另有一条静态判据（refcheck D 段，DTB ↔
+`stm32f4xx_hal_conf.h`）挡同一类漂移。要加新节点而没有消费者，`check` 会直接报「顶层设备节点
+没有消费者」——`clocks` 节点此前就是这么挂着没人读的。
 
 ## 新增一个板载器件（照这个顺序）
 

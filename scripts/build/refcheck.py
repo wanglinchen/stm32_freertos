@@ -300,6 +300,165 @@ def _check_artifacts(problems: list[str]) -> list[str]:
     return notes
 
 
+_DTS_QUOTED_RE = re.compile(r'"([^"]*)"')
+
+# 顶层"容器节点"：只用来装子节点，本身不是设备事实，不要求有消费者。
+# soc（simple-bus）下面的 gpio/tim/usart 控制器属于芯片层，子节点按需被
+# phandle 引用（<&gpioh ...>），不在本判据的"顶层"范围内。
+_DTS_CONTAINER_COMPAT = {"simple-bus"}
+
+
+def _dts_top_nodes(text: str) -> list[dict]:
+    """解析 **根节点下一层** 的设备节点：返回 [{name, label, compat}]。
+
+    只做这个深度是刻意的：顶层节点是"板级事实"的入口（换板就换这几段），
+    而子节点（led-r / key-key1 / at24c02）是父节点的内部结构，被父驱动按
+    子节点顺序/名称读取，不单独要求 compatible 字面量出现在 .c 里
+    （否则 "brd,gpio-led" 会被 "brd,gpio-leds" 的前缀关系弄成假阳性）。
+
+    解析方式是最小状态机而不是正则套正则：DTS 里节点/属性/注释混排，
+    按 '{' '}' ';' 走一遍深度，比一堆贪婪正则更不容易错。注释先剥掉
+    （注释里出现花括号会让深度全错）。
+    """
+    text = re.sub(r"//[^\n]*", "", text)
+    text = re.sub(r"/\*[\s\S]*?\*/", "", text)
+    root = re.search(r"/\s*{", text)
+    if root is None:
+        return []
+
+    nodes: list[dict] = []
+    depth = 1
+    buf = ""
+    cur: dict | None = None
+    for ch in text[root.end():]:
+        if ch == "{":
+            header = buf.strip()
+            if depth == 1:
+                label = None
+                name = header
+                if ":" in header:
+                    label, name = (x.strip() for x in header.split(":", 1))
+                cur = {"name": name, "label": label, "compat": []}
+                nodes.append(cur)
+            depth += 1
+            buf = ""
+        elif ch == "}":
+            depth -= 1
+            buf = ""
+            cur = None
+            if depth == 0:
+                break
+        elif ch == ";":
+            stmt = buf.strip()
+            # 只收顶层节点自己这一层的属性（depth 2 = 刚进节点体）。
+            if cur is not None and depth == 2 and stmt.startswith("compatible"):
+                cur["compat"].extend(_DTS_QUOTED_RE.findall(stmt))
+            buf = ""
+        else:
+            buf += ch
+    return nodes
+
+
+def _check_dts_consumption(problems: list[str], notes: list[str], dts_text: str) -> None:
+    """D1. 顶层设备节点必须有消费者。
+
+    `brd,board-clocks` 这个先例：节点写在 DTS 里、生成 DTB、进镜像，但没有任何
+    .c 读它——换板改 clocks 节点不会改变任何行为，而"改引脚只改 DTS"的说法
+    在时钟这一格是假的。这条判据把"节点存在但没人读"变成 check 失败，
+    而不是等换板后上板才发现频率不对。
+    """
+    nodes = _dts_top_nodes(dts_text)
+    if not nodes:
+        problems.append("out/dts/fire.dts 里解析不出根节点下的设备节点")
+        return
+
+    literals: set[str] = set()
+    for layer in _SELF_LAYERS:
+        base = _ROOT / layer
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*.c"):
+            if not p.is_file() or _is_vendored(p):
+                continue
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            text = re.sub(r"/\*[\s\S]*?\*/", "", text)
+            literals.update(_DTS_QUOTED_RE.findall(text))
+
+    orphans: list[str] = []
+    checked = 0
+    for node in nodes:
+        compat = [c for c in node["compat"] if c not in _DTS_CONTAINER_COMPAT]
+        if not compat:
+            continue
+        checked += 1
+        if any(c in literals for c in compat):
+            continue
+        label = node["label"]
+        if label is not None and f"<&{label}>" in dts_text:
+            continue
+        orphans.append(f"{node['name']}（{', '.join(compat)}）")
+
+    if orphans:
+        problems.append(
+            "顶层设备节点没有消费者：" + "，".join(orphans[:6])
+            + f"（.c 里没有该 compatible 字符串，也没有 <&label> 引用；"
+              f"节点进了 DTB 却没人读，换板时这条事实静默失效）"
+        )
+    else:
+        notes.append(
+            f"顶层设备节点 {checked} 个全部有消费者"
+            "（compatible 字符串或 <&label> 的 phandle 引用）"
+        )
+
+
+def _check_dts_clock_match(problems: list[str], notes: list[str], dts_text: str) -> None:
+    """D2. 时钟事实的两份来源必须相等：DTB clocks 节点 ↔ HAL 编译期常量。
+
+    晶振频率是全工程唯一"必须编译期可知、又写在 DTS 里"的事实：HSE_VALUE 被
+    hal_rcc 用来算 PLL，不能挪到 DTB；而 DTS 那份是换板时唯一会被改的。
+    两份对不上时，编译、链接、check、体积全绿，上板整机跑在错频率——
+    所以这条判据只看这一对数，且必须逐字节相等。
+    """
+    hal_conf = _ROOT / "hal" / "periph" / "inc" / "stm32f4xx_hal_conf.h"
+    if not hal_conf.is_file():
+        problems.append("缺 hal/periph/inc/stm32f4xx_hal_conf.h，无法核对 HSE_VALUE/LSE_VALUE")
+        return
+    conf = hal_conf.read_text(encoding="utf-8", errors="ignore")
+
+    pairs = (
+        ("hse-frequency", "HSE_VALUE"),
+        ("lse-frequency", "LSE_VALUE"),
+    )
+    bad: list[str] = []
+    read: list[str] = []
+    for dts_name, macro in pairs:
+        m_dts = re.search(rf"{dts_name}\s*=\s*<(\d+)>", dts_text)
+        m_hal = re.search(
+            rf"^\s*#\s*define\s+{macro}\s+(\d+)U?\b", conf, re.MULTILINE
+        )
+        if m_dts is None:
+            bad.append(f"fire.dts 里没有 {dts_name}（clocks 节点缺属性）")
+            continue
+        if m_hal is None:
+            bad.append(f"stm32f4xx_hal_conf.h 里找不到 {macro} 的数值")
+            continue
+        dts_hz = int(m_dts.group(1))
+        hal_hz = int(m_hal.group(1))
+        if dts_hz != hal_hz:
+            bad.append(f"{dts_name}={dts_hz} 与 {macro}={hal_hz} 不一致")
+        else:
+            read.append(f"{dts_name}={dts_hz}")
+
+    if bad:
+        problems.append(
+            "板级时钟事实两份不一致：" + "；".join(bad)
+            + "（改板要同时改 project/dts 的 clocks 节点与 stm32f4xx_hal_conf.h，"
+              "上板还会被 bsl_clock_check() 拦成 boot_stage=2）"
+        )
+    else:
+        notes.append("板级时钟事实一致：" + "，".join(read) + "（DTB ↔ stm32f4xx_hal_conf.h）")
+
+
 def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
     """D. 派生链：xlsx → dtsi → fire.dts。
 
@@ -363,10 +522,16 @@ def _check_dts_chain(problems: list[str], notes: list[str]) -> None:
     except Exception as exc:  # noqa: BLE001
         notes.append(f"跳过 fire.dts 复算（{exc}）")
         return
-    if want != dts.read_text(encoding="utf-8"):
+    dts_text = dts.read_text(encoding="utf-8")
+    if want != dts_text:
         problems.append("out/dts/fire.dts 过期：与当前三份 dtsi 复算的结果不同（重跑 update）")
     else:
         notes.append("out/dts/fire.dts 由当前三份 dtsi（含 fire_board.dtsi）精确派生")
+
+    # 节点↔消费者的对应关系与时钟事实的两份一致性：两者都只依赖 fire.dts 文本，
+    # 放在派生链之后立刻核（此刻文本已经确认是最新的）。
+    _check_dts_consumption(problems, notes, dts_text)
+    _check_dts_clock_match(problems, notes, dts_text)
 
     # panic 播报常量头同样由 fire.dts 派生，而且它躺在源树里（入库保存）——
     # 过期最难发现：改板后忘了 update，编译照样通过，只是 panic 会点亮旧引脚。
@@ -594,15 +759,21 @@ def _check_file_shape(problems: list[str], notes: list[str], allowed: dict) -> N
 
 
 _LOG_TAG_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\["')
+# 2026-12-07：日志行装配下沉到 `osl_log_line_build()` 之后，各层前端不再拼
+# `"[层]["` 字面量，而是把层名当参数传进去（`..., "BSL", mod, s`）。只认老
+# 字面量会让这条判据变成"0 处、全部合规"的空转——负测注入也永远找不到注入点。
+# 两种写法都收：老前端（hal 等仍自己拼前缀）走上面那条，新前端走这条。
+_LOG_TAG_CALL_RE = re.compile(r'osl_log_line_build\([^;]*?"(APL|FML|BSL|OSL|HAL)"')
 _LAYER_TAGS = {"apl": "APL", "fml": "FML", "bsl": "BSL", "osl": "OSL", "hal": "HAL"}
 
 
 def _check_log_tags(problems: list[str], notes: list[str]) -> None:
-    """H. 日志标签归属：`[层][` 字面量只能出现在本层目录。
+    """H. 日志标签归属：日志层名只能出现在本层目录。
 
-    标签是给人看的"这行是谁打的"。跨层出现（比如 bsl 里写 `[APL][`）不会
+    标签是给人看的"这行是谁打的"。跨层出现（比如 bsl 里写 `[APL]`）不会
     改动任何 include，层边查不出来，但会把人引到错误的目录去翻代码。既然
-    四层前端都是"本层拼前缀"，就让这条约定变成可验证的：按目录查字面量。
+    各层前端都是"本层拼前缀"，就让这条约定变成可验证的：按目录查字面量
+    与 `osl_log_line_build()` 的层名实参。
     """
     bad: list[str] = []
     count = 0
@@ -614,15 +785,16 @@ def _check_log_tags(problems: list[str], notes: list[str]) -> None:
             if not p.is_file() or _is_vendored(p):
                 continue
             text = p.read_text(encoding="utf-8", errors="ignore")
-            for m in _LOG_TAG_RE.finditer(text):
-                count += 1
-                if m.group(1) == tag:
-                    continue
-                line = text.count("\n", 0, m.start()) + 1
-                rel = p.relative_to(_ROOT).as_posix()
-                bad.append(
-                    f"{rel}:{line} 打 [{m.group(1)}] 标签，但文件在 {layer}/（应为 [{tag}]）"
-                )
+            for regex in (_LOG_TAG_RE, _LOG_TAG_CALL_RE):
+                for m in regex.finditer(text):
+                    count += 1
+                    if m.group(1) == tag:
+                        continue
+                    line = text.count("\n", 0, m.start()) + 1
+                    rel = p.relative_to(_ROOT).as_posix()
+                    bad.append(
+                        f"{rel}:{line} 打 [{m.group(1)}] 标签，但文件在 {layer}/（应为 [{tag}]）"
+                    )
     if bad:
         problems.extend(bad[:6])
         if len(bad) > 6:

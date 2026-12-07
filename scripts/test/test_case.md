@@ -27,7 +27,7 @@
 | TC-B05 | 生成物落位 | — | `update` 后列 `project/dts/` 与 `out/dts/` | `project/dts/` 只有两份入库 dtsi；`out/dts/` 有单树 `fire.dts` 与 `fire.dtb`，不入库 | H | 已覆盖（`sync_dts` 的落地检查） |
 | TC-B06 | 空 pinmap 表兜底 | 故意清空 pinmap xlsx 数据区 | `update` | 明确报错，不静默生成 0 脚 dtsi | H | 待补 |
 | TC-B07 | API 面与镜像一致 | 已 `build` 且工具链在 PATH | `build.py check` | 自研头声明 161 个函数全部在镜像中有符号；零调用公开 API 不被 `--gc-sections` 丢掉 | H | 已覆盖 |
-| TC-B08 | 判据不是空转（破坏性自检） | 已编 userdebug | `python scripts\test\negative_check.py` | 五条判据（越级引用 / 层标签归属 / API 面 / 头守卫 / 复位原因映射）逐个注入坏样本后 `check` 均 `== 不通过 ==` 且报出预期原因；还原后复跑通过，`git status` 干净 | H | 已覆盖（2026-12-05，5/5 PASS，约 12 s） |
+| TC-B08 | 判据不是空转（破坏性自检） | 已编 userdebug | `python scripts\test\negative_check.py` | 七条判据（越级引用 / 层标签归属 / API 面 / 头守卫 / 复位原因映射 / 顶层设备节点无消费者 / 板级时钟两份事实不一致）逐个注入坏样本后 `check` 均 `== 不通过 ==` 且报出预期原因；还原后复跑通过，`git status` 干净 | H | 已覆盖（2026-12-07，7/7 PASS，约 77 s） |
 | TC-B09 | 复位原因映射与枚举一一对应 | 已 `update` | `build.py check` | `复位原因映射 7 位与枚举一一对应，POR/BOR 先于 PIN，RMVF 在判定之后（IWDGRSTF→OSL_RESET_IWDG）`；漏一位、两位映射同一枚举、顺序判反、RMVF 提前写，任一出现即 `== 不通过 ==` | H | 已覆盖（2026-12-05 新增） |
 
 ## B. 启动、时钟、复位原因、看门狗
@@ -157,7 +157,7 @@
 | TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须为 `[层][模块] ` 开头（层标签 `APL/FML/BSL/OSL/HAL`，模块 2–8 字符）、`\r\n` 收尾 | B | 已覆盖 |
 | TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同；栈水位三个槽按 **±8 word 带宽**比（`STACK_BAND_WORDS`）——高水位含抢占时机，逐字节相等本来就不成立（2026-12-06 上板实测 175/177、188/190、238..245） | B | 已覆盖 |
 | TC-S08 | 栈水位绝对下限 | 同上 | 同上 | 三个槽都 ≥ 48 word（`STACK_FLOOR_WORDS`，栈共 256 word）；低于下限直接 FAIL | B | 已覆盖 |
-| TC-S09 | 板上 shell 冒烟 | USART3 那一路的 USB-TTL | `--only shell`（口自动探：谁回 `commands:` 就是谁） | 9 条命令（help/pwd/ls/ls -a/uname/uptime/cat/未知命令/非法写入）回包含期望文本且都回到 `<sn>:<cwd>> ` 提示符；`logcat -d` 有抬头与 `[FML][fw] version` 行，且**每条记录独立成行**（粘行 FAIL） | B | 已覆盖（2026-12-06 上板） |
+| TC-S09 | 板上 shell 冒烟 | USART3 那一路的 USB-TTL | `--only shell`（口自动探：谁回 `commands:` 就是谁） | 9 条命令（help/pwd/ls/ls -a/uname/uptime/cat/未知命令/非法写入）回包含期望文本且都回到 `<sn>:<cwd>> ` 提示符；`logcat -d` 有抬头、`[FML][fw] version` 行与 `[FML][clock] hse 25000000 lse 32768` 行，且**每条记录独立成行**（粘行 FAIL） | B | 已覆盖（2026-12-06 上板） |
 | TC-S10 | 硬故障现场 | 探针在位 | `--only fault`：把 PC 指到 `0xFFFFFFFE` 再放行 | `g_panic_record` 变为 `magic=PANC`、`code=6`、`fault_pc=0xfffffffe`；`seq` 口径分两种：**此前有有效现场时**在上一次基础上 +1，**没有现场时**（刚刷机/断过电，.noinit 是随机值）从 1 起；`fault_kind` 落在 MemManage 族 | H | 已覆盖（2026-12-06 上板，V157/V160 各一轮） |
 | TC-S11 | panic 三灯全亮 | 同上 | 同上，读 `GPIOH->ODR` | PH10..12 全为 0（LED 低电平点亮），即 `PANIC_LED_MASK` 生效 | B | 已覆盖 |
 | TC-S12 | 关中断自旋被看门狗咬断 | 同上 | panic 后不干预，等 `IWDG` 32.7 s | 30 s 左右重新收到 40 字节 banner；`RCC->CSR` 的 `IWDGRSTF`（bit29）置位 | H | 已覆盖（实测 28.8 s） |
