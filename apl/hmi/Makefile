@@ -15,6 +15,7 @@ INCLUDE_DIRS += $(PROJECT_ROOT)/osl/vendor/freertos/inc/portable/GCC/ARM_CM4F
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/arch/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/chip/register/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/hal/periph/inc
+INCLUDE_DIRS += $(PROJECT_ROOT)/fml/bus/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/comm/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/core/inc
 INCLUDE_DIRS += $(PROJECT_ROOT)/fml/hmi/inc

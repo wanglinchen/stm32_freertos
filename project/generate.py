@@ -741,6 +741,12 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/dev/src/bsl_mpu6050.c",
         ),
     ),
+    "I2C": (
+        "I2C 总线体检（/dev/i2c/scan 扫 7 位地址，只发地址不读写），无独立任务",
+        (
+            "fml/bus/src/fml_i2c.c",
+        ),
+    ),
 }
 
 

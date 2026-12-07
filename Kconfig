@@ -66,4 +66,8 @@ config IMU
 	bool "六轴 MPU6050（FML 寄存器读数节点 + BSL I2C 寄存器驱动），无独立任务"
 	default y
 
+config I2C
+	bool "I2C 总线体检（/dev/i2c/scan 扫 7 位地址，只发地址不读写），无独立任务"
+	default y
+
 endmenu

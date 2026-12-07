@@ -46,6 +46,26 @@ static const uint8_t s_mpu_init_seq[][2] = {
     {MPU_REG_ACCEL_CONFIG, 0x00U},/* ±2 g */
 };
 
+static bsl_err_t mpu_read_raw(struct bsl_mpu6050_dev *d, uint8_t reg,
+                              uint8_t *value)
+{
+    uint8_t tx[1];
+    uint8_t rx[1];
+    bsl_err_t rc;
+
+    if (d == 0 || value == 0 || d->bus == 0) {
+        return BSL_ERR_MPU_NOT_READY;
+    }
+    tx[0] = reg;
+    rc = bsl_i2c_handle_xfer(d->bus, d->addr, tx, 1U, rx, 1U);
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return rc;
+    }
+    *value = rx[0];
+    return BSL_OK;
+}
+
 static bsl_err_t mpu_dev_init(struct bsl_mpu6050_dev *d)
 {
     bsl_fdt_node_t node;
@@ -85,7 +105,7 @@ static bsl_err_t mpu_dev_init(struct bsl_mpu6050_dev *d)
         g_bsl_last_error = rc;
         return rc;
     }
-    rc = (bsl_err_t)bsl_mpu6050_handle_who_am_i(d, &id);
+    rc = mpu_read_raw(d, MPU_REG_WHO_AM_I, &id);
     if (rc != BSL_OK) {
         return rc;
     }

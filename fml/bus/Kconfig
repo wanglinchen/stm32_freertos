@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "bus"
+
+config FML_BUS_SRC
+	bool "src"
+	default y
+if FML_BUS_SRC
+source "fml/bus/src/Kconfig"
+endif
+
+endmenu

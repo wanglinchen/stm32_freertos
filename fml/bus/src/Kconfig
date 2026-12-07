@@ -1,0 +1,9 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config FML_BUS_SRC_FML_I2C
+	bool
+	default y
+	depends on I2C
+
+endmenu
