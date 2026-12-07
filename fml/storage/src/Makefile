@@ -30,6 +30,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/storage/src/fml_eeprom.d
+-include $(BUILD_DIR)/fml/storage/src/fml_flash.d
 -include $(BUILD_DIR)/fml/storage/src/fml_vfs.d
 
 ifeq ($(CONFIG_FML),y)
@@ -42,6 +43,21 @@ $(BUILD_DIR)/fml/storage/src/fml_eeprom.o: $(PROJECT_ROOT)/fml/storage/src/fml_e
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/storage/src/fml_eeprom.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/storage/src/fml_eeprom.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_FLASH),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/storage/src/fml_flash.o
+$(BUILD_DIR)/fml/storage/src/fml_flash.o: $(PROJECT_ROOT)/fml/storage/src/fml_flash.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/storage/src/fml_flash.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/storage/src/fml_flash.d
 endif
 endif
 endif

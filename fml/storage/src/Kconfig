@@ -6,6 +6,11 @@ config FML_STORAGE_SRC_FML_EEPROM
 	default y
 	depends on EEPROM
 
+config FML_STORAGE_SRC_FML_FLASH
+	bool
+	default y
+	depends on FLASH
+
 config FML_STORAGE_SRC_FML_VFS
 	bool "fml_vfs.c"
 	default y

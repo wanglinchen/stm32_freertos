@@ -34,6 +34,11 @@ config BSL_DEV_SRC_BSL_MPU6050
 	default y
 	depends on IMU
 
+config BSL_DEV_SRC_BSL_SPI_FLASH
+	bool
+	default y
+	depends on FLASH
+
 config BSL_DEV_SRC_BSL_TPAD
 	bool
 	default y

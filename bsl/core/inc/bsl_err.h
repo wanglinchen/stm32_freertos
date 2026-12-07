@@ -60,6 +60,14 @@ typedef enum {
     BSL_ERR_AP_NODE = -45,      /* ap3216c 节点缺失，或 reg 不是 7 位地址 */
     BSL_ERR_AP_NOT_READY = -46, /* 未初始化就读样本 */
     BSL_ERR_AP_IO = -47,        /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
+    BSL_ERR_SPI_NODE = -48,     /* spi 节点缺失，或四根 gpios 不全 */
+    BSL_ERR_SPI_GPIO = -49,     /* gpios 里的端口/pin 解析不出来（pin>15 或端口不在 A–K） */
+    BSL_ERR_SPI_NOT_READY = -50,/* 未初始化就收发 */
+    BSL_ERR_SPI_BUS = -51,      /* 取不到 SPI 总线（bus-index 越界或 DTB 无该节点） */
+    BSL_ERR_NOR_NODE = -52,     /* spi-flash 节点缺失，或 reg/size 不合法 */
+    BSL_ERR_NOR_ID = -53,       /* JEDEC ID 厂商码或容量码不是这颗片子 */
+    BSL_ERR_NOR_NOT_READY = -54,/* 未初始化就读状态/数据 */
+    BSL_ERR_NOR_TIMEOUT = -55,  /* 轮询 BUSY 位超时（擦写没在预期时间内完成） */
 } bsl_err_t;
 
 #endif

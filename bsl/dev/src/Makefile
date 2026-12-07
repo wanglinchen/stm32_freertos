@@ -30,6 +30,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/dev/src/bsl_key.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_led.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.d
+-include $(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_tpad.d
 
 ifeq ($(CONFIG_BSL),y)
@@ -132,6 +133,21 @@ $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.o: $(PROJECT_ROOT)/bsl/dev/src/bsl_mpu6050.
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_SPI_FLASH),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.o
+$(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.o: $(PROJECT_ROOT)/bsl/dev/src/bsl_spi_flash.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.d
 endif
 endif
 endif

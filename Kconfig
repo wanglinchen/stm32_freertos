@@ -78,4 +78,8 @@ config ALS
 	bool "光感/接近/红外 AP3216C（FML 三组原始值节点 + BSL 采样驱动），无独立任务"
 	default y
 
+config FLASH
+	bool "SPI NOR Flash W25Q256（FML 只读节点 + BSL JEDEC/读写擦 + 软件 SPI5 总线），无独立任务"
+	default y
+
 endmenu

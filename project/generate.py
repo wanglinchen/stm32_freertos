@@ -761,6 +761,14 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/dev/src/bsl_ap3216c.c",
         ),
     ),
+    "FLASH": (
+        "SPI NOR Flash W25Q256（FML 只读节点 + BSL JEDEC/读写擦 + 软件 SPI5 总线），无独立任务",
+        (
+            "fml/storage/src/fml_flash.c",
+            "bsl/dev/src/bsl_spi_flash.c",
+            "bsl/bus/src/bsl_spi.c",
+        ),
+    ),
 }
 
 

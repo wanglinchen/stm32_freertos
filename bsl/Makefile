@@ -63,6 +63,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_BUS),y)
 ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_SPI),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_spi.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
 ifeq ($(CONFIG_BSL_BUS_SRC_BSL_UART),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_uart.o
 endif
@@ -182,6 +191,15 @@ ifeq ($(CONFIG_BSL_DEV),y)
 ifeq ($(CONFIG_BSL_DEV_SRC),y)
 ifeq ($(CONFIG_BSL_DEV_SRC_BSL_MPU6050),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_SPI_FLASH),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_spi_flash.o
 endif
 endif
 endif

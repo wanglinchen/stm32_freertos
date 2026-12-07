@@ -127,6 +127,26 @@
         label = "BEEP_PI11";
     };
 
+    /* SPI_FLASH 走 SPI5 的单线四根：PF6=CS / PF7=SCK / PF8=SO_IO1(MISO) /
+     * PF9=SI_IO0(MOSI)，板上没有接 WP/HOLD，所以只声明这四根。
+     * 软件 SPI（brd,spi-gpio），1 MHz 足够读 ID / 看状态 / 按页读写。 */
+    spi5: spi {
+        compatible = "brd,spi-gpio";
+        sck-gpios = <&gpiof 7 0>;
+        mosi-gpios = <&gpiof 9 0>;
+        miso-gpios = <&gpiof 8 0>;
+        cs-gpios = <&gpiof 6 0>;
+        clock-frequency = <1000000>;
+    };
+
+    /* W25Q256JV：32 MB，页 256 B、扇区 4 KB。size 在这里是容量证据，
+     * 真正的容量以 JEDEC ID 的容量码为准（驱动会核对）。 */
+    spi_flash: nor-flash {
+        compatible = "winbond,w25q256";
+        bus-index = <0>;
+        size = <33554432>;
+    };
+
     /* 电容键：盖 J78 跳帽后 PA5 才接到感应焊盘；AF1 = TIM2_CH1 做输入捕获。
      * 放电时长是硬件事实（要放净 RC 上残留电荷），改板时按焊盘/电阻重新标。 */
     tpad {
