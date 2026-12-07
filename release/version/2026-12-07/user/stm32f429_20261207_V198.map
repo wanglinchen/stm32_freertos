@@ -1,0 +1,3085 @@
+Archive member included to satisfy reference by file (symbol)
+
+./out/user/objects/target/lib/libapl.a(apl_at.o)
+                              (apl_at_register_task)
+./out/user/objects/target/lib/libapl.a(apl_log.o)
+                              (apl_log_mod_puts)
+./out/user/objects/target/lib/libapl.a(apl_shell.o)
+                              (apl_shell_register_task)
+./out/user/objects/target/lib/libapl.a(apl_key.o)
+                              (apl_key_register_task)
+./out/user/objects/target/lib/libapl.a(apl_led.o)
+                              (apl_led_register_task)
+./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_key.o) (apl_tpad_poll)
+./out/user/objects/target/lib/libapl.a(main.o)
+                              ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o (main)
+./out/user/objects/target/lib/libapl.a(apl_core.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_at.o) (apl_core_register_task)
+./out/user/objects/target/lib/libfml.a(fml_at.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_at.o) (fml_at_init)
+./out/user/objects/target/lib/libfml.a(fml_shell.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_shell.o) (fml_shell_init)
+./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (fml_shell_cmd_help)
+./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (fml_shell_cwd)
+./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (fml_shell_cmd_logcat)
+./out/user/objects/target/lib/libfml.a(fml_core.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_core.o) (fml_core_init)
+./out/user/objects/target/lib/libfml.a(fml_log.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_log.o) (fml_log_puts)
+./out/user/objects/target/lib/libfml.a(fml_panic.o)
+                              ./out/user/objects/target/lib/libapl.a(main.o) (fml_panic)
+./out/user/objects/target/lib/libfml.a(fml_sn.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (fml_sn_text)
+./out/user/objects/target/lib/libfml.a(fml_version.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_log.o) (g_fml_version)
+./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                              (fml_beep_register_node)
+./out/user/objects/target/lib/libfml.a(fml_key.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_key.o) (fml_key_handle_init)
+./out/user/objects/target/lib/libfml.a(fml_led.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_led.o) (fml_led_handle_init)
+./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_tpad.o) (fml_tpad_handle_init)
+./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+                              (fml_eeprom_register_node)
+./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (fml_vfs_register)
+./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_log.o) (bsl_serial_write_bytes)
+./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (bsl_shell_init)
+./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_serial.o) (bsl_uart_irq)
+./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_shell.o) (bsl_uart_pins_text)
+./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_log.o) (bsl_clock_board_facts)
+./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_core.o) (bsl_core_open)
+./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o) (bsl_fdt_init)
+./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+                              (bsl_log_mod_puts)
+./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_sn.o) (bsl_uid_read)
+./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_beep.o) (bsl_beep_open)
+./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_eeprom.o) (bsl_eeprom_handle_probe)
+./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_key.o) (bsl_key_open)
+./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_led.o) (bsl_led_handle_init)
+./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_tpad.o) (bsl_tpad_open)
+./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_uart.o) (bsl_gpio_clock_enable)
+./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o) (bsl_i2c_delay_us)
+./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_shell.o) (osl_boot_stage_note)
+./out/user/objects/target/lib/libosl.a(osl_health.o)
+                              ./out/user/objects/target/lib/libapl.a(main.o) (osl_health_init)
+./out/user/objects/target/lib/libosl.a(osl_log.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_log.o) (osl_log_line_build)
+./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                              (_sbrk)
+./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                              ./out/user/objects/target/lib/libapl.a(apl_core.o) (osl_thread_create)
+./out/user/objects/target/lib/libosl.a(osl_panic.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_panic.o) (osl_panic_report)
+./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                              ./out/user/objects/target/lib/libosl.a(osl_syscalls.o) (osl_panic_mask_all_irqs)
+./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+                              ./out/user/objects/target/lib/libosl.a(osl_panic.o) (osl_panic_record_note)
+./out/user/objects/target/lib/libosl.a(heap_4.o)
+                              ./out/user/objects/target/lib/libosl.a(osl_boot.o) (xPortGetMinimumEverFreeHeapSize)
+./out/user/objects/target/lib/libosl.a(port_m4.o)
+                              ./out/user/objects/target/lib/libosl.a(osl_syscalls.o) (vPortEnterCritical)
+./out/user/objects/target/lib/libosl.a(tasks.o)
+                              ./out/user/objects/target/lib/libosl.a(port_m4.o) (pxCurrentTCB)
+./out/user/objects/target/lib/libosl.a(list.o)
+                              ./out/user/objects/target/lib/libosl.a(tasks.o) (vListInitialise)
+./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+                              ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o (SystemInit)
+./out/user/objects/target/lib/libhal.a(hal_log.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_serial.o) (hal_log_set_writer)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_core.o) (HAL_Init)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+                              ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o) (HAL_NVIC_SetPriorityGrouping)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o) (HAL_GPIO_Init)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                              ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o) (HAL_RCC_OscConfig)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_led.o) (HAL_TIM_PWM_DeInit)
+./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+                              ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o) (HAL_DMA_Start_IT)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_led.o) (memset)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_key.o) (strncmp)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+                              ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o (__libc_init_array)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+                              ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o) (memcpy)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+                              ./out/user/objects/target/lib/libfml.a(fml_shell.o) (strlen)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+                              ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o) (__aeabi_ldivmod)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+                              ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o) (__aeabi_uldivmod)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+                              ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o) (__udivmoddi4)
+./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
+                              ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o) (__aeabi_ldiv0)
+
+Discarded input sections
+
+ .text          0x00000000       0x14 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+ .data          0x00000000        0x0 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+ .bss           0x00000000        0x0 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+ .text          0x00000000        0x0 ./out/user/objects/project/dts/fire_dtb.o
+ .data          0x00000000        0x0 ./out/user/objects/project/dts/fire_dtb.o
+ .bss           0x00000000        0x0 ./out/user/objects/project/dts/fire_dtb.o
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(main.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(main.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(main.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .text.__malloc_unlock
+                0x00000000       0x14 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .text.vApplicationMallocFailedHook
+                0x00000000       0x2c ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.pvPortMalloc
+                0x00000000      0x150 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.xPortGetFreeHeapSize
+                0x00000000        0xc ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.vPortInitialiseBlocks
+                0x00000000        0x2 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.pvPortCalloc
+                0x00000000       0x2a ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.vPortGetHeapStats
+                0x00000000       0x84 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text.vPortHeapResetState
+                0x00000000       0x2c ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.xNumberOfSuccessfulAllocations
+                0x00000000        0x4 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .text.vPortEndScheduler
+                0x00000000       0x20 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .text.vPortValidateInterruptPriority
+                0x00000000       0x4c ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvTaskIsTaskSuspended
+                0x00000000       0x3c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskCreate
+                0x00000000       0x5c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskDelete
+                0x00000000       0xd8 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskPriorityGet
+                0x00000000       0x1c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskPriorityGetFromISR
+                0x00000000       0x30 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskBasePriorityGet
+                0x00000000       0x1c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskBasePriorityGetFromISR
+                0x00000000       0x30 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskPrioritySet
+                0x00000000       0xe4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskResume
+                0x00000000       0x94 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskResumeFromISR
+                0x00000000       0xbc ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskEndScheduler
+                0x00000000       0x34 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGetTickCountFromISR
+                0x00000000       0x10 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskGetNumberOfTasks
+                0x00000000        0xc ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGetStaticBuffers
+                0x00000000       0x4c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskCatchUpTicks
+                0x00000000       0x3c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskSuspend
+                0x00000000       0xd4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskPlaceOnEventList
+                0x00000000       0x30 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskPlaceOnUnorderedEventList
+                0x00000000       0x60 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskRemoveFromEventList
+                0x00000000       0xc8 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskRemoveFromUnorderedEventList
+                0x00000000       0xb4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskSetTimeOutState
+                0x00000000       0x34 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskInternalSetTimeOutState
+                0x00000000       0x18 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskCheckForTimeOut
+                0x00000000       0x68 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskMissedYield
+                0x00000000        0xc ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGetCurrentTaskHandleForCore
+                0x00000000       0x10 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskPriorityInherit
+                0x00000000       0xa0 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskPriorityDisinherit
+                0x00000000       0x94 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskPriorityDisinheritAfterTimeout
+                0x00000000       0xa4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.uxTaskResetEventItemValue
+                0x00000000       0x18 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.pvTaskIncrementMutexHeldCount
+                0x00000000       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.ulTaskGenericNotifyTake
+                0x00000000       0x8c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGenericNotifyWait
+                0x00000000       0xb8 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGenericNotify
+                0x00000000       0xf8 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGenericNotifyFromISR
+                0x00000000      0x148 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskGenericNotifyGiveFromISR
+                0x00000000       0xfc ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskGenericNotifyStateClear
+                0x00000000       0x3c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.ulTaskGenericNotifyValueClear
+                0x00000000       0x38 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.vTaskResetState
+                0x00000000       0x64 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(list.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(list.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libosl.a(list.o)
+ .text.vListInsertEnd
+                0x00000000       0x16 ./out/user/objects/target/lib/libosl.a(list.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DeInit
+                0x00000000       0x3c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_InitTick
+                0x00000000       0x48 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_IncTick
+                0x00000000       0x18 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetTick
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetTickPrio
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .rodata.HAL_SetTickFreq.str1.1
+                0x00000000       0x21 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_SetTickFreq
+                0x00000000       0x44 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetTickFreq
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_Delay
+                0x00000000       0x28 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_SuspendTick
+                0x00000000        0xe ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_ResumeTick
+                0x00000000        0xe ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetHalVersion
+                0x00000000        0x8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetREVID
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetDEVID
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_EnableDBGSleepMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_DisableDBGSleepMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_EnableDBGStopMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_DisableDBGStopMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_EnableDBGStandbyMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DBGMCU_DisableDBGStandbyMode
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_EnableCompensationCell
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DisableCompensationCell
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetUIDw0
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetUIDw1
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_GetUIDw2
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_EnableMemorySwappingBank
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text.HAL_DisableMemorySwappingBank
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .data.uwTickFreq
+                0x00000000        0x1 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .bss.uwTick    0x00000000        0x4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_DisableIRQ
+                0x00000000       0x30 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_SystemReset
+                0x00000000       0x24 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_SYSTICK_Config
+                0x00000000       0x28 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_MPU_Disable
+                0x00000000       0x1c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_MPU_Enable
+                0x00000000       0x20 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_MPU_EnableRegion
+                0x00000000       0x30 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_MPU_DisableRegion
+                0x00000000       0x30 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_MPU_ConfigRegion
+                0x00000000      0x108 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_CORTEX_ClearEvent
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_GetPriorityGrouping
+                0x00000000       0x10 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_GetPriority
+                0x00000000       0x74 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_SetPendingIRQ
+                0x00000000       0x2c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_GetPendingIRQ
+                0x00000000       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_NVIC_GetActive
+                0x00000000       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_SYSTICK_CLKSourceConfig
+                0x00000000       0x30 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_SYSTICK_Callback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text.HAL_SYSTICK_IRQHandler
+                0x00000000        0x8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text.HAL_GPIO_DeInit
+                0x00000000      0x19c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text.HAL_GPIO_TogglePin
+                0x00000000       0x28 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text.HAL_GPIO_LockPin
+                0x00000000       0x40 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text.HAL_GPIO_EXTI_Callback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text.HAL_GPIO_EXTI_IRQHandler
+                0x00000000       0x18 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_DeInit
+                0x00000000        0x4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_MCOConfig
+                0x00000000       0xf0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_EnableCSS
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_DisableCSS
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_GetHCLKFreq
+                0x00000000        0xc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_GetOscConfig
+                0x00000000       0x84 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_GetClockConfig
+                0x00000000       0x3c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_CSSCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text.HAL_RCC_NMI_IRQHandler
+                0x00000000       0x18 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_MspInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_DeInit
+                0x00000000       0xe0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Start
+                0x00000000       0xec ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Stop
+                0x00000000       0xac ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Start_IT
+                0x00000000       0xf4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Stop_IT
+                0x00000000       0xb4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Start_DMA
+                0x00000000      0x100 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Stop_DMA
+                0x00000000       0x8c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_MspInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_DeInit
+                0x00000000       0xe0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_MspInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_DeInit
+                0x00000000       0xe0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_MspInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_DeInit
+                0x00000000       0xd0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_MspInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_MspDeInit
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_DeInit
+                0x00000000       0xd0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_MultiWriteStart
+                0x00000000      0x184 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_WriteStart
+                0x00000000       0x14 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_WriteStop
+                0x00000000       0x80 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_MultiReadStart
+                0x00000000      0x184 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_ReadStart
+                0x00000000       0x14 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurst_ReadStop
+                0x00000000       0x80 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_GenerateEvent
+                0x00000000       0xb8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_ConfigTI1Input
+                0x00000000       0x68 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_ReadCapturedValue
+                0x00000000      0x15c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PeriodElapsedCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMAPeriodElapsedCplt
+                0x00000000       0x16 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PeriodElapsedHalfCpltCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMAPeriodElapsedHalfCplt
+                0x00000000        0xa ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_DelayElapsedCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_CaptureCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMACaptureCplt
+                0x00000000       0x7a ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_CaptureHalfCpltCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMACaptureHalfCplt
+                0x00000000       0x38 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_PulseFinishedCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMADelayPulseCplt
+                0x00000000       0x6a ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_PulseFinishedHalfCpltCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMADelayPulseHalfCplt
+                0x00000000       0x38 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_TriggerCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IRQHandler
+                0x00000000      0x128 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMATriggerCplt
+                0x00000000       0x16 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_TriggerHalfCpltCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMATriggerHalfCplt
+                0x00000000        0xa ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_ErrorCallback
+                0x00000000        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_DMAError
+                0x00000000       0x58 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_GetActiveChannel
+                0x00000000        0x4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_GetChannelState
+                0x00000000       0xc0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_DMABurstState
+                0x00000000       0x4c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Base_Init
+                0x00000000      0x154 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Init
+                0x00000000      0x154 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Init
+                0x00000000      0x154 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_Init
+                0x00000000      0x164 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Init
+                0x00000000      0x22c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_ConfigChannel
+                0x00000000      0x1d4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_TI1_SetConfig
+                0x00000000       0x70 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_ConfigChannel
+                0x00000000      0x2a0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_ConfigChannel
+                0x00000000      0x2b0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_ETR_SetConfig
+                0x00000000       0x14 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_ConfigOCrefClear
+                0x00000000      0x150 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_ConfigClockSource
+                0x00000000      0x48c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_SlaveTimer_SetConfig.constprop.0
+                0x00000000      0x320 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_SlaveConfigSynchro_IT
+                0x00000000       0xcc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_SlaveConfigSynchro
+                0x00000000       0xcc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Start
+                0x00000000      0x168 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Stop
+                0x00000000      0x110 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Start_IT
+                0x00000000      0x198 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Stop_IT
+                0x00000000      0x148 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Start_DMA
+                0x00000000      0x250 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OC_Stop_DMA
+                0x00000000      0x158 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_Start_IT
+                0x00000000      0x198 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_Stop_IT
+                0x00000000      0x148 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_Start_DMA
+                0x00000000      0x250 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_Stop_DMA
+                0x00000000      0x158 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Start
+                0x00000000      0x184 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Stop
+                0x00000000       0xf4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Start_IT
+                0x00000000      0x1ac ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Stop_IT
+                0x00000000      0x12c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Start_DMA
+                0x00000000      0x28c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_IC_Stop_DMA
+                0x00000000      0x17c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_Start
+                0x00000000       0x78 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_Stop
+                0x00000000       0x7c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_Start_IT
+                0x00000000       0x88 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_OnePulse_Stop_IT
+                0x00000000       0x8c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Start
+                0x00000000       0xfc ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Stop
+                0x00000000       0xc0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Start_IT
+                0x00000000      0x130 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Stop_IT
+                0x00000000       0xf4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Start_DMA
+                0x00000000      0x204 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_Encoder_Stop_DMA
+                0x00000000      0x104 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .data          0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .bss           0x00000000        0x0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.DMA_CalcBaseAndBitshift
+                0x00000000       0x2c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .rodata.HAL_DMA_Init.str1.1
+                0x00000000       0x25 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_Init
+                0x00000000      0x254 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_DeInit
+                0x00000000       0xd0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_Start
+                0x00000000       0x74 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_Start_IT
+                0x00000000       0x9c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_Abort
+                0x00000000       0x7c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_Abort_IT
+                0x00000000       0x24 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_PollForTransfer
+                0x00000000      0x106 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_IRQHandler
+                0x00000000      0x17c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_RegisterCallback
+                0x00000000       0x4c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_UnRegisterCallback
+                0x00000000       0x60 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_GetState
+                0x00000000        0x6 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text.HAL_DMA_GetError
+                0x00000000        0x4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .rodata.flagBitshiftOffset.0
+                0x00000000        0x8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .comment       0x00000000       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .ARM.attributes
+                0x00000000       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_dma.o)
+ .text          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+ .text          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+ .text          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+ .text          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .ARM.extab     0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .eh_frame      0x00000000       0x28 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .text          0x00000000       0xa0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .debug_line_str
+                0x00000000       0xc9 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .debug_frame   0x00000000       0x44 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .ARM.attributes
+                0x00000000       0x22 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_ldivmod.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+ .text          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+ .ARM.extab.text.__udivmoddi4
+                0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+ .data          0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
+ .bss           0x00000000        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+CCMRAM           0x10000000         0x00010000         xrw
+RAM              0x20000000         0x00030000         xrw
+ROM              0x08000000         0x00100000         xr
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+LOAD ./out/user/objects/project/dts/fire_dtb.o
+START GROUP
+LOAD ./out/user/objects/target/lib/libapl.a
+LOAD ./out/user/objects/target/lib/libfml.a
+LOAD ./out/user/objects/target/lib/libbsl.a
+LOAD ./out/user/objects/target/lib/libosl.a
+LOAD ./out/user/objects/target/lib/libhal.a
+END GROUP
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libm.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a
+START GROUP
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a
+END GROUP
+START GROUP
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libnosys.a
+END GROUP
+START GROUP
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a
+LOAD ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libnosys.a
+END GROUP
+                0x20030000                        _estack = (ORIGIN (RAM) + LENGTH (RAM))
+                0x00000200                        _Min_Heap_Size = 0x200
+                0x00000400                        _Min_Stack_Size = 0x400
+
+.isr_vector     0x08000000      0x1ac
+                0x08000000                        . = ALIGN (0x4)
+ *(.isr_vector)
+ .isr_vector    0x08000000      0x1ac ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+                0x08000000                g_pfnVectors
+                0x080001ac                        . = ALIGN (0x4)
+
+.fw_version     0x080001ac       0x28
+                0x080001ac                        . = ALIGN (0x4)
+ *(.fw_version)
+ .fw_version    0x080001ac       0x28 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+                0x080001ac                g_fml_version_record
+                0x080001d4                        . = ALIGN (0x4)
+
+.text           0x080001e0     0x8818
+                0x080001e0                        . = ALIGN (0x4)
+ *(.text)
+ .text          0x080001e0       0x10 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+                0x080001e0                strlen
+ .text          0x080001f0       0x30 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+                0x080001f0                __aeabi_uldivmod
+ .text          0x08000220        0x4 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
+                0x08000220                __aeabi_idiv0
+                0x08000220                __aeabi_ldiv0
+ *(.text*)
+ .text.Reset_Handler
+                0x08000224       0x50 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+                0x08000224                Reset_Handler
+ .text._init    0x08000274        0x2 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+                0x08000274                _init
+ .text.Default_Handler
+                0x08000276        0x4 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+                0x08000276                RTC_Alarm_IRQHandler
+                0x08000276                HASH_RNG_IRQHandler
+                0x08000276                EXTI2_IRQHandler
+                0x08000276                TIM8_CC_IRQHandler
+                0x08000276                DebugMon_Handler
+                0x08000276                UART8_IRQHandler
+                0x08000276                SPI4_IRQHandler
+                0x08000276                TIM1_CC_IRQHandler
+                0x08000276                DMA2_Stream5_IRQHandler
+                0x08000276                DMA1_Stream5_IRQHandler
+                0x08000276                PVD_IRQHandler
+                0x08000276                SDIO_IRQHandler
+                0x08000276                TAMP_STAMP_IRQHandler
+                0x08000276                NMI_Handler
+                0x08000276                CAN2_RX1_IRQHandler
+                0x08000276                EXTI3_IRQHandler
+                0x08000276                TIM8_TRG_COM_TIM14_IRQHandler
+                0x08000276                TIM1_UP_TIM10_IRQHandler
+                0x08000276                TIM8_UP_TIM13_IRQHandler
+                0x08000276                I2C3_ER_IRQHandler
+                0x08000276                EXTI0_IRQHandler
+                0x08000276                I2C2_EV_IRQHandler
+                0x08000276                DMA1_Stream2_IRQHandler
+                0x08000276                CAN1_RX0_IRQHandler
+                0x08000276                FPU_IRQHandler
+                0x08000276                OTG_HS_WKUP_IRQHandler
+                0x08000276                LTDC_ER_IRQHandler
+                0x08000276                CAN2_SCE_IRQHandler
+                0x08000276                DMA2_Stream2_IRQHandler
+                0x08000276                SPI1_IRQHandler
+                0x08000276                TIM6_DAC_IRQHandler
+                0x08000276                TIM1_BRK_TIM9_IRQHandler
+                0x08000276                DCMI_IRQHandler
+                0x08000276                CAN2_RX0_IRQHandler
+                0x08000276                DMA2_Stream3_IRQHandler
+                0x08000276                USART6_IRQHandler
+                0x08000276                CAN1_RX1_IRQHandler
+                0x08000276                UART5_IRQHandler
+                0x08000276                DMA2_Stream0_IRQHandler
+                0x08000276                TIM4_IRQHandler
+                0x08000276                I2C1_EV_IRQHandler
+                0x08000276                DMA1_Stream6_IRQHandler
+                0x08000276                DMA1_Stream1_IRQHandler
+                0x08000276                UART4_IRQHandler
+                0x08000276                TIM3_IRQHandler
+                0x08000276                RCC_IRQHandler
+                0x08000276                TIM8_BRK_TIM12_IRQHandler
+                0x08000276                Default_Handler
+                0x08000276                EXTI15_10_IRQHandler
+                0x08000276                ADC_IRQHandler
+                0x08000276                DMA1_Stream7_IRQHandler
+                0x08000276                SPI5_IRQHandler
+                0x08000276                TIM7_IRQHandler
+                0x08000276                CAN2_TX_IRQHandler
+                0x08000276                TIM5_IRQHandler
+                0x08000276                DMA2_Stream7_IRQHandler
+                0x08000276                I2C3_EV_IRQHandler
+                0x08000276                EXTI9_5_IRQHandler
+                0x08000276                RTC_WKUP_IRQHandler
+                0x08000276                LTDC_IRQHandler
+                0x08000276                ETH_WKUP_IRQHandler
+                0x08000276                SPI2_IRQHandler
+                0x08000276                OTG_HS_EP1_IN_IRQHandler
+                0x08000276                DMA1_Stream0_IRQHandler
+                0x08000276                CAN1_TX_IRQHandler
+                0x08000276                EXTI4_IRQHandler
+                0x08000276                ETH_IRQHandler
+                0x08000276                OTG_HS_EP1_OUT_IRQHandler
+                0x08000276                WWDG_IRQHandler
+                0x08000276                SPI6_IRQHandler
+                0x08000276                TIM2_IRQHandler
+                0x08000276                OTG_FS_WKUP_IRQHandler
+                0x08000276                TIM1_TRG_COM_TIM11_IRQHandler
+                0x08000276                OTG_HS_IRQHandler
+                0x08000276                DMA2D_IRQHandler
+                0x08000276                EXTI1_IRQHandler
+                0x08000276                UART7_IRQHandler
+                0x08000276                USART2_IRQHandler
+                0x08000276                I2C2_ER_IRQHandler
+                0x08000276                DMA2_Stream1_IRQHandler
+                0x08000276                CAN1_SCE_IRQHandler
+                0x08000276                FLASH_IRQHandler
+                0x08000276                DMA2_Stream4_IRQHandler
+                0x08000276                OTG_FS_IRQHandler
+                0x08000276                SPI3_IRQHandler
+                0x08000276                DMA1_Stream4_IRQHandler
+                0x08000276                I2C1_ER_IRQHandler
+                0x08000276                FMC_IRQHandler
+                0x08000276                DMA2_Stream6_IRQHandler
+                0x08000276                SAI1_IRQHandler
+                0x08000276                DMA1_Stream3_IRQHandler
+ .text.apl_at_task
+                0x0800027a       0x1e ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .text.apl_at_register_task
+                0x08000298        0xc ./out/user/objects/target/lib/libapl.a(apl_at.o)
+                0x08000298                apl_at_register_task
+ .text.startup.apl_at_register_task_ctor
+                0x080002a4        0x4 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .text.apl_log_mod_puts
+                0x080002a8       0x30 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+                0x080002a8                apl_log_mod_puts
+ .text.apl_shell_task
+                0x080002d8       0x44 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .text.apl_shell_register_task
+                0x0800031c        0xc ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+                0x0800031c                apl_shell_register_task
+ .text.startup.apl_shell_register_task_ctor
+                0x08000328        0x4 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .text.apl_key_task
+                0x0800032c       0x98 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_log
+                0x080003c4       0x10 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_register_task
+                0x080003d4        0xc ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x080003d4                apl_key_register_task
+ .text.startup.apl_key_register_task_ctor
+                0x080003e0        0x4 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_screen_wake
+                0x080003e4        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x080003e4                apl_key_screen_wake
+ .text.apl_key_screen_home
+                0x080003e6        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x080003e6                apl_key_screen_home
+ .text.apl_key_notify_wake
+                0x080003e8       0x18 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x080003e8                apl_key_notify_wake
+ .text.apl_key_on_key1_short
+                0x08000400       0x20 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_screen_sleep
+                0x08000420        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x08000420                apl_key_screen_sleep
+ *fill*         0x08000422        0x2 
+ .text.apl_key_on_key1_long
+                0x08000424       0x24 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_screen_lock
+                0x08000448        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x08000448                apl_key_screen_lock
+ *fill*         0x0800044a        0x2 
+ .text.apl_key_on_key2_long
+                0x0800044c       0x2c ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_alarm_ack
+                0x08000478        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x08000478                apl_key_alarm_ack
+ *fill*         0x0800047a        0x2 
+ .text.apl_key_on_key2_short
+                0x0800047c       0x24 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_key_maintenance_request
+                0x080004a0        0x2 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x080004a0                apl_key_maintenance_request
+ *fill*         0x080004a2        0x2 
+ .text.apl_key_on_combo
+                0x080004a4       0x24 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .text.apl_led_delay_ms
+                0x080004c8       0x14 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .text.apl_led_task
+                0x080004dc       0x54 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .text.apl_led_register_task
+                0x08000530        0xc ./out/user/objects/target/lib/libapl.a(apl_led.o)
+                0x08000530                apl_led_register_task
+ .text.startup.apl_led_register_task_ctor
+                0x0800053c        0x4 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .text.apl_tpad_poll
+                0x08000540       0xbc ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+                0x08000540                apl_tpad_poll
+ .text.startup.main
+                0x080005fc       0x4c ./out/user/objects/target/lib/libapl.a(main.o)
+                0x080005fc                main
+ .text.apl_core_register_task
+                0x08000648       0x5c ./out/user/objects/target/lib/libapl.a(apl_core.o)
+                0x08000648                apl_core_register_task
+ .text.apl_core_init
+                0x080006a4        0x4 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+                0x080006a4                apl_core_init
+ .text.apl_core_start_tasks
+                0x080006a8       0x3c ./out/user/objects/target/lib/libapl.a(apl_core.o)
+                0x080006a8                apl_core_start_tasks
+ .text.at_trim  0x080006e4       0x38 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .text.at_u32_text.constprop.0
+                0x0800071c       0x34 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .text.at_equal
+                0x08000750       0x40 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .text.fml_at_init
+                0x08000790       0x14 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+                0x08000790                fml_at_init
+ .text.fml_at_poll
+                0x080007a4      0x2d4 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+                0x080007a4                fml_at_poll
+ .text.fml_vfs_util_text
+                0x08000a78       0x2c ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.fml_vfs_util_append
+                0x08000aa4       0x34 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.fml_vfs_util_u32
+                0x08000ad8       0x56 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ *fill*         0x08000b2e        0x2 
+ .text.shell_vfs_append_stat
+                0x08000b30       0x5c ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.shell_vfs_read_uart
+                0x08000b8c       0xc8 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.shell_prompt
+                0x08000c54       0x2c ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.shell_process_newline
+                0x08000c80      0x198 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.startup.fml_shell_vfs_register_ctor
+                0x08000e18       0x24 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .text.fml_shell_init
+                0x08000e3c       0x98 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+                0x08000e3c                fml_shell_init
+ .text.fml_shell_poll
+                0x08000ed4       0xe0 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+                0x08000ed4                fml_shell_poll
+ .text.shell_ls_entry
+                0x08000fb4       0x78 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .text.shell_is_dir
+                0x0800102c       0x56 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ *fill*         0x08001082        0x2 
+ .text.shell_write_node
+                0x08001084       0x98 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .text.shell_child_name.constprop.0
+                0x0800111c       0x64 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .text.fml_shell_cmd_help
+                0x08001180       0x94 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x08001180                fml_shell_cmd_help
+ .text.fml_shell_cmd_ls
+                0x08001214      0x144 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x08001214                fml_shell_cmd_ls
+ .text.fml_shell_read_node
+                0x08001358       0x7c ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x08001358                fml_shell_read_node
+ .text.fml_shell_cmd_pwd
+                0x080013d4       0x12 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x080013d4                fml_shell_cmd_pwd
+ *fill*         0x080013e6        0x2 
+ .text.fml_shell_cmd_cd
+                0x080013e8       0x54 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x080013e8                fml_shell_cmd_cd
+ .text.fml_shell_cmd_uname
+                0x0800143c       0x1c ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x0800143c                fml_shell_cmd_uname
+ .text.fml_shell_cmd_uptime
+                0x08001458       0x5c ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x08001458                fml_shell_cmd_uptime
+ .text.fml_shell_cmd_clear
+                0x080014b4        0xc ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x080014b4                fml_shell_cmd_clear
+ .text.fml_shell_cmd_echo
+                0x080014c0       0x58 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x080014c0                fml_shell_cmd_echo
+ .text.fml_shell_cmd_write_cmd
+                0x08001518       0x38 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+                0x08001518                fml_shell_cmd_write_cmd
+ .text.fml_shell_cwd
+                0x08001550        0x8 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001550                fml_shell_cwd
+ .text.fml_shell_cwd_set
+                0x08001558       0x28 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001558                fml_shell_cwd_set
+ .text.fml_shell_puts
+                0x08001580        0x4 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001580                fml_shell_puts
+ .text.fml_shell_crlf
+                0x08001584        0xc ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001584                fml_shell_crlf
+ .text.fml_shell_put_u32
+                0x08001590       0x50 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001590                fml_shell_put_u32
+ .text.fml_shell_streq
+                0x080015e0       0x28 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x080015e0                fml_shell_streq
+ .text.fml_shell_next_token
+                0x08001608       0x3c ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001608                fml_shell_next_token
+ .text.fml_shell_path_resolve
+                0x08001644       0xe4 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+                0x08001644                fml_shell_path_resolve
+ .text.shell_logcat_drain.constprop.0.isra.0
+                0x08001728       0x74 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .text.fml_shell_cmd_logcat
+                0x0800179c       0xd8 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+                0x0800179c                fml_shell_cmd_logcat
+ .text.fml_shell_logcat_active
+                0x08001874       0x10 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+                0x08001874                fml_shell_logcat_active
+ .text.fml_shell_logcat_poll
+                0x08001884       0x38 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+                0x08001884                fml_shell_logcat_poll
+ .text.fml_name_eq
+                0x080018bc       0x2c ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .text.fml_core_vfs_read_board
+                0x080018e8       0x30 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .text.fml_core_register_node
+                0x08001918       0x48 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+                0x08001918                fml_core_register_node
+ .text.fml_core_find_node
+                0x08001960       0x28 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+                0x08001960                fml_core_find_node
+ .text.fml_core_register_self
+                0x08001988        0xc ./out/user/objects/target/lib/libfml.a(fml_core.o)
+                0x08001988                fml_core_register_self
+ .text.startup.fml_core_register_self_ctor
+                0x08001994        0x4 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .text.fml_core_init_nodes
+                0x08001998       0x24 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+                0x08001998                fml_core_init_nodes
+ .text.fml_core_init
+                0x080019bc       0x68 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+                0x080019bc                fml_core_init
+ .text.startup.fml_core_vfs_register_ctor
+                0x08001a24        0xc ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .text.log_write
+                0x08001a30       0x9c ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.ring_drop
+                0x08001acc       0x24 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.fml_log_vfs_read
+                0x08001af0       0x2c ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.fml_log_puts.part.0
+                0x08001b1c       0x14 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.fml_log_puts
+                0x08001b30        0x8 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b30                fml_log_puts
+ .text.fml_log_put_dec
+                0x08001b38       0x44 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b38                fml_log_put_dec
+ .text.fml_log_set_level
+                0x08001b7c        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b7c                fml_log_set_level
+ .text.fml_log_get_level
+                0x08001b80        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b80                fml_log_get_level
+ .text.fml_log_level_name
+                0x08001b84       0x18 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b84                fml_log_level_name
+ .text.fml_log_mod_puts
+                0x08001b9c       0x30 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001b9c                fml_log_mod_puts
+ .text.fml_log_dump_ring
+                0x08001bcc       0x5c ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001bcc                fml_log_dump_ring
+ .text.fml_log_vfs_write
+                0x08001c28       0x50 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.fml_log_buffer_count
+                0x08001c78       0x18 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001c78                fml_log_buffer_count
+ .text.fml_log_buffer_lost
+                0x08001c90       0x18 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001c90                fml_log_buffer_lost
+ .text.fml_log_buffer_seq
+                0x08001ca8       0x18 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001ca8                fml_log_buffer_seq
+ .text.fml_log_buffer_pump
+                0x08001cc0       0x9c ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001cc0                fml_log_buffer_pump
+ .text.fml_log_buffer_clear
+                0x08001d5c       0x34 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001d5c                fml_log_buffer_clear
+ .text.fml_log_uptime_ms
+                0x08001d90        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001d90                fml_log_uptime_ms
+ .text.fml_log_startup_banner
+                0x08001d94       0xec ./out/user/objects/target/lib/libfml.a(fml_log.o)
+                0x08001d94                fml_log_startup_banner
+ .text.startup.fml_log_vfs_register_ctor
+                0x08001e80        0xc ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .text.fml_panic
+                0x08001e8c        0xe ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+                0x08001e8c                fml_panic
+ *fill*         0x08001e9a        0x2 
+ .text.sn_build
+                0x08001e9c       0x4c ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .text.fml_sn_text
+                0x08001ee8       0x14 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+                0x08001ee8                fml_sn_text
+ .text.sn_vfs_read
+                0x08001efc       0x34 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .text.startup.fml_sn_register_ctor
+                0x08001f30       0x14 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .text.fml_version_vfs_read
+                0x08001f44       0x34 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .text.fml_version_text
+                0x08001f78        0xc ./out/user/objects/target/lib/libfml.a(fml_version.o)
+                0x08001f78                fml_version_text
+ .text.startup.fml_version_vfs_register_ctor
+                0x08001f84        0xc ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .text.fml_beep_vfs_read
+                0x08001f90       0x26 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ *fill*         0x08001fb6        0x2 
+ .text.fml_beep_register_node
+                0x08001fb8        0xc ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x08001fb8                fml_beep_register_node
+ .text.startup.fml_beep_register_node_ctor
+                0x08001fc4        0x4 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .text.fml_beep_open
+                0x08001fc8       0x18 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x08001fc8                fml_beep_open
+ .text.fml_beep_handle_init
+                0x08001fe0       0x22 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x08001fe0                fml_beep_handle_init
+ .text.fml_beep_node_init
+                0x08002002        0x4 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .text.fml_beep_handle_set
+                0x08002006       0x22 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x08002006                fml_beep_handle_set
+ .text.fml_beep_vfs_write
+                0x08002028       0x42 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .text.fml_beep_handle_get
+                0x0800206a       0x18 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x0800206a                fml_beep_handle_get
+ .text.fml_beep_init
+                0x08002082        0xe ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+                0x08002082                fml_beep_init
+ .text.startup.fml_beep_vfs_register_ctor
+                0x08002090        0xc ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .text.poll_one_key
+                0x0800209c       0x54 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .text.fml_key_vfs_read
+                0x080020f0       0x58 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .text.fml_key_handle_init
+                0x08002148       0x3a ./out/user/objects/target/lib/libfml.a(fml_key.o)
+                0x08002148                fml_key_handle_init
+ .text.fml_key_handle_poll
+                0x08002182      0x132 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+                0x08002182                fml_key_handle_poll
+ .text.fml_key_register_node
+                0x080022b4        0xc ./out/user/objects/target/lib/libfml.a(fml_key.o)
+                0x080022b4                fml_key_register_node
+ .text.startup.fml_key_register_node_ctor
+                0x080022c0        0x4 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .text.fml_key_open
+                0x080022c4       0x18 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+                0x080022c4                fml_key_open
+ .text.startup.fml_key_vfs_register_ctor
+                0x080022dc       0x1c ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .text.fml_vfs_util_eq
+                0x080022f8       0x24 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_vfs_write_mode
+                0x0800231c       0x38 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_vfs_read_channel
+                0x08002354       0x84 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_dev_set_level
+                0x080023d8       0x24 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_effect_level.isra.0
+                0x080023fc       0x16 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_handle_init
+                0x08002412       0x22 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x08002412                fml_led_handle_init
+ .text.fml_led_handle_set_level
+                0x08002434       0x16 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x08002434                fml_led_handle_set_level
+ .text.fml_led_handle_set_manual_level
+                0x0800244a       0x16 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x0800244a                fml_led_handle_set_manual_level
+ .text.fml_led_vfs_write_channel
+                0x08002460       0x5e ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_handle_get_level
+                0x080024be       0x20 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x080024be                fml_led_handle_get_level
+ .text.fml_led_handle_manual_active
+                0x080024de        0xc ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x080024de                fml_led_handle_manual_active
+ *fill*         0x080024ea        0x2 
+ .text.fml_led_vfs_read_mode
+                0x080024ec       0x40 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_handle_release_manual
+                0x0800252c       0x10 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x0800252c                fml_led_handle_release_manual
+ .text.fml_led_handle_breathe
+                0x0800253c       0x72 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x0800253c                fml_led_handle_breathe
+ *fill*         0x080025ae        0x2 
+ .text.fml_led_handle_gradient
+                0x080025b0       0x6c ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x080025b0                fml_led_handle_gradient
+ .text.fml_led_handle_play
+                0x0800261c       0x3c ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x0800261c                fml_led_handle_play
+ .text.fml_led_register_node
+                0x08002658        0xc ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x08002658                fml_led_register_node
+ .text.startup.fml_led_register_node_ctor
+                0x08002664        0x4 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_led_open
+                0x08002668       0x18 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+                0x08002668                fml_led_open
+ .text.startup.fml_led_vfs_register_ctor
+                0x08002680       0x2c ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .text.fml_vfs_util_u32
+                0x080026ac       0x6c ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .text.startup.fml_tpad_vfs_register_ctor
+                0x08002718       0x24 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .text.fml_tpad_handle_init
+                0x0800273c       0x9c ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                0x0800273c                fml_tpad_handle_init
+ .text.fml_tpad_handle_read
+                0x080027d8       0xb2 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                0x080027d8                fml_tpad_handle_read
+ .text.fml_tpad_vfs_read
+                0x0800288a       0x50 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ *fill*         0x080028da        0x2 
+ .text.fml_tpad_register_node
+                0x080028dc        0xc ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                0x080028dc                fml_tpad_register_node
+ .text.startup.fml_tpad_register_node_ctor
+                0x080028e8        0x4 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .text.fml_tpad_open
+                0x080028ec       0x18 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                0x080028ec                fml_tpad_open
+ .text.fml_tpad_selftest
+                0x08002904       0x94 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+                0x08002904                fml_tpad_selftest
+ .text.fml_tpad_node_init
+                0x08002998        0xa ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .text.fml_vfs_util_text
+                0x080029a2       0x2c ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_vfs_util_append
+                0x080029ce       0x34 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_vfs_util_u32
+                0x08002a02       0x6c ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_eeprom_dev_init
+                0x08002a6e       0x2a ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.eeprom_present
+                0x08002a98       0x1c ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_eeprom_vfs_read
+                0x08002ab4      0x1b0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.startup.fml_eeprom_vfs_register_ctor
+                0x08002c64       0x1c ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_eeprom_handle_init
+                0x08002c80        0xc ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+                0x08002c80                fml_eeprom_handle_init
+ .text.fml_eeprom_register_node
+                0x08002c8c        0xc ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+                0x08002c8c                fml_eeprom_register_node
+ .text.startup.fml_eeprom_register_node_ctor
+                0x08002c98        0x4 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_eeprom_open
+                0x08002c9c       0x18 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+                0x08002c9c                fml_eeprom_open
+ .text.fml_eeprom_selftest
+                0x08002cb4       0xb0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+                0x08002cb4                fml_eeprom_selftest
+ .text.fml_eeprom_node_init
+                0x08002d64        0xa ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .text.fml_vfs_path_eq
+                0x08002d6e       0x26 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .text.fml_vfs_register
+                0x08002d94       0x94 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002d94                fml_vfs_register
+ .text.fml_vfs_lookup
+                0x08002e28       0x38 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002e28                fml_vfs_lookup
+ .text.fml_vfs_count
+                0x08002e60        0xc ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002e60                fml_vfs_count
+ .text.fml_vfs_register_errors
+                0x08002e6c        0xc ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002e6c                fml_vfs_register_errors
+ .text.fml_vfs_at
+                0x08002e78       0x1c ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002e78                fml_vfs_at
+ .text.fml_vfs_read
+                0x08002e94       0x2c ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002e94                fml_vfs_read
+ .text.fml_vfs_write
+                0x08002ec0       0x16 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+                0x08002ec0                fml_vfs_write
+ *fill*         0x08002ed6        0x2 
+ .text.serial_clk_enable
+                0x08002ed8       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .text.bsl_serial_write_bytes
+                0x08002efc       0x1c ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002efc                bsl_serial_write_bytes
+ .text.USART1_IRQHandler
+                0x08002f18        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f18                USART1_IRQHandler
+ .text.bsl_serial_init
+                0x08002f24       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f24                bsl_serial_init
+ .text.bsl_serial_label
+                0x08002f48        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f48                bsl_serial_label
+ .text.bsl_serial_baud
+                0x08002f50        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f50                bsl_serial_baud
+ .text.bsl_serial_set_log_enabled
+                0x08002f5c       0x10 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f5c                bsl_serial_set_log_enabled
+ .text.bsl_serial_log_enabled
+                0x08002f6c       0x10 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f6c                bsl_serial_log_enabled
+ .text.bsl_serial_set_log_level
+                0x08002f7c        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f7c                bsl_serial_set_log_level
+ .text.bsl_serial_log_level
+                0x08002f80        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f80                bsl_serial_log_level
+ .text.bsl_serial_write
+                0x08002f84       0x1c ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002f84                bsl_serial_write
+ .text.bsl_serial_write_bytes_raw
+                0x08002fa0       0x10 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fa0                bsl_serial_write_bytes_raw
+ .text.bsl_serial_write_raw
+                0x08002fb0       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fb0                bsl_serial_write_raw
+ .text.bsl_serial_read_byte
+                0x08002fc8        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fc8                bsl_serial_read_byte
+ .text.bsl_serial_rx_dropped
+                0x08002fd4        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fd4                bsl_serial_rx_dropped
+ .text.bsl_serial_rx_errors
+                0x08002fe0        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fe0                bsl_serial_rx_errors
+ .text.bsl_serial_tx_dropped
+                0x08002fec        0xc ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+                0x08002fec                bsl_serial_tx_dropped
+ .text.shell_clk_enable
+                0x08002ff8       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .text.USART3_IRQHandler
+                0x0800301c        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x0800301c                USART3_IRQHandler
+ .text.bsl_shell_init
+                0x08003028       0x3c ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x08003028                bsl_shell_init
+ .text.bsl_shell_label
+                0x08003064        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x08003064                bsl_shell_label
+ .text.bsl_shell_baud
+                0x0800306c        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x0800306c                bsl_shell_baud
+ .text.bsl_shell_pins
+                0x08003078        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x08003078                bsl_shell_pins
+ .text.bsl_shell_write
+                0x08003080       0x10 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x08003080                bsl_shell_write
+ .text.bsl_shell_write_bytes
+                0x08003090       0x10 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x08003090                bsl_shell_write_bytes
+ .text.bsl_shell_read_byte
+                0x080030a0        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x080030a0                bsl_shell_read_byte
+ .text.bsl_shell_rx_dropped
+                0x080030ac        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x080030ac                bsl_shell_rx_dropped
+ .text.bsl_shell_rx_errors
+                0x080030b8        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x080030b8                bsl_shell_rx_errors
+ .text.bsl_shell_tx_dropped
+                0x080030c4        0xc ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+                0x080030c4                bsl_shell_tx_dropped
+ .text.tx_push.isra.0
+                0x080030d0       0xbc ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .text.bsl_uart_bind
+                0x0800318c       0x26 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x0800318c                bsl_uart_bind
+ .text.bsl_uart_open
+                0x080031b2       0xb0 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x080031b2                bsl_uart_open
+ .text.bsl_uart_irq
+                0x08003262       0x9c ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x08003262                bsl_uart_irq
+ .text.bsl_uart_puts
+                0x080032fe       0x2a ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x080032fe                bsl_uart_puts
+ .text.bsl_uart_write_bytes
+                0x08003328       0x22 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x08003328                bsl_uart_write_bytes
+ .text.bsl_uart_write_raw
+                0x0800334a       0xd4 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x0800334a                bsl_uart_write_raw
+ .text.bsl_uart_read_byte
+                0x0800341e       0x3a ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x0800341e                bsl_uart_read_byte
+ .text.bsl_uart_rx_dropped
+                0x08003458        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x08003458                bsl_uart_rx_dropped
+ .text.bsl_uart_rx_errors
+                0x08003460        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x08003460                bsl_uart_rx_errors
+ .text.bsl_uart_tx_dropped
+                0x08003468        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+                0x08003468                bsl_uart_tx_dropped
+ .text.pin_text
+                0x08003470       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .text.bsl_uart_pins_text
+                0x080034a4       0x9c ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+                0x080034a4                bsl_uart_pins_text
+ .text.bsl_uart_port_attach
+                0x08003540      0x194 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+                0x08003540                bsl_uart_port_attach
+ .text.bsl_clock_board_facts
+                0x080036d4       0x78 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+                0x080036d4                bsl_clock_board_facts
+ .text.bsl_clock_check
+                0x0800374c       0x48 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+                0x0800374c                bsl_clock_check
+ .text.bsl_name_eq
+                0x08003794       0x2c ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .text.bsl_core_register_node
+                0x080037c0       0x48 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x080037c0                bsl_core_register_node
+ .text.bsl_core_find_node
+                0x08003808       0x28 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x08003808                bsl_core_find_node
+ .text.startup.bsl_core_register_self
+                0x08003830        0xc ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .text.bsl_core_open
+                0x0800383c       0x1c ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x0800383c                bsl_core_open
+ .text.bsl_core_handle_init
+                0x08003858       0x28 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x08003858                bsl_core_handle_init
+ .text.bsl_core_handle_peripheral_init
+                0x08003880       0x2c ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x08003880                bsl_core_handle_peripheral_init
+ .text.bsl_core_init
+                0x080038ac        0xe ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x080038ac                bsl_core_init
+ .text.bsl_core_peripheral_init
+                0x080038ba        0xe ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x080038ba                bsl_core_peripheral_init
+ .text.fdt_be32
+                0x080038c8        0x6 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ *fill*         0x080038ce        0x2 
+ .text.fdt_after_name
+                0x080038d0       0x3c ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .text.fdt_node_in_bounds
+                0x0800390c       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .text.fdt_streq
+                0x08003930       0x2e ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ *fill*         0x0800395e        0x2 
+ .text.fdt_find_prop.constprop.0
+                0x08003960       0xb0 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .text.bsl_fdt_init
+                0x08003a10      0x1cc ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003a10                bsl_fdt_init
+ .text.bsl_fdt_find
+                0x08003bdc      0x118 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003bdc                bsl_fdt_find
+ .text.bsl_fdt_child
+                0x08003cf4       0xa8 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003cf4                bsl_fdt_child
+ .text.bsl_fdt_child_count
+                0x08003d9c       0x98 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003d9c                bsl_fdt_child_count
+ .text.bsl_fdt_prop_u32
+                0x08003e34       0x2c ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003e34                bsl_fdt_prop_u32
+ .text.bsl_fdt_prop_string
+                0x08003e60       0x2c ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003e60                bsl_fdt_prop_string
+ .text.bsl_fdt_prop_cells
+                0x08003e8c       0x4e ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003e8c                bsl_fdt_prop_cells
+ *fill*         0x08003eda        0x2 
+ .text.bsl_fdt_node_name
+                0x08003edc       0x44 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003edc                bsl_fdt_node_name
+ .text.bsl_fdt_prop_flag
+                0x08003f20       0x2c ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003f20                bsl_fdt_prop_flag
+ .text.bsl_fdt_by_phandle
+                0x08003f4c       0xe0 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+                0x08003f4c                bsl_fdt_by_phandle
+ .text.bsl_log_mod_puts
+                0x0800402c       0x30 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+                0x0800402c                bsl_log_mod_puts
+ .text.bsl_uid_read
+                0x0800405c       0x1c ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+                0x0800405c                bsl_uid_read
+ .text.beep_write_logical
+                0x08004078       0x20 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .text.bsl_beep_register_node
+                0x08004098        0xc ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+                0x08004098                bsl_beep_register_node
+ .text.startup.bsl_beep_register_node_ctor
+                0x080040a4        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .text.bsl_beep_open
+                0x080040a8       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+                0x080040a8                bsl_beep_open
+ .text.bsl_beep_handle_init
+                0x080040c0       0xf0 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+                0x080040c0                bsl_beep_handle_init
+ .text.bsl_beep_handle_set
+                0x080041b0       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+                0x080041b0                bsl_beep_handle_set
+ .text.bsl_eeprom_handle_probe
+                0x080041e4       0x1a ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x080041e4                bsl_eeprom_handle_probe
+ .text.bsl_eeprom_handle_read
+                0x080041fe       0x56 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x080041fe                bsl_eeprom_handle_read
+ .text.bsl_eeprom_handle_write
+                0x08004254       0xa8 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x08004254                bsl_eeprom_handle_write
+ .text.bsl_eeprom_handle_size
+                0x080042fc        0xe ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x080042fc                bsl_eeprom_handle_size
+ *fill*         0x0800430a        0x2 
+ .text.bsl_eeprom_handle_model
+                0x0800430c       0x14 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x0800430c                bsl_eeprom_handle_model
+ .text.bsl_eeprom_register_node
+                0x08004320        0xc ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x08004320                bsl_eeprom_register_node
+ .text.startup.bsl_eeprom_register_node_ctor
+                0x0800432c        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .text.bsl_eeprom_open
+                0x08004330       0x20 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x08004330                bsl_eeprom_open
+ .text.bsl_eeprom_handle_init
+                0x08004350      0x17c ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+                0x08004350                bsl_eeprom_handle_init
+ .text.key_slot_from_name
+                0x080044cc       0x54 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .text.bsl_key_register_node
+                0x08004520        0xc ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+                0x08004520                bsl_key_register_node
+ .text.startup.bsl_key_register_node_ctor
+                0x0800452c        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .text.bsl_key_open
+                0x08004530       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+                0x08004530                bsl_key_open
+ .text.bsl_key_handle_init
+                0x08004548      0x1e0 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+                0x08004548                bsl_key_handle_init
+ .text.bsl_key_handle_read
+                0x08004728       0x74 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+                0x08004728                bsl_key_handle_read
+ .text.channel_to_hal
+                0x0800479c       0x12 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .text.led_name_matches
+                0x080047ae       0x28 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ *fill*         0x080047d6        0x2 
+ .text.ccr_from_level.isra.0
+                0x080047d8       0x38 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .text.bsl_led_handle_init
+                0x08004810      0x3d8 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+                0x08004810                bsl_led_handle_init
+ .text.bsl_led_handle_set_level
+                0x08004be8       0x94 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+                0x08004be8                bsl_led_handle_set_level
+ .text.bsl_led_register_node
+                0x08004c7c        0xc ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+                0x08004c7c                bsl_led_register_node
+ .text.startup.bsl_led_register_node_ctor
+                0x08004c88        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .text.bsl_led_open
+                0x08004c8c       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+                0x08004c8c                bsl_led_open
+ .text.pin_to_capture
+                0x08004ca4       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .text.bsl_tpad_register_node
+                0x08004cc8        0xc ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+                0x08004cc8                bsl_tpad_register_node
+ .text.startup.bsl_tpad_register_node_ctor
+                0x08004cd4        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .text.bsl_tpad_open
+                0x08004cd8       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+                0x08004cd8                bsl_tpad_open
+ .text.bsl_tpad_handle_init
+                0x08004cf0      0x1a4 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+                0x08004cf0                bsl_tpad_handle_init
+ .text.bsl_tpad_handle_sample
+                0x08004e94       0xc0 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+                0x08004e94                bsl_tpad_handle_sample
+ .text.bsl_gpio_clock_enable
+                0x08004f54      0x198 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                0x08004f54                bsl_gpio_clock_enable
+ .text.bsl_gpio_port_from_base
+                0x080050ec       0x74 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                0x080050ec                bsl_gpio_port_from_base
+ .text.bsl_gpio_output
+                0x08005160       0x1a ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                0x08005160                bsl_gpio_output
+ .text.bsl_gpio_input
+                0x0800517a       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                0x0800517a                bsl_gpio_input
+ .text.bsl_gpio_alternate
+                0x0800519e       0x1c ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+                0x0800519e                bsl_gpio_alternate
+ .text.i2c_sda_write
+                0x080051ba        0xa ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.i2c_scl_write
+                0x080051c4        0xa ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ *fill*         0x080051ce        0x2 
+ .text.bsl_i2c_delay_us.part.0
+                0x080051d0       0x40 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.bsl_i2c_delay_us
+                0x08005210        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x08005210                bsl_i2c_delay_us
+ .text.i2c_start
+                0x08005218       0x50 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.i2c_write_byte
+                0x08005268       0x76 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.i2c_stop
+                0x080052de       0x30 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.bsl_i2c_handle_xfer
+                0x0800530e      0x16c ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x0800530e                bsl_i2c_handle_xfer
+ .text.bsl_i2c_handle_probe
+                0x0800547a       0x50 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x0800547a                bsl_i2c_handle_probe
+ *fill*         0x080054ca        0x2 
+ .text.bsl_i2c_register_node
+                0x080054cc        0xc ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x080054cc                bsl_i2c_register_node
+ .text.startup.bsl_i2c_register_node_ctor
+                0x080054d8        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .text.bsl_i2c_open
+                0x080054dc       0x20 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x080054dc                bsl_i2c_open
+ .text.bsl_i2c_handle_init
+                0x080054fc      0x140 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x080054fc                bsl_i2c_handle_init
+ .text.osl_boot_stage_is_fail
+                0x0800563c       0x14 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .text.stack_guard_check
+                0x08005650       0x1c ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .text.hal_time_base_init
+                0x0800566c       0x2c ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .text.iwdg_wait_sync.isra.0
+                0x08005698       0x28 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .text.osl_boot_stage_note
+                0x080056c0       0x24 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x080056c0                osl_boot_stage_note
+ .text.osl_reset_cause_capture
+                0x080056e4       0x70 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x080056e4                osl_reset_cause_capture
+ .text.osl_watchdog_feed
+                0x08005754       0x10 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x08005754                osl_watchdog_feed
+ .text.osl_watchdog_relax
+                0x08005764       0x34 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x08005764                osl_watchdog_relax
+ .text.osl_tick_ms_align
+                0x08005798       0x3c ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x08005798                osl_tick_ms_align
+ .text.osl_tick_ms_advance
+                0x080057d4       0x14 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x080057d4                osl_tick_ms_advance
+ .text.vApplicationTickHook
+                0x080057e8      0x110 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x080057e8                vApplicationTickHook
+ .text.HAL_InitTick
+                0x080058f8       0x12 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x080058f8                HAL_InitTick
+ *fill*         0x0800590a        0x2 
+ .text.HAL_GetTick
+                0x0800590c       0x54 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x0800590c                HAL_GetTick
+ .text.osl_health_init
+                0x08005960       0x30 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x08005960                osl_health_init
+ .text.osl_health_stack_mark
+                0x08005990       0x30 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x08005990                osl_health_stack_mark
+ .text.osl_log_append.part.0
+                0x080059c0       0x22 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ *fill*         0x080059e2        0x2 
+ .text.osl_log_line_build.part.0
+                0x080059e4       0xd8 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .text.osl_log_line_build
+                0x08005abc       0x16 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+                0x08005abc                osl_log_line_build
+ *fill*         0x08005ad2        0x2 
+ .text.osl_log_mod_puts
+                0x08005ad4       0x2c ./out/user/objects/target/lib/libosl.a(osl_log.o)
+                0x08005ad4                osl_log_mod_puts
+ .text._sbrk    0x08005b00       0x54 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                0x08005b00                _sbrk
+ .text.__malloc_lock
+                0x08005b54       0x1c ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                0x08005b54                __malloc_lock
+ .text.osl_debug_uart_set_writer
+                0x08005b70        0xc ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                0x08005b70                osl_debug_uart_set_writer
+ .text.osl_debug_uart_write
+                0x08005b7c       0x10 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                0x08005b7c                osl_debug_uart_write
+ .text._write   0x08005b8c       0x30 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+                0x08005b8c                _write
+ .text.vApplicationGetIdleTaskMemory
+                0x08005bbc       0x18 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005bbc                vApplicationGetIdleTaskMemory
+ .text.osl_thread_create
+                0x08005bd4       0x64 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005bd4                osl_thread_create
+ .text.osl_thread_delay_until
+                0x08005c38       0x18 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c38                osl_thread_delay_until
+ .text.osl_thread_delay_ms
+                0x08005c50        0x4 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c50                osl_thread_delay_ms
+ .text.osl_tick_now
+                0x08005c54        0x4 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c54                osl_tick_now
+ .text.osl_scheduler_start
+                0x08005c58        0xe ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c58                osl_scheduler_start
+ .text.osl_thread_stack_high_watermark
+                0x08005c66       0x1a ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c66                osl_thread_stack_high_watermark
+ .text.osl_critical_enter
+                0x08005c80        0x8 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c80                osl_critical_enter
+ .text.osl_critical_exit
+                0x08005c88        0x6 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+                0x08005c88                osl_critical_exit
+ *fill*         0x08005c8e        0x2 
+ .text.panic_delay_ms
+                0x08005c90       0x88 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .text.panic_leds
+                0x08005d18       0xac ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .text.osl_panic_report
+                0x08005dc4      0x15c ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+                0x08005dc4                osl_panic_report
+ .text.panic_assert_from
+                0x08005f20       0x30 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .text.vApplicationStackOverflowHook
+                0x08005f50       0x20 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+                0x08005f50                vApplicationStackOverflowHook
+ .text.vAssertFailed
+                0x08005f70        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+                0x08005f70                vAssertFailed
+ .text.assert_failed
+                0x08005f76        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+                0x08005f76                assert_failed
+ .text.osl_panic_mask_all_irqs
+                0x08005f7c       0x34 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08005f7c                osl_panic_mask_all_irqs
+ .text.osl_fault_monitor_init
+                0x08005fb0       0x18 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08005fb0                osl_fault_monitor_init
+ .text.fault_entry_stub
+                0x08005fc8        0xe ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08005fc8                fault_entry_stub
+ *fill*         0x08005fd6        0x2 
+ .text.fault_report
+                0x08005fd8       0x9c ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .text.HardFault_Handler
+                0x08006074        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08006074                HardFault_Handler
+ .text.MemManage_Handler
+                0x0800607a        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x0800607a                MemManage_Handler
+ .text.BusFault_Handler
+                0x08006080        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08006080                BusFault_Handler
+ .text.UsageFault_Handler
+                0x08006086        0x6 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x08006086                UsageFault_Handler
+ .text.UnhandledIRQ_Handler
+                0x0800608c       0x48 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x0800608c                UnhandledIRQ_Handler
+ .text.osl_panic_stack_guard_report
+                0x080060d4       0x18 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+                0x080060d4                osl_panic_stack_guard_report
+ .text.osl_panic_record_note
+                0x080060ec       0xa0 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+                0x080060ec                osl_panic_record_note
+ .text.osl_panic_record_clear_fault_scene
+                0x0800618c       0x2c ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+                0x0800618c                osl_panic_record_clear_fault_scene
+ .text.osl_panic_record_copy_task_name
+                0x080061b8       0x34 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+                0x080061b8                osl_panic_record_copy_task_name
+ .text.vPortFree
+                0x080061ec       0xd0 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+                0x080061ec                vPortFree
+ .text.xPortGetMinimumEverFreeHeapSize
+                0x080062bc        0xc ./out/user/objects/target/lib/libosl.a(heap_4.o)
+                0x080062bc                xPortGetMinimumEverFreeHeapSize
+ *fill*         0x080062c8        0x8 
+ .text.SVC_Handler
+                0x080062d0       0x24 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x080062d0                SVC_Handler
+ .text.prvPortStartFirstTask
+                0x080062f4       0x28 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ *fill*         0x0800631c        0x4 
+ .text.PendSV_Handler
+                0x08006320       0x64 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x08006320                PendSV_Handler
+ .text.vPortEnableVFP
+                0x08006384       0x14 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .text.prvTaskExitError
+                0x08006398       0x3c ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .text.pxPortInitialiseStack
+                0x080063d4       0x2c ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x080063d4                pxPortInitialiseStack
+ .text.vPortEnterCritical
+                0x08006400       0x40 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x08006400                vPortEnterCritical
+ .text.vPortExitCritical
+                0x08006440       0x28 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x08006440                vPortExitCritical
+ .text.SysTick_Handler
+                0x08006468       0x2c ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x08006468                SysTick_Handler
+ .text.vPortSetupTimerInterrupt
+                0x08006494       0x24 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x08006494                vPortSetupTimerInterrupt
+ .text.xPortStartScheduler
+                0x080064b8      0x138 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+                0x080064b8                xPortStartScheduler
+ .text.prvAddNewTaskToReadyList
+                0x080065f0      0x110 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvAddCurrentTaskToDelayedList
+                0x08006700       0xac ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvResetNextTaskUnblockTime
+                0x080067ac       0x24 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvDeleteTCB
+                0x080067d0       0x34 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvCheckTasksWaitingTermination
+                0x08006804       0x40 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvIdleTask
+                0x08006844       0x28 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.prvInitialiseNewTask.constprop.0
+                0x0800686c       0x8c ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .text.xTaskCreateStatic
+                0x080068f8       0x78 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x080068f8                xTaskCreateStatic
+ .text.vTaskStartScheduler
+                0x08006970       0x8c ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006970                vTaskStartScheduler
+ .text.vTaskSuspendAll
+                0x080069fc       0x10 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x080069fc                vTaskSuspendAll
+ .text.xTaskGetTickCount
+                0x08006a0c        0xc ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006a0c                xTaskGetTickCount
+ .text.pcTaskGetName
+                0x08006a18       0x20 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006a18                pcTaskGetName
+ .text.xTaskIncrementTick
+                0x08006a38      0x19c ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006a38                xTaskIncrementTick
+ .text.xTaskResumeAll
+                0x08006bd4      0x15c ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006bd4                xTaskResumeAll
+ .text.xTaskDelayUntil
+                0x08006d30       0x80 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006d30                xTaskDelayUntil
+ .text.vTaskDelay
+                0x08006db0       0x48 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006db0                vTaskDelay
+ .text.vTaskSwitchContext
+                0x08006df8       0xa0 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006df8                vTaskSwitchContext
+ .text.uxTaskGetStackHighWaterMark
+                0x08006e98       0x1c ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006e98                uxTaskGetStackHighWaterMark
+ .text.xTaskGetCurrentTaskHandle
+                0x08006eb4        0xc ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006eb4                xTaskGetCurrentTaskHandle
+ .text.xTaskGetSchedulerState
+                0x08006ec0       0x20 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x08006ec0                xTaskGetSchedulerState
+ .text.vListInitialise
+                0x08006ee0       0x16 ./out/user/objects/target/lib/libosl.a(list.o)
+                0x08006ee0                vListInitialise
+ .text.vListInitialiseItem
+                0x08006ef6        0x6 ./out/user/objects/target/lib/libosl.a(list.o)
+                0x08006ef6                vListInitialiseItem
+ .text.vListInsert
+                0x08006efc       0x2e ./out/user/objects/target/lib/libosl.a(list.o)
+                0x08006efc                vListInsert
+ .text.uxListRemove
+                0x08006f2a       0x1e ./out/user/objects/target/lib/libosl.a(list.o)
+                0x08006f2a                uxListRemove
+ .text.SystemInit
+                0x08006f48       0x14 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+                0x08006f48                SystemInit
+ .text.hal_log_write
+                0x08006f5c       0x24 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .text.hal_log_set_writer
+                0x08006f80        0xc ./out/user/objects/target/lib/libhal.a(hal_log.o)
+                0x08006f80                hal_log_set_writer
+ .text.hal_log_set_level
+                0x08006f8c       0x10 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+                0x08006f8c                hal_log_set_level
+ .text.hal_log_level
+                0x08006f9c        0xc ./out/user/objects/target/lib/libhal.a(hal_log.o)
+                0x08006f9c                hal_log_level
+ .text.hal_log_level_allows
+                0x08006fa8       0x14 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+                0x08006fa8                hal_log_level_allows
+ .text.hal_log_mod_puts
+                0x08006fbc       0x4c ./out/user/objects/target/lib/libhal.a(hal_log.o)
+                0x08006fbc                hal_log_mod_puts
+ .text.HAL_MspInit
+                0x08007008        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+                0x08007008                HAL_MspInit
+ *fill*         0x0800700a        0x2 
+ .text.HAL_Init
+                0x0800700c       0xf0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+                0x0800700c                HAL_Init
+ .text.HAL_NVIC_SetPriorityGrouping
+                0x080070fc       0x3c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+                0x080070fc                HAL_NVIC_SetPriorityGrouping
+ .text.HAL_NVIC_SetPriority
+                0x08007138       0x84 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+                0x08007138                HAL_NVIC_SetPriority
+ .text.HAL_NVIC_EnableIRQ
+                0x080071bc       0x28 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+                0x080071bc                HAL_NVIC_EnableIRQ
+ .text.HAL_NVIC_ClearPendingIRQ
+                0x080071e4       0x2c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+                0x080071e4                HAL_NVIC_ClearPendingIRQ
+ .text.HAL_GPIO_Init
+                0x08007210      0x2c4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+                0x08007210                HAL_GPIO_Init
+ .text.HAL_GPIO_ReadPin
+                0x080074d4       0x24 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+                0x080074d4                HAL_GPIO_ReadPin
+ .text.HAL_GPIO_WritePin
+                0x080074f8       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+                0x080074f8                HAL_GPIO_WritePin
+ .text.HAL_RCC_OscConfig
+                0x0800752c      0x44c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                0x0800752c                HAL_RCC_OscConfig
+ .text.HAL_RCC_GetSysClockFreq
+                0x08007978       0x5c ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                0x08007978                HAL_RCC_GetSysClockFreq
+ .text.HAL_RCC_ClockConfig
+                0x080079d4      0x1e8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                0x080079d4                HAL_RCC_ClockConfig
+ .text.HAL_RCC_GetPCLK1Freq
+                0x08007bbc       0x20 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                0x08007bbc                HAL_RCC_GetPCLK1Freq
+ .text.HAL_RCC_GetPCLK2Freq
+                0x08007bdc       0x20 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+                0x08007bdc                HAL_RCC_GetPCLK2Freq
+ .text.TIM_OC1_SetConfig
+                0x08007bfc       0xa0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_OC3_SetConfig
+                0x08007c9c       0xa4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.TIM_OC4_SetConfig
+                0x08007d40       0x70 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .text.HAL_TIM_PWM_MspInit
+                0x08007db0        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08007db0                HAL_TIM_PWM_MspInit
+ .text.HAL_TIM_PWM_MspDeInit
+                0x08007db2        0x2 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08007db2                HAL_TIM_PWM_MspDeInit
+ .text.HAL_TIM_PWM_DeInit
+                0x08007db4       0xe0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08007db4                HAL_TIM_PWM_DeInit
+ .text.TIM_Base_SetConfig
+                0x08007e94       0xa8 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08007e94                TIM_Base_SetConfig
+ .text.HAL_TIM_PWM_Init
+                0x08007f3c      0x154 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08007f3c                HAL_TIM_PWM_Init
+ .text.TIM_OC2_SetConfig
+                0x08008090       0xa4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08008090                TIM_OC2_SetConfig
+ .text.HAL_TIM_PWM_ConfigChannel
+                0x08008134      0x248 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08008134                HAL_TIM_PWM_ConfigChannel
+ .text.TIM_CCxChannelCmd
+                0x0800837c       0xb0 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x0800837c                TIM_CCxChannelCmd
+ .text.HAL_TIM_PWM_Start
+                0x0800842c      0x168 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x0800842c                HAL_TIM_PWM_Start
+ .text.HAL_TIM_PWM_Stop
+                0x08008594      0x110 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08008594                HAL_TIM_PWM_Stop
+ .text.memset   0x080086a4       0x10 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+                0x080086a4                memset
+ .text.strncmp  0x080086b4       0x24 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+                0x080086b4                strncmp
+ .text.__libc_init_array
+                0x080086d8       0x48 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+                0x080086d8                __libc_init_array
+ .text.memcpy   0x08008720       0x1c ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+                0x08008720                memcpy
+ .text.__udivmoddi4
+                0x0800873c      0x2bc ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+                0x0800873c                __udivmoddi4
+ *(.glue_7)
+ .glue_7        0x080089f8        0x0 linker stubs
+ *(.glue_7t)
+ .glue_7t       0x080089f8        0x0 linker stubs
+ *(.eh_frame)
+ *(.init)
+ *(.fini)
+                0x080089f8                        . = ALIGN (0x4)
+                0x080089f8                        _etext = .
+
+.vfp11_veneer   0x080089f8        0x0
+ .vfp11_veneer  0x080089f8        0x0 linker stubs
+
+.v4_bx          0x080089f8        0x0
+ .v4_bx         0x080089f8        0x0 linker stubs
+
+.iplt           0x080089f8        0x0
+ .iplt          0x080089f8        0x0 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+
+.rodata         0x080089f8     0x1430
+                0x080089f8                        . = ALIGN (0x4)
+ *(.rodata)
+ *(.rodata*)
+ .rodata.str1.1
+                0x080089f8      0xff8 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+                                  0x3 (size before relaxing)
+ .rodata.apl_log_mod_puts.str1.1
+                0x080099f0        0x4 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .rodata.apl_shell_task.str1.1
+                0x080099f0       0x21 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .rodata.apl_key_log.str1.1
+                0x080099f0        0x4 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.apl_key_on_key1_short.str1.1
+                0x080099f0       0x1a ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.apl_key_on_key1_long.str1.1
+                0x080099f0       0x1a ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.apl_key_on_key2_long.str1.1
+                0x080099f0       0x20 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.apl_key_on_key2_short.str1.1
+                0x080099f0       0x18 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.apl_key_on_combo.str1.1
+                0x080099f0       0x20 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.s_apl_key_actions
+                0x080099f0       0x18 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .rodata.str1.1
+                0x08009a08        0x4 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .rodata.apl_tpad_poll.str1.1
+                0x08009a08       0x62 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .rodata.at_u32_text.constprop.0.str1.1
+                0x08009a08        0x1 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .rodata.fml_at_poll.str1.1
+                0x08009a08      0x130 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .rodata.shell_vfs_append_stat.str1.1
+                0x08009a08        0x4 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.shell_vfs_read_uart.str1.1
+                0x08009a08       0x1c ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.shell_prompt.str1.1
+                0x08009a08        0x5 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.shell_process_newline.str1.1
+                0x08009a08       0x8c ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.fml_shell_init.str1.1
+                0x08009a08       0x87 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.fml_shell_poll.str1.1
+                0x08009a08       0x19 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.str1.1
+                0x08009a08       0x73 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.s_fml_shell_vfs_uart_nodes
+                0x08009a08       0x60 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .rodata.shell_ls_entry.str1.1
+                0x08009a68       0x1a ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.shell_write_node.str1.1
+                0x08009a68       0x58 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_help.str1.1
+                0x08009a68      0x1e4 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_ls.str1.1
+                0x08009a68        0x2 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_read_node.str1.1
+                0x08009a68       0x1b ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_cd.str1.1
+                0x08009a68       0x37 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_uname.str1.1
+                0x08009a68       0x14 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_uptime.str1.1
+                0x08009a68        0x9 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_clear.str1.1
+                0x08009a68        0x8 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_echo.str1.1
+                0x08009a68       0x21 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_cmd_write_cmd.str1.1
+                0x08009a68       0x1e ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.str1.1
+                0x08009a68       0xdd ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.CSWTCH.7
+                0x08009a68       0x50 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .rodata.fml_shell_crlf.str1.1
+                0x08009ab8        0x3 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .rodata.fml_shell_put_u32.str1.1
+                0x08009ab8        0x2 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .rodata.shell_logcat_drain.constprop.0.isra.0.str1.1
+                0x08009ab8       0x2a ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .rodata.fml_shell_cmd_logcat.str1.1
+                0x08009ab8       0x82 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .rodata.fml_core_vfs_read_board.str1.1
+                0x08009ab8       0x25 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .rodata.fml_core_init.str1.1
+                0x08009ab8        0x5 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .rodata.str1.1
+                0x08009ab8       0x1c ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .rodata.s_fml_core_vfs_board_node
+                0x08009ab8       0x20 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .rodata.fml_log_level_name.str1.1
+                0x08009ad8        0x8 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.fml_log_mod_puts.str1.1
+                0x08009ad8        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.fml_log_startup_banner.str1.1
+                0x08009ad8       0x49 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.str1.1
+                0x08009ad8       0x40 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.CSWTCH.42
+                0x08009ad8       0x14 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.s_fml_log_vfs_node
+                0x08009aec       0x20 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .rodata.hex.0  0x08009b0c       0x11 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .rodata.str1.1
+                0x08009b1d       0x2d ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ *fill*         0x08009b1d        0x3 
+ .rodata.s_fml_sn_node
+                0x08009b20       0x20 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .rodata.str1.1
+                0x08009b40       0x47 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .rodata.s_fml_version_vfs_node
+                0x08009b40       0x20 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .rodata.g_fml_version
+                0x08009b60       0x10 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+                0x08009b60                g_fml_version
+ .rodata.fml_beep_open.str1.1
+                0x08009b70        0x5 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .rodata.str1.1
+                0x08009b70       0x1c ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .rodata.s_fml_beep_vfs_node
+                0x08009b70       0x20 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .rodata.fml_key_open.str1.1
+                0x08009b90        0x4 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .rodata.s_masks.0
+                0x08009b90        0x8 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .rodata.str1.1
+                0x08009b98       0x3c ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .rodata.s_fml_key_vfs_nodes
+                0x08009b98       0x40 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .rodata.fml_led_vfs_write_mode.str1.1
+                0x08009bd8        0xc ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .rodata.fml_led_open.str1.1
+                0x08009bd8        0x4 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .rodata.anchors.0
+                0x08009bd8       0x15 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .rodata.str1.1
+                0x08009bed       0x78 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ *fill*         0x08009bed        0x3 
+ .rodata.s_fml_led_vfs_nodes
+                0x08009bf0       0x80 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .rodata.fml_tpad_open.str1.1
+                0x08009c70        0x5 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .rodata.fml_tpad_selftest.str1.1
+                0x08009c70       0x1c ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .rodata.str1.1
+                0x08009c70      0x10f ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .rodata.CSWTCH.19
+                0x08009c70       0x14 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .rodata.s_fml_tpad_vfs_nodes
+                0x08009c84       0x60 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .rodata.fml_eeprom_vfs_read.str1.1
+                0x08009ce4       0x1f ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.fml_eeprom_open.str1.1
+                0x08009ce4        0x7 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.fml_eeprom_selftest.str1.1
+                0x08009ce4        0x9 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.str1.1
+                0x08009ce4      0x18a ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.CSWTCH.7
+                0x08009ce4       0x20 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.pattern.0
+                0x08009d04        0x8 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.hex_digits.1
+                0x08009d0c       0x11 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ *fill*         0x08009d1d        0x3 
+ .rodata.s_fml_eeprom_vfs_nodes
+                0x08009d20       0xa0 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .rodata.str1.1
+                0x08009dc0       0x17 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .rodata.s_serial_cfg
+                0x08009dc0       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .rodata.bsl_shell_init.str1.1
+                0x08009de4        0x2 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .rodata.str1.1
+                0x08009de4       0x17 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .rodata.s_shell_cfg
+                0x08009de4       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .rodata.bsl_uart_pins_text.str1.1
+                0x08009e08        0xb ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .rodata.bsl_uart_port_attach.str1.1
+                0x08009e08       0x2d ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .rodata.bsl_clock_board_facts.str1.1
+                0x08009e08       0x2d ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .rodata.bsl_core_open.str1.1
+                0x08009e08        0x5 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .rodata.bsl_fdt_find.str1.1
+                0x08009e08        0xb ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .rodata.bsl_fdt_by_phandle.str1.1
+                0x08009e08        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .rodata.bsl_log_mod_puts.str1.1
+                0x08009e08        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .rodata.bsl_beep_open.str1.1
+                0x08009e08        0x5 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .rodata.bsl_beep_handle_init.str1.1
+                0x08009e08       0x23 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .rodata.bsl_eeprom_handle_model.str1.1
+                0x08009e08        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .rodata.bsl_eeprom_handle_init.str1.1
+                0x08009e08       0x3e ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .rodata.str1.1
+                0x08009e08        0x7 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .rodata.key_slot_from_name.str1.1
+                0x08009e08        0xc ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .rodata.bsl_key_open.str1.1
+                0x08009e08        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .rodata.bsl_key_handle_init.str1.1
+                0x08009e08       0x4f ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .rodata.bsl_led_handle_init.str1.1
+                0x08009e08       0x55 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .rodata.bsl_led_open.str1.1
+                0x08009e08        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .rodata.bsl_tpad_open.str1.1
+                0x08009e08        0x5 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .rodata.bsl_tpad_handle_init.str1.1
+                0x08009e08       0x40 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .rodata.bsl_i2c_handle_init.str1.1
+                0x08009e08       0x35 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .rodata.str1.1
+                0x08009e08        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .rodata.osl_log_line_build.part.0.str1.1
+                0x08009e08        0xa ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .rodata.osl_log_mod_puts.str1.1
+                0x08009e08        0x4 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .rodata.panic_led_pin
+                0x08009e08        0x3 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .rodata.pvPortMalloc.str1.1
+                0x08009e0b       0x23 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .rodata.prvTaskExitError.str1.1
+                0x08009e0b       0x24 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .rodata.prvTaskIsTaskSuspended.str1.1
+                0x08009e0b       0x22 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .rodata.vTaskStartScheduler.str1.1
+                0x08009e0b        0x5 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ *fill*         0x08009e0b        0x1 
+ .rodata.uxTopUsedPriority
+                0x08009e0c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .rodata.APBPrescTable
+                0x08009e10        0x8 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+                0x08009e10                APBPrescTable
+ .rodata.AHBPrescTable
+                0x08009e18       0x10 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+                0x08009e18                AHBPrescTable
+ .rodata.hal_log_mod_puts.str1.1
+                0x08009e28        0xc ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .rodata.HAL_NVIC_SetPriorityGrouping.str1.1
+                0x08009e28       0x28 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .rodata.HAL_GPIO_Init.str1.1
+                0x08009e28       0x26 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .rodata.HAL_RCC_OscConfig.str1.1
+                0x08009e28       0x25 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .rodata.TIM_OC1_SetConfig.str1.1
+                0x08009e28       0x25 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+                0x08009e50                        . = ALIGN (0x4)
+
+.ARM.extab      0x08009e28        0x0
+                0x08009e28                        . = ALIGN (0x4)
+ *(.ARM.extab* .gnu.linkonce.armextab.*)
+                0x08009e28                        . = ALIGN (0x4)
+
+.ARM            0x08009e28        0x8
+                0x08009e28                        . = ALIGN (0x4)
+                0x08009e28                        __exidx_start = .
+ *(.ARM.exidx*)
+ .ARM.exidx     0x08009e28        0x8 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .ARM.exidx.text.__udivmoddi4
+                0x08009e30        0x0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+                                  0x8 (size before relaxing)
+                0x08009e30                        __exidx_end = .
+                0x08009e30                        . = ALIGN (0x4)
+
+.preinit_array  0x08009e30        0x0
+                0x08009e30                        . = ALIGN (0x4)
+                0x08009e30                        PROVIDE (__preinit_array_start = .)
+ *(.preinit_array*)
+                0x08009e30                        PROVIDE (__preinit_array_end = .)
+                0x08009e30                        . = ALIGN (0x4)
+
+.init_array     0x08009e30       0x6c
+                0x08009e30                        . = ALIGN (0x4)
+                0x08009e30                        PROVIDE (__init_array_start = .)
+ *(SORT_BY_NAME(.init_array.*))
+ *(.init_array*)
+ .init_array    0x08009e30        0x4 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .init_array    0x08009e34        0x4 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .init_array    0x08009e38        0x4 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .init_array    0x08009e3c        0x4 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .init_array    0x08009e40        0x4 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .init_array    0x08009e44        0x8 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .init_array    0x08009e4c        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .init_array    0x08009e50        0x4 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .init_array    0x08009e54        0x4 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .init_array    0x08009e58        0x8 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .init_array    0x08009e60        0x8 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .init_array    0x08009e68        0x8 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .init_array    0x08009e70        0x8 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .init_array    0x08009e78        0x8 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .init_array    0x08009e80        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .init_array    0x08009e84        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .init_array    0x08009e88        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .init_array    0x08009e8c        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .init_array    0x08009e90        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .init_array    0x08009e94        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .init_array    0x08009e98        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+                0x08009e9c                        PROVIDE (__init_array_end = .)
+                0x08009e9c                        . = ALIGN (0x4)
+
+.fini_array     0x08009e9c        0x0
+                0x08009e9c                        . = ALIGN (0x4)
+                [!provide]                        PROVIDE (__fini_array_start = .)
+ *(SORT_BY_NAME(.fini_array.*))
+ *(.fini_array*)
+                [!provide]                        PROVIDE (__fini_array_end = .)
+                0x08009e9c                        . = ALIGN (0x4)
+                0x08009e9c                        _sidata = LOADADDR (.data)
+
+.data           0x20000000      0x148 load address 0x08009e9c
+                0x20000000                        . = ALIGN (0x4)
+                0x20000000                        _sdata = .
+ *(.data)
+ *(.data*)
+ .data.s_apl_at_task
+                0x20000000       0x14 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .data.s_apl_shell_task
+                0x20000014       0x14 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .data.s_apl_key_task
+                0x20000028       0x14 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .data.s_apl_led_task
+                0x2000003c       0x14 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .data.s_fml_shell_cwd
+                0x20000050       0x20 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .data.s_fml_core_node
+                0x20000070       0x10 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .data.s_fml_beep_node
+                0x20000080       0x10 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .data.s_fml_key_node
+                0x20000090       0x10 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .data.s_fml_led_node
+                0x200000a0       0x10 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .data.s_fml_tpad_node
+                0x200000b0       0x10 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .data.s_fml_eeprom_node
+                0x200000c0       0x10 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .data.s_pins   0x200000d0       0x14 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .data.s_bsl_core_node
+                0x200000e4        0xc ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .data.s_bsl_beep_node
+                0x200000f0        0xc ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .data.s_bsl_eeprom_node
+                0x200000fc        0xc ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .data.s_bsl_key_node
+                0x20000108        0xc ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .data.s_bsl_led_node
+                0x20000114        0xc ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .data.s_bsl_tpad_node
+                0x20000120        0xc ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .data.s_bsl_i2c_node
+                0x2000012c        0xc ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .data.uxCriticalNesting
+                0x20000138        0x4 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .data.SystemCoreClock
+                0x2000013c        0x4 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+                0x2000013c                SystemCoreClock
+ .data.s_hal_log_level
+                0x20000140        0x1 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ *fill*         0x20000141        0x3 
+ .data.uwTickPrio
+                0x20000144        0x4 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+                0x20000144                uwTickPrio
+ *(.RamFunc)
+ *(.RamFunc*)
+                0x20000148                        . = ALIGN (0x4)
+                0x20000148                        _edata = .
+
+.igot.plt       0x20000148        0x0 load address 0x08009fe4
+ .igot.plt      0x20000148        0x0 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+                0x20000148                        . = ALIGN (0x4)
+
+.bss            0x20000148     0x3090 load address 0x08009fe4
+                0x20000148                        _sbss = .
+                0x20000148                        __bss_start__ = _sbss
+ *(.bss)
+ *(.bss*)
+ .bss.g_apl_key_state
+                0x20000148       0x1c ./out/user/objects/target/lib/libapl.a(apl_key.o)
+                0x20000148                g_apl_key_state
+ .bss.s_prev_pressed
+                0x20000164        0x1 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .bss.s_div     0x20000165        0x1 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .bss.s_opened  0x20000166        0x1 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ *fill*         0x20000167        0x1 
+ .bss.s_tpad    0x20000168        0x4 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .bss.g_apl_tpad_state
+                0x2000016c        0x8 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+                0x2000016c                g_apl_tpad_state
+ .bss.s_task_tail
+                0x20000174        0x4 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .bss.s_task_head
+                0x20000178        0x4 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .bss.s_overflow
+                0x2000017c        0x1 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ *fill*         0x2000017d        0x3 
+ .bss.s_line_len
+                0x20000180        0x4 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .bss.s_line    0x20000184       0x40 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .bss.s_fml_shell_saw_cr
+                0x200001c4        0x1 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .bss.s_fml_shell_overflow
+                0x200001c5        0x1 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ *fill*         0x200001c6        0x2 
+ .bss.s_fml_shell_line_len
+                0x200001c8        0x4 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .bss.s_fml_shell_line
+                0x200001cc       0x60 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .bss.s_fml_shell_logcat_cursor
+                0x2000022c        0x4 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .bss.s_fml_shell_logcat_follow
+                0x20000230        0x1 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ *fill*         0x20000231        0x3 
+ .bss.s_fml_core_dev
+                0x20000234        0x4 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .bss.s_node_tail
+                0x20000238        0x4 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .bss.s_node_head
+                0x2000023c        0x4 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .bss.s_logcat_total
+                0x20000240        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_logcat_lost
+                0x20000244        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_logcat_count
+                0x20000248        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_logcat_head
+                0x2000024c        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_logcat  0x20000250      0x800 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_ring_count
+                0x20000a50        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_ring_head
+                0x20000a54        0x4 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_ring    0x20000a58      0x100 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .bss.s_fml_sn_text
+                0x20000b58       0x11 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ *fill*         0x20000b69        0x3 
+ .bss.s_fml_beep_dev
+                0x20000b6c        0x8 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .bss.s_fml_key_dev
+                0x20000b74       0x28 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .bss.s_fml_led_dev
+                0x20000b9c        0x8 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .bss.s_fml_tpad_dev
+                0x20000ba4        0xc ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .bss.s_fml_eeprom_dev
+                0x20000bb0        0x8 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .bss.s_fml_vfs_register_err
+                0x20000bb8        0x4 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .bss.s_fml_vfs_count
+                0x20000bbc        0x4 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .bss.s_fml_vfs_nodes
+                0x20000bc0       0x60 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .bss.s_log_enabled
+                0x20000c20        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ *fill*         0x20000c21        0x3 
+ .bss.s_port    0x20000c24      0x1d0 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .bss.s_port    0x20000df4      0x1d0 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .bss.s_bsl_core_dev
+                0x20000fc4        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .bss.g_bsl_last_error
+                0x20000fc5        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+                0x20000fc5                g_bsl_last_error
+ *fill*         0x20000fc6        0x2 
+ .bss.s_node_tail
+                0x20000fc8        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .bss.s_node_head
+                0x20000fcc        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .bss.s_ready   0x20000fd0        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss.s_size_strings
+                0x20000fd4        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss.s_size_struct
+                0x20000fd8        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss.s_strings
+                0x20000fdc        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss.s_struct  0x20000fe0        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .bss.s_bsl_beep_dev
+                0x20000fe4        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .bss.s_ready   0x20000fe5        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ *fill*         0x20000fe6        0x2 
+ .bss.s_beep    0x20000fe8        0x8 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .bss.s_eeprom_devs
+                0x20000ff0       0x38 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .bss.s_bsl_key_dev
+                0x20001028        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .bss.s_ready   0x20001029        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ *fill*         0x2000102a        0x2 
+ .bss.s_keys    0x2000102c       0x18 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .bss.s_bsl_led_dev
+                0x20001044        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .bss.s_ready   0x20001045        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ *fill*         0x20001046        0x2 
+ .bss.s_arr     0x20001048        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .bss.s_tim     0x2000104c       0x48 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .bss.s_pins    0x20001094       0x24 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .bss.s_bsl_tpad_dev
+                0x200010b8        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .bss.s_ready   0x200010b9        0x1 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ *fill*         0x200010ba        0x2 
+ .bss.s_tick_hz
+                0x200010bc        0x4 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .bss.s_cfg     0x200010c0        0xc ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .bss.s_i2c_devs
+                0x200010cc       0x30 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .bss.watchdog_started.0
+                0x200010fc        0x1 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .bss.captured.1
+                0x200010fd        0x1 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .bss.s_tick_aligned
+                0x200010fe        0x1 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ *fill*         0x200010ff        0x1 
+ .bss.g_tick_ms
+                0x20001100        0x4 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x20001100                g_tick_ms
+ .bss.s_iwdg_wait_ticks
+                0x20001104        0x4 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .bss.s_iwdg_start_state
+                0x20001108        0x1 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ *fill*         0x20001109        0x3 
+ .bss.g_iwdg_sync_fail
+                0x2000110c        0x4 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x2000110c                g_iwdg_sync_fail
+ .bss.g_reset_csr
+                0x20001110        0x4 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x20001110                g_reset_csr
+ .bss.g_reset_cause
+                0x20001114        0x1 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x20001114                g_reset_cause
+ *fill*         0x20001115        0x3 
+ .bss.g_stack_slot_err
+                0x20001118        0x4 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x20001118                g_stack_slot_err
+ .bss.g_stack_free_min
+                0x2000111c       0x10 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x2000111c                g_stack_free_min
+ .bss.g_heap_free_seen
+                0x2000112c        0x1 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x2000112c                g_heap_free_seen
+ *fill*         0x2000112d        0x3 
+ .bss.g_heap_free_min
+                0x20001130        0x4 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+                0x20001130                g_heap_free_min
+ .bss.s_debug_uart_writer
+                0x20001134        0x4 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .bss.s_malloc_lock_depth
+                0x20001138        0x4 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .bss.g_newlib_brk
+                0x2000113c        0x4 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .bss.s_idle_stack
+                0x20001140      0x200 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss.s_idle_tcb
+                0x20001340       0x54 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss.s_task_used
+                0x20001394        0x4 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss.s_task_stack
+                0x20001398     0x1800 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss.s_task_tcb
+                0x20002b98      0x150 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .bss.g_panic_reporting
+                0x20002ce8        0x4 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .bss.xNumberOfSuccessfulFrees
+                0x20002cec        0x4 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.xMinimumEverFreeBytesRemaining
+                0x20002cf0        0x4 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.xFreeBytesRemaining
+                0x20002cf4        0x4 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.pxEnd     0x20002cf8        0x4 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.xStart    0x20002cfc        0x8 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.ucHeap    0x20002d04      0x400 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .bss.ulMaxPRIGROUPValue
+                0x20003104        0x4 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .bss.ucMaxSysCallPriority
+                0x20003108        0x1 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ *fill*         0x20003109        0x3 
+ .bss.uxSchedulerSuspended
+                0x2000310c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xIdleTaskHandles
+                0x20003110        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xNextTaskUnblockTime
+                0x20003114        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.uxTaskNumber
+                0x20003118        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xNumOfOverflows
+                0x2000311c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xYieldPendings
+                0x20003120        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xPendedTicks
+                0x20003124        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xSchedulerRunning
+                0x20003128        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.uxTopReadyPriority
+                0x2000312c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xTickCount
+                0x20003130        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.uxCurrentNumberOfTasks
+                0x20003134        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xSuspendedTaskList
+                0x20003138       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.uxDeletedTasksWaitingCleanUp
+                0x2000314c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xTasksWaitingTermination
+                0x20003150       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xPendingReadyList
+                0x20003164       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.pxOverflowDelayedTaskList
+                0x20003178        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.pxDelayedTaskList
+                0x2000317c        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xDelayedTaskList2
+                0x20003180       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.xDelayedTaskList1
+                0x20003194       0x14 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.pxReadyTasksLists
+                0x200031a8       0x28 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .bss.pxCurrentTCB
+                0x200031d0        0x4 ./out/user/objects/target/lib/libosl.a(tasks.o)
+                0x200031d0                pxCurrentTCB
+ .bss.s_hal_log_writer
+                0x200031d4        0x4 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ *(COMMON)
+                0x200031d8                        . = ALIGN (0x4)
+                0x200031d8                        _ebss = .
+                0x200031d8                        __bss_end__ = _ebss
+
+.noinit         0x200031d8       0xe0 load address 0x08009fe4
+                0x200031d8                        . = ALIGN (0x4)
+                0x200031d8                        _snoinit = .
+                0x200031e0                        . = (. + 0x8)
+ *fill*         0x200031d8        0x8 
+ *(.noinit)
+ .noinit        0x200031e0        0x4 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+                0x200031e0                g_boot_stage
+ .noinit        0x200031e4       0xd4 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+                0x200031e4                g_last_write
+                0x20003224                g_panic_record
+ *(.noinit*)
+                0x200032b8                        . = ALIGN (0x4)
+                0x200032b8                        _enoinit = .
+
+._user_heap_stack
+                0x200032b8      0x600 load address 0x08009fe4
+                0x200032b8                        . = ALIGN (0x8)
+                [!provide]                        PROVIDE (end = .)
+                [!provide]                        PROVIDE (_end = .)
+                0x200032b8                        __heap_start__ = .
+                0x200034b8                        . = (. + _Min_Heap_Size)
+ *fill*         0x200032b8      0x200 
+                0x200034b8                        __heap_end__ = .
+                0x200038b8                        . = (. + _Min_Stack_Size)
+ *fill*         0x200034b8      0x400 
+                0x200038b8                        . = ALIGN (0x8)
+
+/DISCARD/
+ *(.ccmram)
+ *(.ccmram*)
+
+.ARM.attributes
+                0x00000000       0x35
+ *(.ARM.attributes)
+ .ARM.attributes
+                0x00000000       0x21 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+ .ARM.attributes
+                0x00000021       0x20 ./out/user/objects/project/dts/fire_dtb.o
+ .ARM.attributes
+                0x00000041       0x34 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+ .ARM.attributes
+                0x00000075       0x34 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .ARM.attributes
+                0x000000a9       0x34 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .ARM.attributes
+                0x000000dd       0x34 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .ARM.attributes
+                0x00000111       0x34 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .ARM.attributes
+                0x00000145       0x34 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .ARM.attributes
+                0x00000179       0x34 ./out/user/objects/target/lib/libapl.a(main.o)
+ .ARM.attributes
+                0x000001ad       0x34 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .ARM.attributes
+                0x000001e1       0x34 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .ARM.attributes
+                0x00000215       0x34 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .ARM.attributes
+                0x00000249       0x34 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .ARM.attributes
+                0x0000027d       0x34 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .ARM.attributes
+                0x000002b1       0x34 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .ARM.attributes
+                0x000002e5       0x34 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .ARM.attributes
+                0x00000319       0x34 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .ARM.attributes
+                0x0000034d       0x34 ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+ .ARM.attributes
+                0x00000381       0x34 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .ARM.attributes
+                0x000003b5       0x34 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .ARM.attributes
+                0x000003e9       0x34 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .ARM.attributes
+                0x0000041d       0x34 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .ARM.attributes
+                0x00000451       0x34 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .ARM.attributes
+                0x00000485       0x34 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .ARM.attributes
+                0x000004b9       0x34 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .ARM.attributes
+                0x000004ed       0x34 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .ARM.attributes
+                0x00000521       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .ARM.attributes
+                0x00000555       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .ARM.attributes
+                0x00000589       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .ARM.attributes
+                0x000005bd       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .ARM.attributes
+                0x000005f1       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .ARM.attributes
+                0x00000625       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .ARM.attributes
+                0x00000659       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .ARM.attributes
+                0x0000068d       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .ARM.attributes
+                0x000006c1       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+ .ARM.attributes
+                0x000006f5       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .ARM.attributes
+                0x00000729       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .ARM.attributes
+                0x0000075d       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .ARM.attributes
+                0x00000791       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .ARM.attributes
+                0x000007c5       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .ARM.attributes
+                0x000007f9       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+ .ARM.attributes
+                0x0000082d       0x34 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .ARM.attributes
+                0x00000861       0x34 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .ARM.attributes
+                0x00000895       0x34 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+ .ARM.attributes
+                0x000008c9       0x34 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .ARM.attributes
+                0x000008fd       0x34 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .ARM.attributes
+                0x00000931       0x34 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .ARM.attributes
+                0x00000965       0x34 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .ARM.attributes
+                0x00000999       0x34 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .ARM.attributes
+                0x000009cd       0x34 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+ .ARM.attributes
+                0x00000a01       0x34 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .ARM.attributes
+                0x00000a35       0x34 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .ARM.attributes
+                0x00000a69       0x34 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .ARM.attributes
+                0x00000a9d       0x34 ./out/user/objects/target/lib/libosl.a(list.o)
+ .ARM.attributes
+                0x00000ad1       0x34 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+ .ARM.attributes
+                0x00000b05       0x34 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .ARM.attributes
+                0x00000b39       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .ARM.attributes
+                0x00000b6d       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .ARM.attributes
+                0x00000ba1       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .ARM.attributes
+                0x00000bd5       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .ARM.attributes
+                0x00000c09       0x34 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+ .ARM.attributes
+                0x00000c3d       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+ .ARM.attributes
+                0x00000c71       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+ .ARM.attributes
+                0x00000ca5       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+ .ARM.attributes
+                0x00000cd9       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+ .ARM.attributes
+                0x00000d0d       0x17 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+ .ARM.attributes
+                0x00000d24       0x22 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+ .ARM.attributes
+                0x00000d46       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+ .ARM.attributes
+                0x00000d7a       0x22 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
+
+.dtb            0x08009ff0    0x137e0
+                0x08009ff0                        . = ALIGN (0x4)
+                0x08009ff0                        _sdtb = .
+ *(.dtb)
+ .dtb           0x08009ff0    0x137e0 ./out/user/objects/project/dts/fire_dtb.o
+                0x08009ff0                bsl_dtb_start
+                0x0801d7c7                bsl_dtb_end
+                0x0801d7d0                        . = ALIGN (0x4)
+                0x0801d7d0                        _edtb = .
+OUTPUT(./out/user/objects/target/stm32f429_20261207_V198.elf elf32-littlearm)
+LOAD linker stubs
+
+.rel.dyn        0x0801d7d0        0x0
+ .rel.iplt      0x0801d7d0        0x0 ./out/user/objects/hal/chip/startup/src/startup_stm32f429xx.o
+
+.comment        0x00000000       0x45
+ .comment       0x00000000       0x45 ./out/user/objects/target/lib/libapl.a(apl_at.o)
+                                 0x46 (size before relaxing)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_log.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_shell.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_key.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_led.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_tpad.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(main.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libapl.a(apl_core.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_at.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_shell.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_shell_cmd.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_shell_io.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_shell_logcat.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_core.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_log.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_panic.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_sn.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_version.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_beep.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_key.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_led.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_tpad.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_eeprom.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libfml.a(fml_vfs.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_serial.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_shell.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_uart.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_uart_port.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_clock.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_core.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_fdt.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_log.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_uid.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_beep.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_eeprom.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_key.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_led.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_tpad.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_gpio.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libbsl.a(bsl_i2c.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_boot.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_health.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_log.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_syscalls.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_thread.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_panic.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_panic_fault.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(osl_panic_record.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(heap_4.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(port_m4.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(tasks.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libosl.a(list.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(system_stm32f4xx.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(hal_log.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_cortex.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_gpio.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_rcc.o)
+ .comment       0x00000045       0x46 ./out/user/objects/target/lib/libhal.a(stm32f4xx_hal_tim.o)
+
+.debug_frame    0x00000000       0xfc
+ .debug_frame   0x00000000       0x20 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memset.o)
+ .debug_frame   0x00000020       0x28 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strncmp.o)
+ .debug_frame   0x00000048       0x2c ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-init.o)
+ .debug_frame   0x00000074       0x28 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-memcpy-stub.o)
+ .debug_frame   0x0000009c       0x2c ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+ .debug_frame   0x000000c8       0x34 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_udivmoddi4.o)
+
+.debug_line_str
+                0x00000000      0x1c0
+ .debug_line_str
+                0x00000000      0x1c0 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libc_nano.a(libc_a-strlen.o)
+                                 0xeb (size before relaxing)
+ .debug_line_str
+                0x000001c0       0xc9 ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_aeabi_uldivmod.o)
+ .debug_line_str
+                0x000001c0       0xcd ./tool/build/win_x86_64/bin/../lib/gcc/arm-none-eabi/13.3.1/thumb/v7e-m+fp/hard\libgcc.a(_dvmd_tls.o)
