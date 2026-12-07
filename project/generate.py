@@ -783,6 +783,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_can.c",
         ),
     ),
+    "SDRAM": (
+        "板载 SDRAM W9825G6KH（FML 容量/自检节点 + BSL FMC Bank2 初始化与时序），无独立任务",
+        (
+            "fml/storage/src/fml_sdram.c",
+            "bsl/bus/src/bsl_sdram.c",
+        ),
+    ),
 }
 
 

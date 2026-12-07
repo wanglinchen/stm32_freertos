@@ -90,4 +90,8 @@ config CAN
 	bool "片内 bxCAN 控制器（FML 控制面节点 + BSL 寄存器驱动，含回环自检），无独立任务"
 	default y
 
+config SDRAM
+	bool "板载 SDRAM W9825G6KH（FML 容量/自检节点 + BSL FMC Bank2 初始化与时序），无独立任务"
+	default y
+
 endmenu

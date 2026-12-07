@@ -11,6 +11,11 @@ config FML_STORAGE_SRC_FML_FLASH
 	default y
 	depends on FLASH
 
+config FML_STORAGE_SRC_FML_SDRAM
+	bool
+	default y
+	depends on SDRAM
+
 config FML_STORAGE_SRC_FML_VFS
 	bool "fml_vfs.c"
 	default y

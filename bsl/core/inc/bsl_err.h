@@ -79,6 +79,11 @@ typedef enum {
     BSL_ERR_CAN_BITRATE = -64,  /* 没有任何 tq 组合能整除 APB1：波特率配不出来 */
     BSL_ERR_CAN_BUSY = -65,     /* 三个发送邮箱全满，帧发不出去 */
     BSL_ERR_CAN_EMPTY = -66,    /* 接收 FIFO0 为空（不算错误，是"现在没有"） */
+    BSL_ERR_SDRAM_NODE = -70,   /* sdram 节点缺失，或 reg 没给基址/容量 */
+    BSL_ERR_SDRAM_PINS = -71,   /* 引脚组解析失败或数量不足（一组都没配上） */
+    BSL_ERR_SDRAM_GEOMETRY = -72, /* 行/列/体/位宽/时钟分频超出控制器支持的范围 */
+    BSL_ERR_SDRAM_TIMEOUT = -73,/* 等 SDCMR.BUSY 回落超时（命令序列没执行完） */
+    BSL_ERR_SDRAM_PATTERN = -74,/* 写读图案不一致：颗粒不在、地址线粘连或数据线开路 */
 } bsl_err_t;
 
 #endif

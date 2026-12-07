@@ -169,6 +169,50 @@
         bitrate = <500000>;
     };
 
+    /* 板载 SDRAM（FMC Bank2）：颗粒 W9825G6KH-6，32 MB、16 位总线、4 体、13 行 × 9 列。
+     * 片选 FMC_SDNE1 / 时钟 FMC_SDCKE1 → Bank2 → 窗口落在 0xD0000000。
+     * 引脚组按 pinmap 的 AF12=FMC_* 行逐条导出，少一组驱动就拒绝初始化：
+     * 地址线缺一根的表现是"能写能读但地址互相覆盖"，比不启动难查得多。
+     * 时序写**时钟周期数**（SDCLK = HCLK/2 = 84 MHz，tCK ≈ 11.9 ns）：
+     *   TMRD 2 ≈ 24 ns、TXSR 7 ≈ 83 ns（≥70 ns）、TRAS 4 ≈ 48 ns（≥42 ns）、
+     *   TRC 6 ≈ 71 ns（≥60 ns）、TWR 2 ≈ 24 ns（≥12 ns）、TRP 2 ≈ 24 ns（≥18 ns）、
+     *   TRCD 2 ≈ 24 ns（≥18 ns）。CAS=2 在 84 MHz 下成立（-6 的 CL2 上限 133 MHz）。 */
+    sdram: sdram@d0000000 {
+        compatible = "brd,fmc-sdram";
+        reg = <0xd0000000 0x2000000>;
+        size = <0x2000000>;
+        bank = <2>;
+        sdclk-div = <2>;
+        cas-latency = <2>;
+        col-bits = <9>;
+        row-bits = <13>;
+        bank-bits = <2>;
+        data-width = <16>;
+        tmrd = <2>;
+        txsr = <7>;
+        tras = <4>;
+        trc = <6>;
+        twr = <2>;
+        trp = <2>;
+        trcd = <2>;
+        addr-gpios = <&gpiof 0 0>, <&gpiof 1 0>, <&gpiof 2 0>, <&gpiof 3 0>,
+                     <&gpiof 4 0>, <&gpiof 5 0>, <&gpiof 12 0>, <&gpiof 13 0>,
+                     <&gpiof 14 0>, <&gpiof 15 0>, <&gpiog 0 0>, <&gpiog 1 0>,
+                     <&gpiog 2 0>;
+        bank-gpios = <&gpiog 4 0>, <&gpiog 5 0>;
+        data-gpios = <&gpiod 14 0>, <&gpiod 15 0>, <&gpiod 0 0>, <&gpiod 1 0>,
+                     <&gpioe 7 0>, <&gpioe 8 0>, <&gpioe 9 0>, <&gpioe 10 0>,
+                     <&gpioe 11 0>, <&gpioe 12 0>, <&gpioe 13 0>, <&gpioe 14 0>,
+                     <&gpioe 15 0>, <&gpiod 8 0>, <&gpiod 9 0>, <&gpiod 10 0>;
+        dqm-gpios = <&gpioe 0 0>, <&gpioe 1 0>;
+        clk-gpios = <&gpiog 8 0>;
+        cke-gpios = <&gpioh 7 0>;
+        cs-gpios = <&gpioh 6 0>;
+        ras-gpios = <&gpiof 11 0>;
+        cas-gpios = <&gpiog 15 0>;
+        we-gpios = <&gpioc 0 0>;
+    };
+
     /* 电容键：盖 J78 跳帽后 PA5 才接到感应焊盘；AF1 = TIM2_CH1 做输入捕获。
      * 放电时长是硬件事实（要放净 RC 上残留电荷），改板时按焊盘/电阻重新标。 */
     tpad {
