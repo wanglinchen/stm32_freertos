@@ -144,6 +144,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_DEV),y)
 ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_HMC5883L),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
 ifeq ($(CONFIG_BSL_DEV_SRC_BSL_KEY),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_key.o
 endif

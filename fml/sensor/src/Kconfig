@@ -6,4 +6,9 @@ config FML_SENSOR_SRC_FML_IMU
 	default y
 	depends on IMU
 
+config FML_SENSOR_SRC_FML_MAG
+	bool
+	default y
+	depends on MAG
+
 endmenu

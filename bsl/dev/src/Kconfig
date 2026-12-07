@@ -11,6 +11,11 @@ config BSL_DEV_SRC_BSL_EEPROM
 	default y
 	depends on EEPROM
 
+config BSL_DEV_SRC_BSL_HMC5883L
+	bool
+	default y
+	depends on MAG
+
 config BSL_DEV_SRC_BSL_KEY
 	bool "bsl_key.c"
 	default y

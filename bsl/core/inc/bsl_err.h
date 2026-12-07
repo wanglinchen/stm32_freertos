@@ -53,6 +53,10 @@ typedef enum {
     BSL_ERR_MPU_ID = -38,       /* WHO_AM_I 不是 0x68：焊的是别的片子或地址错 */
     BSL_ERR_MPU_NOT_READY = -39,/* 未初始化就读写寄存器 */
     BSL_ERR_MPU_IO = -40,       /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
+    BSL_ERR_HMC_NODE = -41,     /* hmc5883l 节点缺失，或 reg 不是 7 位地址 */
+    BSL_ERR_HMC_ID = -42,       /* 0x0A..0x0C 拼不出 "H43"：0x1E 上是别的片子 */
+    BSL_ERR_HMC_NOT_READY = -43,/* 未初始化就读寄存器 */
+    BSL_ERR_HMC_IO = -44,       /* 取不到 I2C 总线（bus-index 越界或 DTB 无该节点） */
 } bsl_err_t;
 
 #endif

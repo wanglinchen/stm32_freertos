@@ -747,6 +747,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "fml/bus/src/fml_i2c.c",
         ),
     ),
+    "MAG": (
+        "三轴磁力计 HMC5883L（FML 原始场强节点 + BSL 寄存器驱动），无独立任务",
+        (
+            "fml/sensor/src/fml_mag.c",
+            "bsl/dev/src/bsl_hmc5883l.c",
+        ),
+    ),
 }
 
 

@@ -25,6 +25,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/dev/src/bsl_beep.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_eeprom.d
+-include $(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_key.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_led.d
 -include $(BUILD_DIR)/bsl/dev/src/bsl_mpu6050.d
@@ -55,6 +56,21 @@ $(BUILD_DIR)/bsl/dev/src/bsl_eeprom.o: $(PROJECT_ROOT)/bsl/dev/src/bsl_eeprom.c 
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/dev/src/bsl_eeprom.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/dev/src/bsl_eeprom.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_DEV),y)
+ifeq ($(CONFIG_BSL_DEV_SRC),y)
+ifeq ($(CONFIG_BSL_DEV_SRC_BSL_HMC5883L),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.o
+$(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.o: $(PROJECT_ROOT)/bsl/dev/src/bsl_hmc5883l.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/dev/src/bsl_hmc5883l.d
 endif
 endif
 endif

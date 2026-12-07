@@ -175,6 +175,15 @@ endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SENSOR),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC_FML_MAG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_mag.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_STORAGE),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC_FML_EEPROM),y)

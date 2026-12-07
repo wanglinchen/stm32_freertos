@@ -30,6 +30,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/sensor/src/fml_imu.d
+-include $(BUILD_DIR)/fml/sensor/src/fml_mag.d
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_SENSOR),y)
@@ -41,6 +42,21 @@ $(BUILD_DIR)/fml/sensor/src/fml_imu.o: $(PROJECT_ROOT)/fml/sensor/src/fml_imu.c 
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/sensor/src/fml_imu.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/sensor/src/fml_imu.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_SENSOR),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC),y)
+ifeq ($(CONFIG_FML_SENSOR_SRC_FML_MAG),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/sensor/src/fml_mag.o
+$(BUILD_DIR)/fml/sensor/src/fml_mag.o: $(PROJECT_ROOT)/fml/sensor/src/fml_mag.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/sensor/src/fml_mag.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/sensor/src/fml_mag.d
 endif
 endif
 endif

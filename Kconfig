@@ -70,4 +70,8 @@ config I2C
 	bool "I2C 总线体检（/dev/i2c/scan 扫 7 位地址，只发地址不读写），无独立任务"
 	default y
 
+config MAG
+	bool "三轴磁力计 HMC5883L（FML 原始场强节点 + BSL 寄存器驱动），无独立任务"
+	default y
+
 endmenu
