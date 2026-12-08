@@ -49,4 +49,9 @@ config FML_COMM_SRC_FML_SHELL_LOGCAT
 	bool "fml_shell_logcat.c"
 	default y
 
+config FML_COMM_SRC_FML_USB
+	bool
+	default y
+	depends on USB
+
 endmenu

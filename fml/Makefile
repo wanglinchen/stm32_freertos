@@ -140,6 +140,15 @@ endif
 endif
 endif
 ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_USB),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_usb.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_CORE),y)
 ifeq ($(CONFIG_FML_CORE_SRC),y)
 ifeq ($(CONFIG_FML_CORE_SRC_FML_CORE),y)
@@ -279,6 +288,15 @@ ifeq ($(CONFIG_FML_STORAGE),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC_FML_VFS),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_vfs.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_VFS_UTIL),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_vfs_util.o
 endif
 endif
 endif

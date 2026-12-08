@@ -20,4 +20,8 @@ config FML_STORAGE_SRC_FML_VFS
 	bool "fml_vfs.c"
 	default y
 
+config FML_STORAGE_SRC_FML_VFS_UTIL
+	bool "fml_vfs_util.c"
+	default y
+
 endmenu

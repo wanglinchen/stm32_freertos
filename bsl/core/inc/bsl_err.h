@@ -101,6 +101,10 @@ typedef enum {
     BSL_ERR_ETH_NODE = -83,     /* eth 节点缺失或 reg 不是 0x40028000 */
     BSL_ERR_ETH_PHY = -84,      /* MDIO 上 0x00/0x01 都读不到 LAN8720A 的 ID */
     BSL_ERR_ETH_NOT_READY = -85,/* 未初始化就读链路/速率或自检 */
+
+    BSL_ERR_USB_NODE = -86,     /* usb 节点缺失或 reg 不是 0x40040000（OTG_HS） */
+    BSL_ERR_USB_CORE = -87,     /* 核心软复位等不到 AHBIDL，或读回不是 FS 串行设备模式 */
+    BSL_ERR_USB_NOT_READY = -88,/* 未初始化就读连接状态或自检 */
 } bsl_err_t;
 
 #endif

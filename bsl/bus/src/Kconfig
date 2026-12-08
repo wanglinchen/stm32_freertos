@@ -61,4 +61,9 @@ config BSL_BUS_SRC_BSL_UART_PORT
 	bool "bsl_uart_port.c"
 	default y
 
+config BSL_BUS_SRC_BSL_USB
+	bool
+	default y
+	depends on USB
+
 endmenu

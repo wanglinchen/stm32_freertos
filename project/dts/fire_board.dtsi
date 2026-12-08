@@ -204,6 +204,18 @@
         label = "LAN8720A";
     };
 
+    /* USB OTG（底板 Page 8，USB Device 段）：板上 micro-USB(J83) 与 USB HOST(P2)
+     * 走的是 OTG_HS 的两根线 PB14/PB15（AF12 USB_OTG_HS_DM/DP），ID = PB12，
+     * 不是 PA11/PA12 的 OTG_FS（那两根在 pinmap 里是液晶 R4/R5）。
+     * 片内 FS 串行 PHY（GUSBCFG.PHYSEL=0）；VBUS 感知脚 PB13 被 NAND R/B 与
+     * WIFI_EN 占着，所以驱动关 VBUS 感知（GCCFG.NOVBUSSENS=1），插拔看 B-session。 */
+    usb: usb@40040000 {
+        compatible = "brd,usb-otg-hs";
+        status = "okay";
+        reg = <0x40040000 0x40000>;
+        label = "OTG_HS_FS";
+    };
+
     /* SD 卡槽 J28（SDIO，底板 Page 8）：CLK=PC12、CMD=PD2、D0=PC8、D1=PC9，
      * 全部 AF12。D2=PC10 / D3=PC11 与 shell 的 USART3 同脚，所以只声明 1 位：
      * 四位模式与 shell 二选一，板上默认保 shell。 */

@@ -811,6 +811,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_eth.c",
         ),
     ),
+    "USB": (
+        "USB OTG（OTG_HS 核 + 片内 FS 串行 PHY，FML 连接/事件节点 + BSL 核心与设备模式配置，不含设备类描述符与端点状态机），无独立任务",
+        (
+            "fml/comm/src/fml_usb.c",
+            "bsl/bus/src/bsl_usb.c",
+        ),
+    ),
     "SD": (
         "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务",
         (

@@ -34,6 +34,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/storage/src/fml_flash.d
 -include $(BUILD_DIR)/fml/storage/src/fml_sdram.d
 -include $(BUILD_DIR)/fml/storage/src/fml_vfs.d
+-include $(BUILD_DIR)/fml/storage/src/fml_vfs_util.d
 
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_STORAGE),y)
@@ -90,6 +91,21 @@ $(BUILD_DIR)/fml/storage/src/fml_vfs.o: $(PROJECT_ROOT)/fml/storage/src/fml_vfs.
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/storage/src/fml_vfs.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/storage/src/fml_vfs.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_VFS_UTIL),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/storage/src/fml_vfs_util.o
+$(BUILD_DIR)/fml/storage/src/fml_vfs_util.o: $(PROJECT_ROOT)/fml/storage/src/fml_vfs_util.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/storage/src/fml_vfs_util.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/storage/src/fml_vfs_util.d
 endif
 endif
 endif

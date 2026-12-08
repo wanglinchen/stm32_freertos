@@ -36,6 +36,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/bus/src/bsl_spi.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_uart.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d
+-include $(BUILD_DIR)/bsl/bus/src/bsl_usb.d
 
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_BUS),y)
@@ -227,6 +228,21 @@ $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_uart_p
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_uart_port.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_USB),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_usb.o
+$(BUILD_DIR)/bsl/bus/src/bsl_usb.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_usb.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_usb.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_usb.d
 endif
 endif
 endif
