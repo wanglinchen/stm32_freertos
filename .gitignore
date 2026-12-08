@@ -14,3 +14,4 @@ sheets/
 tmp/
 # 调试工具的当次快照（带时间戳、随时重生成）
 scripts/debug/stack-check_*/
+bsl/bak*.xlsx
