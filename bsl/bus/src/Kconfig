@@ -6,6 +6,11 @@ config BSL_BUS_SRC_BSL_CAN
 	default y
 	depends on CAN
 
+config BSL_BUS_SRC_BSL_ETH
+	bool
+	default y
+	depends on ETH
+
 config BSL_BUS_SRC_BSL_GPIO
 	bool "bsl_gpio.c"
 	default y

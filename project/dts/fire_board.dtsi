@@ -191,6 +191,19 @@
         label = "USART2_RS485";
     };
 
+    /* 以太网 PHY LAN8720A-CP-TR（底板 Page 9）：RMII 模式。
+     * TX_EN = PB11、TXD0 = PG13、TXD1 = PG14、RXD0 = PC5、RXD1 = PC4、
+     * MDC = PC1、MDIO = PA2、REF_CLK = PA1（全部 AF11）。复位接整板 NRST，
+     * 无独立 GPIO；PHY 地址由 RXD1/PHYAD0 的 strap 决定，图上未标注，
+     * 所以这里给 0，驱动在 0/1 之间再探一次。 */
+    eth: ethernet@40028000 {
+        compatible = "brd,eth-lan8720";
+        status = "okay";
+        reg = <0x40028000 0x4000>;
+        phy-addr = <0>;
+        label = "LAN8720A";
+    };
+
     /* SD 卡槽 J28（SDIO，底板 Page 8）：CLK=PC12、CMD=PD2、D0=PC8、D1=PC9，
      * 全部 AF12。D2=PC10 / D3=PC11 与 shell 的 USART3 同脚，所以只声明 1 位：
      * 四位模式与 shell 二选一，板上默认保 shell。 */

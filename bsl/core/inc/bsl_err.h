@@ -97,6 +97,10 @@ typedef enum {
     BSL_ERR_RS485_NODE = -80,   /* rs485 节点缺失/status 非 okay，或 reg、引脚、DE 与 PB8 事实不符 */
     BSL_ERR_RS485_NOT_READY = -81,/* 未初始化就收发或自检 */
     BSL_ERR_RS485_TX = -82,     /* 发送阶段 TXE 卡死或 TC 等不到（线上波形没有发完） */
+
+    BSL_ERR_ETH_NODE = -83,     /* eth 节点缺失或 reg 不是 0x40028000 */
+    BSL_ERR_ETH_PHY = -84,      /* MDIO 上 0x00/0x01 都读不到 LAN8720A 的 ID */
+    BSL_ERR_ETH_NOT_READY = -85,/* 未初始化就读链路/速率或自检 */
 } bsl_err_t;
 
 #endif

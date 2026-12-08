@@ -102,6 +102,10 @@ config RS485
 	bool "RS-485 通道 SIT3088EESA（FML 状态/方向脚节点 + BSL USART2 半双工驱动，DE=PB8），无独立任务"
 	default y
 
+config ETH
+	bool "以太网 PHY LAN8720A（FML 链路/速率节点 + BSL SMI 读 PHY ID 与状态，不含 MAC DMA/协议栈），无独立任务"
+	default y
+
 config SD
 	bool "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务"
 	default y

@@ -804,6 +804,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_rs485.c",
         ),
     ),
+    "ETH": (
+        "以太网 PHY LAN8720A（FML 链路/速率节点 + BSL SMI 读 PHY ID 与状态，不含 MAC DMA/协议栈），无独立任务",
+        (
+            "fml/comm/src/fml_eth.c",
+            "bsl/bus/src/bsl_eth.c",
+        ),
+    ),
     "SD": (
         "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务",
         (

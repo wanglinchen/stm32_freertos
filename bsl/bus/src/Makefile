@@ -24,6 +24,7 @@ FLAG_DEPS := $(wildcard $(PROJECT_ROOT)/toolchain.make) $(wildcard $(PROJECT_ROO
 
 LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/bus/src/bsl_can.d
+-include $(BUILD_DIR)/bsl/bus/src/bsl_eth.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_gpio.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_i2c.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_rs232.d
@@ -46,6 +47,21 @@ $(BUILD_DIR)/bsl/bus/src/bsl_can.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_can.c $(FLAG
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_can.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_can.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_ETH),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_eth.o
+$(BUILD_DIR)/bsl/bus/src/bsl_eth.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_eth.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_eth.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_eth.d
 endif
 endif
 endif
