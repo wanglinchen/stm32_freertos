@@ -196,6 +196,7 @@ static bsl_err_t sdram_dev_init(struct bsl_sdram_dev *d)
     uint32_t sdclk_hz;
     uint32_t refresh;
     uint32_t sdcr;
+    uint32_t sdcr_common;
     uint32_t sdtr;
     uint32_t nc = 0U;
     uint32_t nr = 0U;
@@ -272,16 +273,29 @@ static bsl_err_t sdram_dev_init(struct bsl_sdram_dev *d)
      * （时钟关），SDRAM 从来没被时钟驱动过，第一次访存就把 FMC 的 AHB 事务挂死。
      * 这里直接按 RM 的位号写 bit9（HCLK/2 = 84 MHz），不再经过那个错位的宏。
      * RPIPE/RBURST 在 Bank2 上同样被硬件丢弃，写不写都一样，保留以便 Bank1 复用。 */
+    /* 两个 bank 的 SDCR 分工不是对称的：SDCR2 只吃低 10 位（NC/NR/MWID/NB/CAS），
+     * 而 SDCLK / WP / RBURST / RPIPE 是两个 bank **共用**的，只存在于 SDCR1。
+     * 现场实证：往 SDCR2 写 0x3FFF 回读只剩 0x3FF；SDCLK 位写在 SDCR2 上永远丢，
+     * 表现为"SDRAM 从来没被时钟驱动过"，第一次访存就把 FMC 的 AHB 事务打成 error。
+     * 所以几何字段进 SDCR[bank-1]，时钟相关字段一律写 SDCR1。 */
     sdcr = (nc << FMC_SDCR1_NC_Pos) | (nr << FMC_SDCR1_NR_Pos) |
-           (mwid << FMC_SDCR1_MWID_Pos) | FMC_SDCR1_NB |
-           (((cas & 3U) << FMC_SDCR1_CAS_Pos) & FMC_SDCR1_CAS) |
-           ((((sdclk_div - 1U) & 3U) << 9) & 0x600UL) |
-           FMC_SDCR1_RBURST | FMC_SDCR1_RPIPE_0;
+           (mwid << FMC_SDCR1_MWID_Pos) |
+           /* NB 是"内部 bank 数"的编码：00=1、01=2、10=4、11=8。
+            * 原来直接或上 FMC_SDCR1_NB（=01，2 个 bank），而板上是 4 bank 颗粒，
+            * 于是 BA1 永远不翻转，32 MB 里只看得见前 16 MB，图案自检在 offset 0
+            */
+           /* NB 编码就是 bank 地址位数本身：2 根 bank 线 = 4 bank = 10。 */
+           ((bank_bits & 3U) << FMC_SDCR1_NB_Pos) |
+           (((cas & 3U) << FMC_SDCR1_CAS_Pos) & FMC_SDCR1_CAS);
+    sdcr_common = ((((sdclk_div - 1U) & 3U) << FMC_SDCR1_SDCLK_Pos) &
+                   (FMC_SDCR1_SDCLK_0 | FMC_SDCR1_SDCLK_1)) |
+                  FMC_SDCR1_RBURST | FMC_SDCR1_RPIPE_0;
     sdtr = (((tmrd - 1U) & 0xFU) << 0) | (((txsr - 1U) & 0xFU) << 4) |
            (((tras - 1U) & 0xFU) << 8) | (((trc - 1U) & 0xFU) << 12) |
            (((twr - 1U) & 0xFU) << 16) | (((trp - 1U) & 0xFU) << 20) |
            (((trcd - 1U) & 0xFU) << 24);
     /* 本工程的 CMSIS 头把 Bank5/6 的 SDCR/SDTR 写成数组：SDCR[0]=Bank1、SDCR[1]=Bank2。 */
+    FMC_Bank5_6->SDCR[0] = (FMC_Bank5_6->SDCR[0] & 0x3FFUL) | sdcr_common;
     FMC_Bank5_6->SDCR[bank - 1U] = sdcr;
     FMC_Bank5_6->SDTR[bank - 1U] = sdtr;
 

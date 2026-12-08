@@ -26,7 +26,14 @@
 #include <stdint.h>
 
 #define LCD_NODE_COMPATIBLE "brd,ltdc-rgb"
+#define LCD_NODE_PIN_MAX 15U
 #define LCD_PLL_GUARD 100000U /* PLLSAI 锁定等待上限，纯防"时钟起不来时死等" */
+
+/* 上电演示开关：默认关。打开后 init 末尾直接画彩条 + 开背光，用来在没有串口
+ * 的情况下用眼睛判断"屏接上了、时序对不对"；排查版本才开，量产版靠 /dev/lcd 节点。 */
+#ifndef BSL_LTDC_BOOT_DEMO
+#define BSL_LTDC_BOOT_DEMO 0
+#endif
 
 /* 24 根 RGB + 4 根控制 = 28 个脚 × 3 格；引脚组分开声明，所以每组都在这个池里复用。 */
 static uint32_t s_lcd_cells[24];
@@ -376,11 +383,21 @@ int bsl_ltdc_handle_init(bsl_ltdc_handle_t self)
     }
     lcd_program_timing(self, gcr_extra);
 
-    /* 5) 帧缓冲先清成黑：屏一上电背光打开时不能是随机噪声。 */
-    (void)lcd_fill(self, 0x0000U);
-
+    /* 5) 帧缓冲先清成黑：屏一上电背光打开时不能是随机噪声。
+     *    注意 ready 必须在 lcd_fill 之前置位：lcd_fill 内部有 ready==0 守卫，
+     *    先清屏后置 ready 会让清屏静默失效，屏上留的是上电随机内容。 */
     self->present = 1U;
     self->ready = 1U;
+    (void)lcd_fill(self, 0x0000U);
+
+#if BSL_LTDC_BOOT_DEMO
+    /* 上电演示：画 8 条竖彩条。新屏第一次上电、手上没有串口时靠它肉眼确认时序与
+     * 颜色顺序；默认关，量产版用 /dev/lcd/bars 节点触发。 */
+    (void)bsl_ltdc_handle_color_bars(self);
+#endif
+    /* 背光在清屏之后再开：先让屏上是干净的黑，再点亮，避免上电看到随机噪声。
+     * 之后由 /dev/lcd/backlight 决定亮度/开关。 */
+    (void)bsl_ltdc_handle_set_backlight(self, 1U);
     return (int)BSL_OK;
 }
 
@@ -480,4 +497,5 @@ int bsl_ltdc_handle_regs(bsl_ltdc_handle_t self, uint32_t *out, unsigned count)
     out[9] = LTDC_Layer1->CFBLNR;
     return (int)BSL_OK;
 }
+
 
