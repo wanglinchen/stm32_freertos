@@ -76,6 +76,20 @@ static int fml_sdram_dev_init(fml_sdram_handle_t self)
     return rc;
 }
 
+/* 8 位十六进制：寄存器值不能打十进制，位域要靠十六进制才看得懂。 */
+static int sdram_append_hex(char *buf, unsigned cap, uint32_t value)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char text[9];
+    unsigned i;
+
+    for (i = 0U; i < 8U; i++) {
+        text[i] = digits[(value >> ((7U - i) * 4U)) & 0xFU];
+    }
+    text[8] = '\0';
+    return fml_vfs_util_append(buf, cap, text);
+}
+
 static int fml_sdram_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_sdram_handle_t self = (fml_sdram_handle_t)ctx;
@@ -131,6 +145,26 @@ static int fml_sdram_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
         return fml_vfs_util_u32(buf, cap,
                                 (uint32_t)bsl_sdram_handle_present(self->bsl));
 
+    case 5: { /* regs：回读控制器寄存器 SDCR/SDTR/SDRTR/SDSR，hex 空格分隔 */
+        uint32_t regs[4];
+        unsigned i;
+
+        if (fml_sdram_dev_init(self) != (int)BSL_OK ||
+            bsl_sdram_handle_regs(self->bsl, regs) != BSL_OK) {
+            return fml_vfs_util_text(buf, cap, "absent");
+        }
+        buf[0] = '\0';
+        for (i = 0U; i < 4U; i++) {
+            if (i != 0U && fml_vfs_util_append(buf, cap, " ") != 0) {
+                return -1;
+            }
+            if (sdram_append_hex(buf, cap, regs[i]) != 0) {
+                return -1;
+            }
+        }
+        return 0;
+    }
+
     default:
         return -1;
     }
@@ -168,6 +202,8 @@ static const fml_vfs_node_t s_fml_sdram_vfs_nodes[] = {
      fml_sdram_vfs_read, 0, &s_fml_sdram_dev, 3, 58},
     {"/dev/sdram/verify", "rw", "write 1 to run address-pattern write/read test",
      fml_sdram_vfs_read, fml_sdram_vfs_write, &s_fml_sdram_dev, 4, 59},
+    {"/dev/sdram/regs", "r", "SDCR SDTR SDRTR SDSR in hex",
+     fml_sdram_vfs_read, 0, &s_fml_sdram_dev, 5, 60},
 };
 
 static void __attribute__((constructor)) fml_sdram_vfs_register_ctor(void)

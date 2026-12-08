@@ -790,6 +790,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_sdram.c",
         ),
     ),
+    "RS232": (
+        "RS-232 通道 MAX3232（FML 状态/波特率节点 + BSL USART6 驱动，含 HDSEL 回环自检），无独立任务",
+        (
+            "fml/comm/src/fml_rs232.c",
+            "bsl/bus/src/bsl_rs232.c",
+        ),
+    ),
 }
 
 

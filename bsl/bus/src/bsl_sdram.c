@@ -400,6 +400,20 @@ uint32_t bsl_sdram_handle_errors(bsl_sdram_handle_t self)
     return (d != NULL) ? d->errors : SDRAM_NO_ERROR;
 }
 
+bsl_err_t bsl_sdram_handle_regs(bsl_sdram_handle_t self, uint32_t out[4])
+{
+    struct bsl_sdram_dev *d = self;
+
+    if (d == NULL || out == NULL || d->ready == 0U) {
+        return BSL_ERR_SDRAM_NODE;
+    }
+    out[0] = FMC_Bank5_6->SDCR[d->bank - 1U];
+    out[1] = FMC_Bank5_6->SDTR[d->bank - 1U];
+    out[2] = FMC_Bank5_6->SDRTR;
+    out[3] = FMC_Bank5_6->SDSR;
+    return BSL_OK;
+}
+
 static bsl_node_t s_bsl_sdram_node = {
     "sdram",
     &s_sdram_devs[0],

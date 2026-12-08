@@ -247,3 +247,19 @@
         rx-pin = <11>;
         label = "USART3_SHELL";
     };
+
+    /* RS-232（MAX3232，底板 Page 7）：T1IN/R1OUT 经跳帽 J59/J70 接到
+     * UART6_TX = PC6 / UART6_RX = PC7（AF8）。收发器常开、无方向脚，
+     * 所以这里只有 USART6 一组事实。与 shell 的 USART3 互不相干。 */
+    rs232_serial: rs232_serial@40011400 {
+        compatible = "brd,usart-rs232";
+        status = "okay";
+        reg = <0x40011400 0x400>;
+        baud = <115200>;
+        tx-port = "C";
+        tx-pin = <6>;
+        rx-port = "C";
+        rx-pin = <7>;
+        label = "USART6_RS232";
+    };
+

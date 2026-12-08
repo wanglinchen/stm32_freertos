@@ -79,6 +79,9 @@ typedef enum {
     BSL_ERR_CAN_BITRATE = -64,  /* 没有任何 tq 组合能整除 APB1：波特率配不出来 */
     BSL_ERR_CAN_BUSY = -65,     /* 三个发送邮箱全满，帧发不出去 */
     BSL_ERR_CAN_EMPTY = -66,    /* 接收 FIFO0 为空（不算错误，是"现在没有"） */
+    BSL_ERR_RS232_NODE = -67,   /* rs232 节点缺失，或 reg/引脚与 J59/J70 事实不符 */
+    BSL_ERR_RS232_NOT_READY = -68,/* 未初始化就收发或自检 */
+    BSL_ERR_RS232_ECHO = -69,   /* HDSEL 回环：发得出去但收不回（或收回的字节不对） */
     BSL_ERR_SDRAM_NODE = -70,   /* sdram 节点缺失，或 reg 没给基址/容量 */
     BSL_ERR_SDRAM_PINS = -71,   /* 引脚组解析失败或数量不足（一组都没配上） */
     BSL_ERR_SDRAM_GEOMETRY = -72, /* 行/列/体/位宽/时钟分频超出控制器支持的范围 */

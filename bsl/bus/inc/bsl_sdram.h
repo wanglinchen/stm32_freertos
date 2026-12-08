@@ -34,6 +34,11 @@ uint32_t bsl_sdram_handle_size(bsl_sdram_handle_t self);
 /* 1 = 已通过图案自检（这套几何与时序在这颗颗粒上成立）。 */
 int bsl_sdram_handle_present(bsl_sdram_handle_t self);
 
+/* 把控制器里真正落下去的那几个寄存器抄出来（SDCR/SDTR/SDRTR/SDSR）。
+ * 现场判"到底配成什么样"只能靠寄存器回读：dts 写对了不等于寄存器写对了，
+ * 中间还有引脚组解析、字段编码两道会改值的手。buf 至少 32 字节。 */
+bsl_err_t bsl_sdram_handle_regs(bsl_sdram_handle_t self, uint32_t out[4]);
+
 /* 首个失配偏移；全对返回 0xFFFFFFFF。现场靠它区分"整片不通"（0）与
  * "某根地址线粘连"（非 0 且是页对齐的倍数）。 */
 uint32_t bsl_sdram_handle_errors(bsl_sdram_handle_t self);

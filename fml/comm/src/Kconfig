@@ -11,6 +11,11 @@ config FML_COMM_SRC_FML_CAN
 	default y
 	depends on CAN
 
+config FML_COMM_SRC_FML_RS232
+	bool
+	default y
+	depends on RS232
+
 config FML_COMM_SRC_FML_SHELL
 	bool
 	default y

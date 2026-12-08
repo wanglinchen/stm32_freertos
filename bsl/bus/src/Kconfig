@@ -14,6 +14,11 @@ config BSL_BUS_SRC_BSL_I2C
 	bool "bsl_i2c.c"
 	default y
 
+config BSL_BUS_SRC_BSL_RS232
+	bool
+	default y
+	depends on RS232
+
 config BSL_BUS_SRC_BSL_SDRAM
 	bool
 	default y

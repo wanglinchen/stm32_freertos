@@ -9,9 +9,10 @@
  * （按注册顺序）必然撞满返回 BSL_ERR_IO，`ls /dev` 少一行、fml_core_init()
  * 还会把 g_boot_stage 抬到 6。24 在 IMU 四节点（who-am-i/accel/gyro/selftest）
  * 进表时又撞满一次，同样表现为 g_boot_stage=6。48 在 audio 三节点进表后只剩 3 格，
- * CAN 四节点（state/bitrate/loopback/selftest）会撞满，直接抬到 56：剩下的显示、
- * 摄像头、SD 卡三类驱动每类 3–4 个节点，一次留够。 */
-#define FML_VFS_MAX_NODES 56U
+ * CAN 四节点（state/bitrate/loopback/selftest）会撞满，直接抬到 56；SDRAM 三节点
+ * 与 RS-232 七节点（state/baud/label/selftest/rx/stats/tx）进表时 56 又撞满，
+ * 抬到 72：剩余 RS-485（4）、SD 卡（4）、摄像头（4）按满编算 57+12 = 69 < 72。 */
+#define FML_VFS_MAX_NODES 72U
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;

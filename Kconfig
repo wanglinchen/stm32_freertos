@@ -94,4 +94,8 @@ config SDRAM
 	bool "板载 SDRAM W9825G6KH（FML 容量/自检节点 + BSL FMC Bank2 初始化与时序），无独立任务"
 	default y
 
+config RS232
+	bool "RS-232 通道 MAX3232（FML 状态/波特率节点 + BSL USART6 驱动，含 HDSEL 回环自检），无独立任务"
+	default y
+
 endmenu
