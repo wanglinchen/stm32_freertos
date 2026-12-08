@@ -825,6 +825,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_sd.c",
         ),
     ),
+    "LCD": (
+        "液晶 LTDC RGB565（PLLSAI 像素时钟 + 时序/Layer1 + 背光，FML 填屏/彩条/背光节点，帧缓冲在 SDRAM），无独立任务",
+        (
+            "fml/hmi/src/fml_lcd.c",
+            "bsl/bus/src/bsl_ltdc.c",
+        ),
+    ),
 }
 
 

@@ -214,6 +214,15 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_HMI),y)
 ifeq ($(CONFIG_FML_HMI_SRC),y)
+ifeq ($(CONFIG_FML_HMI_SRC_FML_LCD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_lcd.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_HMI),y)
+ifeq ($(CONFIG_FML_HMI_SRC),y)
 ifeq ($(CONFIG_FML_HMI_SRC_FML_LED),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/hmi/src/fml_led.o
 endif

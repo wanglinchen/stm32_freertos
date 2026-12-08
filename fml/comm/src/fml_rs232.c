@@ -32,6 +32,8 @@ static const char *rs232_err_text(int rc)
         return "no rs232 node, or pins/reg not matching J59/J70";
     case (int)BSL_ERR_RS232_NOT_READY:
         return "console not ready";
+    case (int)BSL_ERR_RS232_DISABLED:
+        return "rs232 disabled in dtb (pc7 belongs to lcd g6)";
     case (int)BSL_ERR_RS232_ECHO:
         return "hdsel echo failed";
     default:
@@ -46,6 +48,8 @@ static const char *rs232_absent_reason(int rc)
         return "absent:bad-dtb-node";
     case (int)BSL_ERR_RS232_NOT_READY:
         return "absent:not-ready";
+    case (int)BSL_ERR_RS232_DISABLED:
+        return "absent:disabled";
     default:
         return "absent:io";
     }

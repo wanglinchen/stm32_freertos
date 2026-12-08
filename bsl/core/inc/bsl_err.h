@@ -105,6 +105,14 @@ typedef enum {
     BSL_ERR_USB_NODE = -86,     /* usb 节点缺失或 reg 不是 0x40040000（OTG_HS） */
     BSL_ERR_USB_CORE = -87,     /* 核心软复位等不到 AHBIDL，或读回不是 FS 串行设备模式 */
     BSL_ERR_USB_NOT_READY = -88,/* 未初始化就读连接状态或自检 */
+
+    BSL_ERR_LCD_NODE = -89,     /* lcd 节点缺失或 status 非 okay */
+    BSL_ERR_LCD_PARAM = -90,    /* 时序/分辨率/PLL 参数缺失或越界 */
+    BSL_ERR_LCD_PINS = -91,     /* RGB/控制/背光引脚组解析失败或 AFR 核不上 */
+    BSL_ERR_LCD_FB = -92,       /* 帧缓冲不在已就绪的 SDRAM 窗口内 */
+    BSL_ERR_LCD_PLL = -93,      /* PLLSAI 关不掉或锁不上 */
+    BSL_ERR_LCD_NOT_READY = -94,/* 未初始化就填屏/取寄存器 */
+    BSL_ERR_RS232_DISABLED = -95, /* DTS status="disabled"：PC7 让给液晶 G6 */
 } bsl_err_t;
 
 #endif

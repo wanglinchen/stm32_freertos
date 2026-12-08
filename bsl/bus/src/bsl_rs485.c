@@ -31,9 +31,12 @@
  * 轮询只防"时钟没起 / 引脚被短接"时把调用方永久卡死，不是吞吐调参。 */
 #define RS485_TC_GUARD 2000000U
 
-/* DE 脚：与 U8 的 /RE+DE 同网络，硬约束在 PB8（原理图 Page 7）。 */
+/* DE 脚：与 U8 的 /RE+DE 同网络。原理图 Page 7 上这根线原本落在 PB8，但 PB8 同时是
+ * LTDC_B6（液晶 6 位蓝最低位），屏一上就和 RS-485 死撞。DE 不是复用功能、只是普通
+ * GPIO 输出，所以搬到 pinmap 里没有任何板载功能的 **PB10**（同口、相邻、都在引出排上），
+ * 把 PB8 完整让给 LTDC —— 已验证过的 RS-485 链路因此不用让位。 */
 #define RS485_DE_PORT_DEF GPIOB
-#define RS485_DE_PIN 8U
+#define RS485_DE_PIN 10U
 
 struct bsl_rs485_dev {
     uint8_t ready;

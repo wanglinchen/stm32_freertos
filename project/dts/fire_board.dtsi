@@ -187,7 +187,7 @@
         rx-port = "D";
         rx-pin = <6>;
         de-port = "B";
-        de-pin = <8>;
+        de-pin = <10>;
         label = "USART2_RS485";
     };
 
@@ -309,11 +309,13 @@
     };
 
     /* RS-232（MAX3232，底板 Page 7）：T1IN/R1OUT 经跳帽 J59/J70 接到
-     * UART6_TX = PC6 / UART6_RX = PC7（AF8）。收发器常开、无方向脚，
-     * 所以这里只有 USART6 一组事实。与 shell 的 USART3 互不相干。 */
+     * UART6_TX = PC6 / UART6_RX = PC7（AF8）。
+     * **现在按 disabled 挂着**：PC7 同时是液晶 G6（LTDC 转 LVDS 的 TX10），
+     * 屏一走 RGB565 就要 G6，串口 6 必须让位。代码留着，把 status 改回 okay
+     * 即可恢复 RS-232（前提是液晶不启用）。 */
     rs232_serial: rs232_serial@40011400 {
         compatible = "brd,usart-rs232";
-        status = "okay";
+        status = "disabled";
         reg = <0x40011400 0x400>;
         baud = <115200>;
         tx-port = "C";
@@ -323,3 +325,43 @@
         label = "USART6_RS232";
     };
 
+
+
+    /* 液晶/LTDC（底板 Page 12）：MCU 侧并行 RGB565 → U11 MS90C385B（纯并串）→ J31 LVDS。
+     * 引脚全部来自 docs/hardware/pinmap 的"液晶"列；B2（PD6）故意不配：
+     * RGB565 蓝只用 B7-B3，而 PD6 是 USART2_RX（RS-485 收），少配一根保住 485。
+     * 时序按通用 800×480 5 寸屏给一版（hsw 48 / hbp 88 / hfp 40 / vsw 3 / vbp 32 / vfp 13），
+     * 换屏后只改这里：像素时钟 = pll-in-hz × pllsai-n / (pllsai-r × pllsai-divr)。
+     * 帧缓冲放 SDRAM 起始处（0xD0000000），800×480×2 = 768000 B，32 MB 里很小一块。 */
+    lcd: lcd@40016800 {
+        compatible = "brd,ltdc-rgb";
+        status = "okay";
+        reg = <0x40016800 0x400>;
+        label = "LCD_RGB565";
+        width = <800>;
+        height = <480>;
+        hsw = <48>;
+        hbp = <88>;
+        hfp = <40>;
+        vsw = <3>;
+        vbp = <32>;
+        vfp = <13>;
+        pll-in-hz = <1000000>;
+        pllsai-n = <186>;
+        pllsai-r = <3>;
+        pllsai-divr = <2>;
+        fb-addr = <0xd0000000>;
+        hsync-invert;
+        vsync-invert;
+        r-gpios = <&gpioh 2 0>, <&gpioh 3 0>, <&gpioh 8 0>, <&gpiob 0 0>,
+                  <&gpioa 11 0>, <&gpioa 12 0>, <&gpiob 1 0>, <&gpiog 6 0>;
+        g-gpios = <&gpioe 5 0>, <&gpioe 6 0>, <&gpioh 13 0>, <&gpiog 10 0>,
+                  <&gpioh 15 0>, <&gpioi 0 0>, <&gpioc 7 0>, <&gpioi 2 0>;
+        b-gpios = <&gpioe 4 0>, <&gpiog 12 0>, <&gpiog 11 0>, <&gpioi 4 0>,
+                  <&gpioa 3 0>, <&gpiob 8 0>, <&gpiob 9 0>;
+        hsync-gpios = <&gpioi 10 0>;
+        vsync-gpios = <&gpioi 9 0>;
+        de-gpios = <&gpiof 10 0>;
+        clk-gpios = <&gpiog 7 0>;
+        backlight-gpios = <&gpiod 7 0>;
+    };

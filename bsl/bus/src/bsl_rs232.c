@@ -14,6 +14,7 @@
 
 #include "bsl_core.h"
 #include "bsl_err.h"
+#include "bsl_fdt.h"
 #include "bsl_uart_port.h"
 
 #include "stm32f4xx_hal.h"
@@ -73,9 +74,27 @@ bsl_rs232_handle_t bsl_rs232_open(unsigned index)
     return &s_dev;
 }
 
+/* DTS 的 status 只有 "okay" 才算在位。这一条在液晶落地后变成硬需求：
+ * PC7 同时是 LCD 的 G6，RS-232 只要还去配 PC7 就会把液晶的绿最低位抢回来。 */
+static int rs232_status_okay(bsl_fdt_node_t node)
+{
+    const char *st = bsl_fdt_prop_string(node, "status");
+    static const char okay[] = "okay";
+    unsigned i = 0U;
+
+    if (st == NULL) {
+        return 1;
+    }
+    while (okay[i] != '\0' && st[i] == okay[i]) {
+        i++;
+    }
+    return (okay[i] == '\0' && st[i] == '\0') ? 1 : 0;
+}
+
 int bsl_rs232_handle_init(bsl_rs232_handle_t self)
 {
     bsl_err_t rc;
+    bsl_fdt_node_t node;
 
     if (self == 0) {
         return (int)BSL_ERR_INVAL;
@@ -85,6 +104,16 @@ int bsl_rs232_handle_init(bsl_rs232_handle_t self)
     }
     self->index = 0U;
     self->ready = 0U;
+    rc = (bsl_err_t)bsl_fdt_init();
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return (int)rc;
+    }
+    node = bsl_fdt_find(s_rs232_cfg.dtb_node, 0U);
+    if (node != NULL && rs232_status_okay(node) == 0) {
+        g_bsl_last_error = BSL_ERR_RS232_DISABLED;
+        return (int)BSL_ERR_RS232_DISABLED;
+    }
     rc = bsl_uart_port_attach(&s_port, &s_rs232_cfg);
     if (rc != BSL_OK) {
         g_bsl_last_error = rc;
