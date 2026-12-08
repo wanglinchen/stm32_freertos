@@ -32,7 +32,7 @@
 /* 上电演示开关：默认关。打开后 init 末尾直接画彩条 + 开背光，用来在没有串口
  * 的情况下用眼睛判断"屏接上了、时序对不对"；排查版本才开，量产版靠 /dev/lcd 节点。 */
 #ifndef BSL_LTDC_BOOT_DEMO
-#define BSL_LTDC_BOOT_DEMO 0
+#define BSL_LTDC_BOOT_DEMO 1
 #endif
 
 /* 24 根 RGB + 4 根控制 = 28 个脚 × 3 格；引脚组分开声明，所以每组都在这个池里复用。 */

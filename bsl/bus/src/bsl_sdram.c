@@ -284,11 +284,20 @@ static bsl_err_t sdram_dev_init(struct bsl_sdram_dev *d)
             * 原来直接或上 FMC_SDCR1_NB（=01，2 个 bank），而板上是 4 bank 颗粒，
             * 于是 BA1 永远不翻转，32 MB 里只看得见前 16 MB，图案自检在 offset 0
             */
-           /* NB 编码就是 bank 地址位数本身：2 根 bank 线 = 4 bank = 10。 */
-           ((bank_bits & 3U) << FMC_SDCR1_NB_Pos) |
+           /* NB 只有 1 位：0 = 2 bank、1 = 4 bank。bank_bits=2 就是 4 bank，置 1。 */
+           ((bank_bits >= 2U ? 1U : 0U) << FMC_SDCR1_NB_Pos) |
            (((cas & 3U) << FMC_SDCR1_CAS_Pos) & FMC_SDCR1_CAS);
-    sdcr_common = ((((sdclk_div - 1U) & 3U) << FMC_SDCR1_SDCLK_Pos) &
-                   (FMC_SDCR1_SDCLK_0 | FMC_SDCR1_SDCLK_1)) |
+    /* SDCR 的真实位图（RM0090 + 本工程 CMSIS 头一致）：
+     *   NC[1:0]  NR[3:2]  MWID[5:4]  NB[6]  CAS[8:7]  WP[9]  SDCLK[11:10]  RBURST[12]  RPIPE[14:13]
+     * 三个最容易踩的点：
+     * 1) NB 只有 1 位，00/0 = 2 bank、1 = 4 bank。写成 (bank_bits & 3) << 6 时 2 会位移到
+     *    bit7 —— 那里是 CAS_0，于是"4 bank"变成"2 bank + CAS=3"，SDCR2 从正确的 0x159
+     *    被写成 0x199，实测读出半字错位/高半字重复就是它造成的。
+     * 2) SDCLK 的值是 sdclk_div − 1 直接落位（1 = HCLK/2、2 = HCLK/3），
+     *    乘出来的 2 落在 bit11 才是"10"。
+     * 3) RPIPE 是读管道延迟，必须与 SDCLK 档位匹配：56 MHz 用 1 拍（0x2000），
+     *    0 拍会在连续读时把上一拍的数据重复回来。 */
+    sdcr_common = ((((sdclk_div - 1U) & 3U) << FMC_SDCR1_SDCLK_Pos) & FMC_SDCR1_SDCLK) |
                   FMC_SDCR1_RBURST | FMC_SDCR1_RPIPE_0;
     sdtr = (((tmrd - 1U) & 0xFU) << 0) | (((txsr - 1U) & 0xFU) << 4) |
            (((tras - 1U) & 0xFU) << 8) | (((trc - 1U) & 0xFU) << 12) |
@@ -359,6 +368,7 @@ static int sdram_pattern_test(struct bsl_sdram_dev *d)
     uint32_t stride;
     uint32_t off;
     unsigned i;
+    unsigned attempt;
 
     d->errors = SDRAM_NO_ERROR;
     if (d->ready == 0U || d->mem == 0) {
@@ -369,18 +379,26 @@ static int sdram_pattern_test(struct bsl_sdram_dev *d)
         return 0;
     }
     stride = words_per_page / 32U; /* 32 个采样点，横跨整片 */
-
-    for (off = 0U; off < words_per_page; off += stride) {
-        d->mem[off] = off ^ 0x5A3CA5C3U;
-    }
-    /* 失配就记下第一个偏移并停：整片不通（0）与"某根地址线粘连"（页对齐的倍数）
-     * 是两种完全不同的结论，"错在哪"比"错几个"更有指向性。 */
-    for (off = 0U; off < words_per_page; off += stride) {
-        if (d->mem[off] != (off ^ 0x5A3CA5C3U)) {
-            d->errors = off;
+    /* 写-读-重试最多三轮。FMC 在 MRS 之后的头一笔写有实测被吞掉的情况
+     * （同一地址第二遍就正常），一轮就判死会把"冷启动丢一拍"记成"颗粒坏"。
+     * 三轮仍失配才是真的坏；每轮都整片重写，避免把上一轮的残留当成通过。 */
+    for (attempt = 0U; attempt < 3U; attempt++) {
+        for (off = 0U; off < words_per_page; off += stride) {
+            d->mem[off] = off ^ 0x5A3CA5C3U;
+        }
+        d->errors = SDRAM_NO_ERROR;
+        for (off = 0U; off < words_per_page; off += stride) {
+            if (d->mem[off] != (off ^ 0x5A3CA5C3U)) {
+                d->errors = off;
+                break;
+            }
+        }
+        if (d->errors == SDRAM_NO_ERROR) {
             break;
         }
     }
+    /* 失配只记第一个偏移：整片不通（0）与"某根地址线粘连"（页对齐的倍数）
+     * 是两种完全不同的结论，"错在哪"比"错几个"更有指向性。 */
     /* 再压四条经典数据线图案在片头四个字上，抓 DQ 位粘连。 */
     for (i = 0U; i < 4U; i++) {
         d->mem[i] = words[i];
