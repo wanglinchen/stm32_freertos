@@ -93,6 +93,10 @@ typedef enum {
     BSL_ERR_SD_CMD = -77,       /* 有卡但命令超时 / 响应非法（RCA=0 也归这里） */
     BSL_ERR_SD_CRC = -78,       /* 命令响应 CRC 错：命令线噪声或时序不对 */
     BSL_ERR_SD_DATA = -79,      /* 数据阶段 DCRCFAIL / DTIMEOUT / RXOVERR / STBITERR */
+
+    BSL_ERR_RS485_NODE = -80,   /* rs485 节点缺失/status 非 okay，或 reg、引脚、DE 与 PB8 事实不符 */
+    BSL_ERR_RS485_NOT_READY = -81,/* 未初始化就收发或自检 */
+    BSL_ERR_RS485_TX = -82,     /* 发送阶段 TXE 卡死或 TC 等不到（线上波形没有发完） */
 } bsl_err_t;
 
 #endif

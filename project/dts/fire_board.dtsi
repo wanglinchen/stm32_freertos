@@ -157,16 +157,38 @@
         size = <33554432>;
     };
 
-    /* CAN1（片内 bxCAN）：PB8 = CAN1_RX、PB9 = CAN1_TX，AF9。板上经 TJA1042T 收发器
-     * 引到 CAN_H/CAN_L。注意 PB8 同时是 RS485-RE、PB9 同时是 LTDC_B7 / RGB→LVDS，
-     * 同一时刻只能有一路占用；LCD / RS-485 落地时要在这里显式取舍。
-     * bitrate 写在 DTB 里而不是代码常量：换板换速率只改这一行。 */
+    /* CAN1（片内 bxCAN）：PB8 = CAN1_RX、PB9 = CAN1_TX，AF9。板上经 SIT1042AQT/3
+     * 收发器引到 CAN_H/CAN_L。
+     * 【与 RS-485 二选一】PB8 同时是 RS-485 的 /RE+DE，J40 只有一组跳帽在
+     * CAN（U7）与 RS-485（U8）之间选，图上注明默认不接。本板按 RS-485 在场，
+     * 所以这里 status = "disabled"：bsl_can 读到非 okay 就不碰 PB8/PB9。
+     * 要用 CAN 就把这两行的 status 对调（rs485 改 disabled、can 改 okay），
+     * 并把 J40 跳到 CAN 侧 —— 一次只允许一个驱动拥有 PB8。 */
     can: can1@40006400 {
         compatible = "brd,bxcan";
+        status = "disabled";
         reg = <0x40006400 0x400>;
         rx-gpios = <&gpiob 8 0>;
         tx-gpios = <&gpiob 9 0>;
         bitrate = <500000>;
+    };
+
+    /* RS-485（SIT3088EESA，底板 Page 7 / J40）：RO → 485_R、DI ← 485_D，
+     * /RE 与 DE 同接 PB8（高=发送），485_D/485_R 经跳帽 J40 选到 USART2：
+     * TX = PD5、RX = PD6（AF7）。A/B 侧 R41 120 Ω + J15 终端跳帽。
+     * 半双工，DE 由驱动控制：发送期间抬高，TC 之后放下回接收。 */
+    rs485_serial: rs485_serial@40004400 {
+        compatible = "brd,usart-rs485";
+        status = "okay";
+        reg = <0x40004400 0x400>;
+        baud = <115200>;
+        tx-port = "D";
+        tx-pin = <5>;
+        rx-port = "D";
+        rx-pin = <6>;
+        de-port = "B";
+        de-pin = <8>;
+        label = "USART2_RS485";
     };
 
     /* SD 卡槽 J28（SDIO，底板 Page 8）：CLK=PC12、CMD=PD2、D0=PC8、D1=PC9，

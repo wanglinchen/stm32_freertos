@@ -27,6 +27,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/bsl/bus/src/bsl_gpio.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_i2c.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_rs232.d
+-include $(BUILD_DIR)/bsl/bus/src/bsl_rs485.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_sd.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_sdram.d
 -include $(BUILD_DIR)/bsl/bus/src/bsl_serial.d
@@ -90,6 +91,21 @@ $(BUILD_DIR)/bsl/bus/src/bsl_rs232.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_rs232.c $(
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_rs232.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_rs232.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_RS485),y)
+LOCAL_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_rs485.o
+$(BUILD_DIR)/bsl/bus/src/bsl_rs485.o: $(PROJECT_ROOT)/bsl/bus/src/bsl_rs485.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/bsl/bus/src/bsl_rs485.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/bsl/bus/src/bsl_rs485.d
 endif
 endif
 endif

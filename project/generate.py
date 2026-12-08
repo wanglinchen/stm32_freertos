@@ -797,6 +797,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_rs232.c",
         ),
     ),
+    "RS485": (
+        "RS-485 通道 SIT3088EESA（FML 状态/方向脚节点 + BSL USART2 半双工驱动，DE=PB8），无独立任务",
+        (
+            "fml/comm/src/fml_rs485.c",
+            "bsl/bus/src/bsl_rs485.c",
+        ),
+    ),
     "SD": (
         "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务",
         (

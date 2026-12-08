@@ -19,6 +19,11 @@ config BSL_BUS_SRC_BSL_RS232
 	default y
 	depends on RS232
 
+config BSL_BUS_SRC_BSL_RS485
+	bool
+	default y
+	depends on RS485
+
 config BSL_BUS_SRC_BSL_SD
 	bool
 	default y

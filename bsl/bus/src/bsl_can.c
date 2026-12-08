@@ -153,6 +153,23 @@ static void can_setup_filters(struct bsl_can_dev *d)
     d->regs->FMR &= ~CAN_FMR_FINIT;
 }
 
+/* DTS 的 status 只有 "okay" 才算在位（不写按在位）。CAN 与 RS-485 争同一对
+ * PB8/PB9 网络，谁在位由 DTS 说了算，不靠两个驱动谁先 init。 */
+static int can_node_status_okay(bsl_fdt_node_t node)
+{
+    static const char okay[] = "okay";
+    const char *st = bsl_fdt_prop_string(node, "status");
+    unsigned i = 0U;
+
+    if (st == NULL) {
+        return 1;
+    }
+    while (okay[i] != '\0' && st[i] == okay[i]) {
+        i++;
+    }
+    return (okay[i] == '\0' && st[i] == '\0') ? 1 : 0;
+}
+
 static bsl_err_t can_dev_init(struct bsl_can_dev *d)
 {
     bsl_fdt_node_t node;
@@ -175,6 +192,13 @@ static bsl_err_t can_dev_init(struct bsl_can_dev *d)
     }
     node = bsl_fdt_find(CAN_NODE_COMPATIBLE, (unsigned)d->index);
     if (node == NULL || bsl_fdt_prop_u32(node, "reg", &base) == 0) {
+        g_bsl_last_error = BSL_ERR_CAN_NODE;
+        return BSL_ERR_CAN_NODE;
+    }
+    /* status != "okay" 表示本板这一路不归 CAN 用（PB8 被 RS-485 的 /RE+DE
+     * 占用，J40 跳帽也只在两者之间选一个）。此时一个脚都不许碰，否则
+     * 后初始化的那个会把前一个的复用顶掉，症状是"两路都配成功、都不通"。 */
+    if (can_node_status_okay(node) == 0) {
         g_bsl_last_error = BSL_ERR_CAN_NODE;
         return BSL_ERR_CAN_NODE;
     }

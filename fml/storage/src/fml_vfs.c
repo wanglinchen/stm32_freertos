@@ -11,8 +11,11 @@
  * 进表时又撞满一次，同样表现为 g_boot_stage=6。48 在 audio 三节点进表后只剩 3 格，
  * CAN 四节点（state/bitrate/loopback/selftest）会撞满，直接抬到 56；SDRAM 三节点
  * 与 RS-232 七节点（state/baud/label/selftest/rx/stats/tx）进表时 56 又撞满，
- * 抬到 72：剩余 RS-485（4）、SD 卡（4）、摄像头（4）按满编算 57+12 = 69 < 72。 */
-#define FML_VFS_MAX_NODES 72U
+ * 抬到 72。72 在 SD 六节点与 RS-485 八节点（state/baud/label/de/selftest/rx/stats/tx）
+ * 进表时第三次撞满：实测 s_fml_vfs_count 停在 72、register_err=4，g_boot_stage=6。
+ * 抬到 96：当前实登记 76，摄像头（4）/原生 USB / 以太网等后续模块各留余量，
+ * 再加一整组也不至于静默少节点。 */
+#define FML_VFS_MAX_NODES 96U
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;
