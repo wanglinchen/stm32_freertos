@@ -87,6 +87,12 @@ typedef enum {
     BSL_ERR_SDRAM_GEOMETRY = -72, /* 行/列/体/位宽/时钟分频超出控制器支持的范围 */
     BSL_ERR_SDRAM_TIMEOUT = -73,/* 等 SDCMR.BUSY 回落超时（命令序列没执行完） */
     BSL_ERR_SDRAM_PATTERN = -74,/* 写读图案不一致：颗粒不在、地址线粘连或数据线开路 */
+
+    BSL_ERR_SD_NODE = -75,      /* sdio 节点缺失，或 reg/引脚解析失败 */
+    BSL_ERR_SD_NO_CARD = -76,   /* CMD0/ACMD41 阶段没有卡应答（卡槽空或卡不认电压） */
+    BSL_ERR_SD_CMD = -77,       /* 有卡但命令超时 / 响应非法（RCA=0 也归这里） */
+    BSL_ERR_SD_CRC = -78,       /* 命令响应 CRC 错：命令线噪声或时序不对 */
+    BSL_ERR_SD_DATA = -79,      /* 数据阶段 DCRCFAIL / DTIMEOUT / RXOVERR / STBITERR */
 } bsl_err_t;
 
 #endif

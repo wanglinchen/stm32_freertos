@@ -797,6 +797,13 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
             "bsl/bus/src/bsl_rs232.c",
         ),
     ),
+    "SD": (
+        "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务",
+        (
+            "fml/comm/src/fml_sd.c",
+            "bsl/bus/src/bsl_sd.c",
+        ),
+    ),
 }
 
 

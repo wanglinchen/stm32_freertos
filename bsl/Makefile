@@ -63,6 +63,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_BUS),y)
 ifeq ($(CONFIG_BSL_BUS_SRC),y)
+ifeq ($(CONFIG_BSL_BUS_SRC_BSL_SD),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_sd.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_BUS),y)
+ifeq ($(CONFIG_BSL_BUS_SRC),y)
 ifeq ($(CONFIG_BSL_BUS_SRC_BSL_SDRAM),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/bus/src/bsl_sdram.o
 endif

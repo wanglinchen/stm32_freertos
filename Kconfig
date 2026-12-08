@@ -98,4 +98,8 @@ config RS232
 	bool "RS-232 通道 MAX3232（FML 状态/波特率节点 + BSL USART6 驱动，含 HDSEL 回环自检），无独立任务"
 	default y
 
+config SD
+	bool "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务"
+	default y
+
 endmenu

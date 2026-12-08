@@ -1,0 +1,407 @@
+/* SD 卡（SDIO 1 位）总线驱动：bsl_sd.c
+ *
+ * 板级事实（原理图 Page 8 / J28）：CLK=PC12、CMD=PD2、D0=PC8、D1=PC9，AF12。
+ * D2=PC10 / D3=PC11 与 shell 的 USART3 同脚，所以本板只走 1 位模式——
+ * 这不是省事，是冲突矩阵决定的：四位模式一开，shell 就哑。
+ *
+ * 协议侧只做认卡所需的最小集：
+ *   CMD0 复位 → CMD8 问电压（v2 卡）→ CMD55/ACMD41 等上电完成 →
+ *   CMD2 取 CID → CMD3 取 RCA → CMD7 选中 → CMD9 取 CSD 算容量。
+ * 数据侧只有单块读（CMD17）：读一块就能证明命令线、数据线、时序都对；
+ * 写要先有擦除语义与应用层格式（FAT 等），那不属于总线的职责。
+ */
+
+#include "bsl_sd.h"
+
+#include "bsl_core.h"
+#include "bsl_err.h"
+#include "bsl_fdt.h"
+#include "bsl_gpio.h"
+#include "bsl_i2c.h" /* 复用 DWT 忙等延时 */
+#include "stm32f4xx_hal.h"
+
+#include <stdint.h>
+
+#define SD_NODE_COMPATIBLE "brd,sdio"
+#define SD_BLOCK_BYTES 512U
+#define SD_CMD_TIMEOUT_US 2000U
+#define SD_DATA_TIMEOUT_US 20000U
+#define SD_INIT_DIV 118U   /* 84 MHz / (2*118) ≈ 356 kHz，认卡必须 ≤ 400 kHz */
+#define SD_RUN_DIV 1U      /* 84 MHz / (2*1) = 42 MHz 超 spec，取 2 → 21 MHz */
+#define SD_ICR_CLEAR 0x00C007FFU
+
+struct bsl_sd_dev {
+    SDIO_TypeDef *regs;
+    uint32_t blocks;
+    uint32_t rca;
+    uint8_t type;     /* 0 无卡，1 SDSC，2 SDHC/SDXC */
+    uint8_t present;
+    uint8_t inited;
+    uint8_t index;
+};
+
+static struct bsl_sd_dev s_sd_devs[1];
+
+static bsl_err_t sd_parse_gpio(bsl_fdt_node_t node, const char *prop,
+                               GPIO_TypeDef **port, uint16_t *pin)
+{
+    uint32_t cells[3];
+    bsl_fdt_node_t port_node;
+    uint32_t base = 0U;
+
+    if (bsl_fdt_prop_cells(node, prop, cells, 3U) != 3U) {
+        g_bsl_last_error = BSL_ERR_SD_NODE;
+        return BSL_ERR_SD_NODE;
+    }
+    port_node = bsl_fdt_by_phandle(cells[0]);
+    if (port_node == NULL || bsl_fdt_prop_u32(port_node, "reg", &base) == 0 ||
+        cells[1] > 15U) {
+        g_bsl_last_error = BSL_ERR_SD_NODE;
+        return BSL_ERR_SD_NODE;
+    }
+    *port = bsl_gpio_port_from_base(base);
+    if (*port == NULL) {
+        g_bsl_last_error = BSL_ERR_SD_NODE;
+        return BSL_ERR_SD_NODE;
+    }
+    *pin = (uint16_t)(1U << cells[1]);
+    return BSL_OK;
+}
+
+static int sd_wait_flag(struct bsl_sd_dev *d, uint32_t mask, uint32_t timeout_us)
+{
+    uint32_t elapsed = 0U;
+
+    while (elapsed < timeout_us) {
+        if ((d->regs->STA & mask) != 0U) {
+            return 0;
+        }
+        bsl_i2c_delay_us(1U);
+        elapsed++;
+    }
+    return -1;
+}
+
+/* resp_kind：0 无响应，1 短响应（48 bit），3 长响应（136 bit）。
+ * check_crc=0 只对 R3（ACMD41）这类"没有 CRC"的响应放开，其余仍校验——
+ * 命令线噪声的表现是 CCRCFAIL，放过它就等于把错当成对。 */
+static bsl_err_t sd_cmd(struct bsl_sd_dev *d, uint8_t idx, uint32_t arg,
+                        uint8_t resp_kind, int check_crc, uint32_t *resp)
+{
+    uint32_t cmd;
+
+    d->regs->ICR = SD_ICR_CLEAR;
+    d->regs->ARG = arg;
+    cmd = ((uint32_t)idx << 0) | SDIO_CMD_CPSMEN;
+    if (resp_kind != 0U) {
+        cmd |= SDIO_CMD_WAITRESP_0;
+        if (resp_kind == 3U) {
+            cmd |= SDIO_CMD_WAITRESP_1;
+        }
+    }
+    d->regs->CMD = cmd;
+
+    if (resp_kind == 0U) {
+        if (sd_wait_flag(d, SDIO_STA_CMDSENT, SD_CMD_TIMEOUT_US) != 0) {
+            return BSL_ERR_SD_CMD;
+        }
+    } else {
+        if (sd_wait_flag(d, SDIO_STA_CMDREND | SDIO_STA_CTIMEOUT |
+                                SDIO_STA_CCRCFAIL, SD_CMD_TIMEOUT_US) != 0) {
+            return BSL_ERR_SD_CMD;
+        }
+        if ((d->regs->STA & SDIO_STA_CTIMEOUT) != 0U) {
+            return BSL_ERR_SD_CMD;
+        }
+        if (check_crc != 0 && (d->regs->STA & SDIO_STA_CCRCFAIL) != 0U) {
+            return BSL_ERR_SD_CRC;
+        }
+    }
+    if (resp != NULL) {
+        resp[0] = d->regs->RESP1;
+        resp[1] = d->regs->RESP2;
+        resp[2] = d->regs->RESP3;
+        resp[3] = d->regs->RESP4;
+    }
+    d->regs->ICR = SD_ICR_CLEAR;
+    return BSL_OK;
+}
+
+/* 上电完成：CMD55 + ACMD41，直到卡把 busy 位放下。
+ * 参数带 HCS（bit30）时 HC 卡才回 1；不带时按 SDSC 认。 */
+static bsl_err_t sd_power_up(struct bsl_sd_dev *d, int high_capacity)
+{
+    uint32_t arg = high_capacity != 0 ? 0x40FF8000U : 0x00FF8000U;
+    uint32_t resp[4];
+    unsigned i;
+
+    for (i = 0U; i < 500U; i++) {
+        if (sd_cmd(d, 55U, 0U, 1U, 1, resp) != BSL_OK) {
+            return BSL_ERR_SD_CMD;
+        }
+        if (sd_cmd(d, 41U, arg, 1U, 0, resp) != BSL_OK) {
+            bsl_i2c_delay_us(1000U);
+            continue;
+        }
+        if ((resp[0] & 0x80000000U) != 0U) {
+            return BSL_OK;
+        }
+        bsl_i2c_delay_us(1000U);
+    }
+    return BSL_ERR_SD_NO_CARD;
+}
+
+static bsl_err_t sd_read_csd(struct bsl_sd_dev *d)
+{
+    uint32_t resp[4];
+    uint32_t csd_structure;
+    uint32_t c_size;
+    uint32_t read_bl_len;
+    bsl_err_t rc;
+
+    rc = sd_cmd(d, 9U, d->rca << 16, 3U, 1, resp);
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    csd_structure = (resp[0] >> 30) & 0x3U;
+    if (csd_structure == 0U) {
+        /* CSD v1：C_SIZE 12 位 + C_SIZE_MULT 3 位 + READ_BL_LEN，容量单位是字节，
+         * 最大只有 2 GB，本板不会遇到；只把位数拼出来，不做乘法骗容量。 */
+        read_bl_len = (resp[1] >> 16) & 0xFU;
+        c_size = ((resp[1] >> 8) & 0xFFFU) | ((resp[2] & 0x3U) << 12);
+        d->blocks = 0U; /* 不承诺 v1 容量，避免给出错数 */
+        (void)read_bl_len;
+        return BSL_OK;
+    }
+    /* CSD v2：C_SIZE 位 [69:48]，容量 = (C_SIZE+1) * 512 KB */
+    c_size = ((resp[1] & 0x3FU) << 16) | (resp[2] >> 16);
+    d->blocks = (c_size + 1U) << 10;
+    return BSL_OK;
+}
+
+static bsl_err_t sd_card_init(struct bsl_sd_dev *d)
+{
+    uint32_t resp[4];
+    int high_capacity = 0;
+    bsl_err_t rc;
+
+    /* CMD0：不管上电时卡在什么状态，先送进 idle。 */
+    if (sd_cmd(d, 0U, 0U, 0U, 0, NULL) != BSL_OK) {
+        return BSL_ERR_SD_NO_CARD;
+    }
+    /* CMD8：v2 卡会原样回 0x1AA；超时说明是老卡（SDSC），继续走不带 HCS 的路径。 */
+    if (sd_cmd(d, 8U, 0x1AAU, 1U, 0, resp) == BSL_OK &&
+        (resp[0] & 0xFFFU) == 0x1AAU) {
+        high_capacity = 1;
+    }
+    rc = sd_power_up(d, high_capacity);
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    rc = sd_cmd(d, 2U, 0U, 3U, 1, resp); /* CID，只为让卡进入 ident 状态 */
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    rc = sd_cmd(d, 3U, 0U, 1U, 1, resp); /* RCA 在 RESP1 高 16 位 */
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    d->rca = (resp[0] >> 16) & 0xFFFFU;
+    if (d->rca == 0U) {
+        return BSL_ERR_SD_CMD;
+    }
+    rc = sd_cmd(d, 7U, d->rca << 16, 1U, 1, resp);
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    rc = sd_read_csd(d);
+    if (rc != BSL_OK) {
+        return rc;
+    }
+    d->type = (uint8_t)(high_capacity != 0 ? 2U : 1U);
+    if (high_capacity == 0) {
+        /* SDSC 的块长默认可能不是 512，读块前必须显式设一次。 */
+        rc = sd_cmd(d, 16U, SD_BLOCK_BYTES, 1U, 1, resp);
+        if (rc != BSL_OK) {
+            return rc;
+        }
+    }
+    return BSL_OK;
+}
+
+static bsl_err_t sd_dev_init(struct bsl_sd_dev *d)
+{
+    bsl_fdt_node_t node;
+    uint32_t base = 0U;
+    GPIO_TypeDef *port;
+    uint16_t pin;
+    GPIO_InitTypeDef gpio;
+    bsl_err_t rc;
+
+    if (d == NULL) {
+        return BSL_ERR_INVAL;
+    }
+    rc = (bsl_err_t)bsl_fdt_init();
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return rc;
+    }
+    node = bsl_fdt_find(SD_NODE_COMPATIBLE, (unsigned)d->index);
+    if (node == NULL || bsl_fdt_prop_u32(node, "reg", &base) == 0) {
+        g_bsl_last_error = BSL_ERR_SD_NODE;
+        return BSL_ERR_SD_NODE;
+    }
+    d->regs = (SDIO_TypeDef *)base;
+
+    gpio.Mode = GPIO_MODE_AF_PP;
+    gpio.Pull = GPIO_NOPULL;
+    gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    gpio.Alternate = GPIO_AF12_SDIO;
+    if (sd_parse_gpio(node, "clk-gpios", &port, &pin) != BSL_OK) {
+        return g_bsl_last_error;
+    }
+    gpio.Pin = pin;
+    HAL_GPIO_Init(port, &gpio);
+    if (sd_parse_gpio(node, "cmd-gpios", &port, &pin) != BSL_OK) {
+        return g_bsl_last_error;
+    }
+    gpio.Pin = pin;
+    gpio.Pull = GPIO_PULLUP;
+    HAL_GPIO_Init(port, &gpio);
+    if (sd_parse_gpio(node, "d0-gpios", &port, &pin) != BSL_OK) {
+        return g_bsl_last_error;
+    }
+    gpio.Pin = pin;
+    HAL_GPIO_Init(port, &gpio);
+
+    __HAL_RCC_SDIO_CLK_ENABLE();
+    /* 认卡时钟 ≤ 400 kHz。HWFC 打开：卡忙时硬件自动停 CLK，不靠软件猜。 */
+    d->regs->CLKCR = (SD_INIT_DIV & 0xFFU) | SDIO_CLKCR_CLKEN |
+                     SDIO_CLKCR_HWFC_EN;
+    d->regs->POWER = SDIO_POWER_PWRCTRL;
+    bsl_i2c_delay_us(2000U); /* 74 个 SDIOCLK + 上电爬坡 */
+
+    rc = sd_card_init(d);
+    if (rc == BSL_ERR_SD_NO_CARD) {
+        d->present = 0U;
+        d->type = 0U;
+        d->blocks = 0U;
+        d->rca = 0U;
+        /* 卡不在位不是故障：把错误归零，state 节点如实报 absent。 */
+        g_bsl_last_error = BSL_OK;
+        return BSL_ERR_SD_NO_CARD;
+    }
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return rc;
+    }
+
+    /* 认到卡后把时钟提到 21 MHz（div=2）。先关 CLKEN 再改分频，避免改到半拍。 */
+    d->regs->CLKCR &= ~SDIO_CLKCR_CLKEN;
+    d->regs->CLKCR = (2U & 0xFFU) | SDIO_CLKCR_CLKEN | SDIO_CLKCR_HWFC_EN;
+    d->present = 1U;
+    d->inited = 1U;
+    g_bsl_last_error = BSL_OK;
+    return BSL_OK;
+}
+
+bsl_sd_handle_t bsl_sd_open(unsigned index)
+{
+    if (index >= 1U) {
+        return 0;
+    }
+    s_sd_devs[index].index = (uint8_t)index;
+    return &s_sd_devs[index];
+}
+
+int bsl_sd_handle_init(bsl_sd_handle_t self)
+{
+    struct bsl_sd_dev *d = self;
+
+    if (d == 0 || d->inited != 0U) {
+        return (d != 0) ? BSL_OK : BSL_ERR_INVAL;
+    }
+    return (int)sd_dev_init(d);
+}
+
+int bsl_sd_handle_is_present(bsl_sd_handle_t self)
+{
+    struct bsl_sd_dev *d = self;
+
+    return (d != 0 && d->present != 0U) ? 1 : 0;
+}
+
+uint8_t bsl_sd_handle_card_type(bsl_sd_handle_t self)
+{
+    struct bsl_sd_dev *d = self;
+
+    return (d != 0) ? d->type : 0U;
+}
+
+uint32_t bsl_sd_handle_blocks(bsl_sd_handle_t self)
+{
+    struct bsl_sd_dev *d = self;
+
+    return (d != 0) ? d->blocks : 0U;
+}
+
+uint32_t bsl_sd_handle_rca(bsl_sd_handle_t self)
+{
+    struct bsl_sd_dev *d = self;
+
+    return (d != 0) ? d->rca : 0U;
+}
+
+/* 单块读：先把数据通路配成"512 B / 块模式 / 卡→FIFO"，再发 CMD17。
+ * 读 FIFO 用轮询而不是 DMA：一块 512 B 只有 128 个字，DMA 的启动/中断
+ * 成本比省下的 CPU 还大，而且 DMA 出错时要多查一套状态。 */
+int bsl_sd_handle_read_block(bsl_sd_handle_t self, uint32_t lba,
+                             void *buf, uint32_t len)
+{
+    struct bsl_sd_dev *d = self;
+    uint32_t *out = (uint32_t *)buf;
+    uint32_t words;
+    uint32_t arg;
+    uint32_t got = 0U;
+    bsl_err_t rc;
+
+    if (d == 0 || buf == 0 || len != SD_BLOCK_BYTES) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (d->present == 0U) {
+        return (int)BSL_ERR_SD_NO_CARD;
+    }
+
+    arg = (d->type == 2U) ? lba : (lba * SD_BLOCK_BYTES);
+    d->regs->DTIMER = 0xFFFFFFFFU;
+    d->regs->DLEN = SD_BLOCK_BYTES;
+    d->regs->DCTRL = (9U << 4); /* DBLOCKSIZE=512，块模式，卡→FIFO，不开 DTEN */
+
+    rc = sd_cmd(d, 17U, arg, 1U, 1, NULL);
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return (int)rc;
+    }
+    d->regs->DCTRL |= SDIO_DCTRL_DTEN;
+
+    words = SD_BLOCK_BYTES / 4U;
+    while (got < words) {
+        if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
+                            SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U) {
+            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+            g_bsl_last_error = BSL_ERR_SD_DATA;
+            return (int)BSL_ERR_SD_DATA;
+        }
+        if ((d->regs->STA & SDIO_STA_RXDAVL) != 0U) {
+            out[got] = d->regs->FIFO;
+            got++;
+        }
+    }
+    if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+        g_bsl_last_error = BSL_ERR_SD_DATA;
+        return (int)BSL_ERR_SD_DATA;
+    }
+    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+    return (int)BSL_OK;
+}
