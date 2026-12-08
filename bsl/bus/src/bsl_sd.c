@@ -24,10 +24,10 @@
 
 #define SD_NODE_COMPATIBLE "brd,sdio"
 #define SD_BLOCK_BYTES 512U
-#define SD_CMD_TIMEOUT_US 2000U
-#define SD_DATA_TIMEOUT_US 20000U
-#define SD_INIT_DIV 118U   /* 84 MHz / (2*118) ≈ 356 kHz，认卡必须 ≤ 400 kHz */
-#define SD_RUN_DIV 1U      /* 84 MHz / (2*1) = 42 MHz 超 spec，取 2 → 21 MHz */
+#define SD_CMD_TIMEOUT_US 20000U
+#define SD_DATA_TIMEOUT_US 400000U
+#define SD_INIT_DIV 118U   /* SDIOCLK=48 MHz（PLL48CK），48/(2*118) ≈ 203 kHz，认卡必须 ≤ 400 kHz */
+#define SD_RUN_DIV 2U      /* 48/(2+2) = 12 MHz：8 GB 卡跑满也远低于 25 MHz 上限 */
 #define SD_ICR_CLEAR 0x00C007FFU
 
 struct bsl_sd_dev {
@@ -210,11 +210,13 @@ static bsl_err_t sd_card_init(struct bsl_sd_dev *d)
     if (d->rca == 0U) {
         return BSL_ERR_SD_CMD;
     }
-    rc = sd_cmd(d, 7U, d->rca << 16, 1U, 1, resp);
+    /* CMD9 读 CSD 放在 CMD7 之前：本板实测选中后再发 CMD9 会等不到响应，
+     * 而 CMD9 在 stby 态本来就合法，先取 CSD 再选中，两条路都走通。 */
+    rc = sd_read_csd(d);
     if (rc != BSL_OK) {
         return rc;
     }
-    rc = sd_read_csd(d);
+    rc = sd_cmd(d, 7U, d->rca << 16, 1U, 1, resp);
     if (rc != BSL_OK) {
         return rc;
     }
@@ -235,7 +237,6 @@ static bsl_err_t sd_dev_init(struct bsl_sd_dev *d)
     uint32_t base = 0U;
     GPIO_TypeDef *port;
     uint16_t pin;
-    GPIO_InitTypeDef gpio;
     bsl_err_t rc;
 
     if (d == NULL) {
@@ -253,32 +254,27 @@ static bsl_err_t sd_dev_init(struct bsl_sd_dev *d)
     }
     d->regs = (SDIO_TypeDef *)base;
 
-    gpio.Mode = GPIO_MODE_AF_PP;
-    gpio.Pull = GPIO_NOPULL;
-    gpio.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-    gpio.Alternate = GPIO_AF12_SDIO;
     if (sd_parse_gpio(node, "clk-gpios", &port, &pin) != BSL_OK) {
         return g_bsl_last_error;
     }
-    gpio.Pin = pin;
-    HAL_GPIO_Init(port, &gpio);
+    bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_NOPULL,
+                       GPIO_SPEED_FREQ_VERY_HIGH);
     if (sd_parse_gpio(node, "cmd-gpios", &port, &pin) != BSL_OK) {
         return g_bsl_last_error;
     }
-    gpio.Pin = pin;
-    gpio.Pull = GPIO_PULLUP;
-    HAL_GPIO_Init(port, &gpio);
+    bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_PULLUP,
+                       GPIO_SPEED_FREQ_VERY_HIGH);
     if (sd_parse_gpio(node, "d0-gpios", &port, &pin) != BSL_OK) {
         return g_bsl_last_error;
     }
-    gpio.Pin = pin;
-    HAL_GPIO_Init(port, &gpio);
+    bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_NOPULL,
+                       GPIO_SPEED_FREQ_VERY_HIGH);
 
     __HAL_RCC_SDIO_CLK_ENABLE();
-    /* 认卡时钟 ≤ 400 kHz。HWFC 打开：卡忙时硬件自动停 CLK，不靠软件猜。 */
-    d->regs->CLKCR = (SD_INIT_DIV & 0xFFU) | SDIO_CLKCR_CLKEN |
-                     SDIO_CLKCR_HWFC_EN;
+    /* 先上电再开卡时钟，顺序与参考手册的卡初始化流程一致。 */
     d->regs->POWER = SDIO_POWER_PWRCTRL;
+    /* 认卡时钟 ≤ 400 kHz。HWFC 打开：卡忙时硬件自动停 CLK，不靠软件猜。 */
+    d->regs->CLKCR = (SD_INIT_DIV & 0xFFU) | SDIO_CLKCR_CLKEN;
     bsl_i2c_delay_us(2000U); /* 74 个 SDIOCLK + 上电爬坡 */
 
     rc = sd_card_init(d);
@@ -296,9 +292,11 @@ static bsl_err_t sd_dev_init(struct bsl_sd_dev *d)
         return rc;
     }
 
-    /* 认到卡后把时钟提到 21 MHz（div=2）。先关 CLKEN 再改分频，避免改到半拍。 */
-    d->regs->CLKCR &= ~SDIO_CLKCR_CLKEN;
-    d->regs->CLKCR = (2U & 0xFFU) | SDIO_CLKCR_CLKEN | SDIO_CLKCR_HWFC_EN;
+    /* 认到卡后一次写到 12 MHz（SDIOCLK 48 MHz / (2+2)）。
+     * 注意必须是"一次写全"：先清 CLKEN 再回写会把时钟停在半路，
+     * 之后的 CMD17 就挂死在 CMDACT 上（本板实测过）。 */
+    d->regs->CLKCR = (SD_RUN_DIV & 0xFFU) | SDIO_CLKCR_CLKEN |
+                     SDIO_CLKCR_HWFC_EN;
     d->present = 1U;
     d->inited = 1U;
     g_bsl_last_error = BSL_OK;
@@ -375,14 +373,15 @@ int bsl_sd_handle_read_block(bsl_sd_handle_t self, uint32_t lba,
     arg = (d->type == 2U) ? lba : (lba * SD_BLOCK_BYTES);
     d->regs->DTIMER = 0xFFFFFFFFU;
     d->regs->DLEN = SD_BLOCK_BYTES;
-    d->regs->DCTRL = (9U << 4); /* DBLOCKSIZE=512，块模式，卡→FIFO，不开 DTEN */
+    /* DTDIR=1 表示"卡→控制器"，漏了这一位数据通路会反过来当成写块。 */
+    d->regs->DCTRL = (9U << 4) | SDIO_DCTRL_DTDIR | SDIO_DCTRL_DTEN;
 
     rc = sd_cmd(d, 17U, arg, 1U, 1, NULL);
     if (rc != BSL_OK) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
         g_bsl_last_error = rc;
         return (int)rc;
     }
-    d->regs->DCTRL |= SDIO_DCTRL_DTEN;
 
     words = SD_BLOCK_BYTES / 4U;
     while (got < words) {
