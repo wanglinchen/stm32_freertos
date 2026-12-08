@@ -34,6 +34,14 @@ static volatile uint32_t g_panic_reporting;
  */
 #define PANIC_SPIN 2000000U    /* 未校时的粗延时：只求肉眼可辨，主频越高闪得越快 */
 
+/*
+ * 停机环的蜂鸣上限（次数，1 Hz 节拍下 ≈ 8 s）。
+ * 判据来自现场：panic 每 32.7 s 被 IWDG 复位一次，若故障每次上电必现，1 Hz 节拍会
+ * 一轮接一轮地响，听起来就是"蜂鸣器一直响"，现场还会被误判成 GPIO 默认态/驱动的锅。
+ * 所以只响有限声：之后只剩三灯心跳，故障本身由 LED 码与 g_panic_record 承载。
+ */
+#define PANIC_BEEP_BEATS 8U
+
 static void panic_beep_on(void)
 {
     PANIC_BEEP_GPIO->BSRR = 1U << PANIC_BEEP_PIN;
@@ -141,6 +149,7 @@ __attribute__((noinline)) void osl_panic_report(osl_panic_code_t code)
 {
     uint32_t bit;
     uint32_t round;
+    uint32_t beat;
     uint32_t raw = (uint32_t)code;
     uint32_t shown;
     uint16_t mask;
@@ -298,15 +307,24 @@ __attribute__((noinline)) void osl_panic_report(osl_panic_code_t code)
     panic_leds(PANIC_LED_MASK); /* 全亮收尾：按实际 PH10/11/12 掩码，不能写 0x0007 */
     taskDISABLE_INTERRUPTS();
     /*
-     * 进入故障提醒：每 1 s 响 100 ms。三灯已经按码播报完，蜂鸣器只承担
-     * “系统已 panic”的节奏提示；DWT 延时不受关中断影响，直到 IWDG
-     * 的 32.7 s 超时把板子复位。若只闪灯不响，现场很容易被当成“没供电”。
+     * 进入故障提醒：最多响 PANIC_BEEP_BEATS 声，每声 100 ms、间隔 900 ms。
+     * 三灯已经按码播报完，蜂鸣器只承担"系统已 panic"的提示；有上限是刻意的——
+     * panic 会被 IWDG 每 32.7 s 复位一次，若故障每次上电必现，无限节拍就等于
+     * "蜂鸣器一直响"，既盖住三灯码、又容易被当成驱动的缺陷。响完只做灯心跳。
      */
-    for (;;) {
+    for (beat = 0U; beat < PANIC_BEEP_BEATS; beat++) {
         panic_beep_on();
         panic_delay_ms(100U);
         panic_beep_off();
         panic_delay_ms(900U);
+    }
+    panic_beep_off();
+    /* 静默期：三灯每 1 s 交替全亮/全灭，直到 IWDG 复位；不再发声。 */
+    for (;;) {
+        panic_leds(PANIC_LED_MASK);
+        panic_delay_ms(500U);
+        panic_leds(0U);
+        panic_delay_ms(500U);
     }
 }
 

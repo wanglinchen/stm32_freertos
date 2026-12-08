@@ -244,6 +244,32 @@ def _check_test_contract(problems: list[str], notes: list[str]) -> None:
             problems.append("capture.py 没有使用 GPIOH ODR 0x40021C14，现场灯态会读错")
 
 
+def _check_board_silence(problems: list[str], notes: list[str]) -> None:
+    """蜂鸣器两条机制都只有一处实现，改回去不会编译报错，只能源码级兜住。"""
+    sys_init = _ROOT / "hal" / "chip" / "startup" / "src" / "system_stm32f4xx.c"
+    panic = _ROOT / "osl" / "panic" / "src" / "osl_panic.c"
+    for path in (sys_init, panic):
+        if not path.is_file():
+            problems.append(f"缺 {path.relative_to(_ROOT).as_posix()}（蜂鸣器判据无法核对）")
+            return
+
+    sys_text = _strip_c_comments(sys_init.read_text(encoding="utf-8", errors="ignore"))
+    if "board_early_beep_quiet" not in sys_text or "GPIOI->BSRR" not in sys_text:
+        problems.append("SystemInit 里没有把 PI11 压成输出低（board_early_beep_quiet 被删/被改）")
+    elif sys_text.count("board_early_beep_quiet") < 2:
+        problems.append("board_early_beep_quiet 只有定义、没有被 SystemInit 调用")
+    else:
+        notes.append("上电静默：SystemInit 最早处把 PI11 写成输出低")
+
+    panic_text = _strip_c_comments(panic.read_text(encoding="utf-8", errors="ignore"))
+    if "PANIC_BEEP_BEATS" not in panic_text or "beat < PANIC_BEEP_BEATS" not in panic_text:
+        problems.append("panic 停机环的蜂鸣没有上限（PANIC_BEEP_BEATS 判据缺失）")
+    elif re.search(r"for\s*\(\s*;\s*;\s*\)\s*\{\s*panic_beep_on", panic_text):
+        problems.append("panic 停机环里仍有无限 1 Hz 蜂鸣（for(;;) 直接 panic_beep_on）")
+    else:
+        notes.append(f"故障蜂鸣有上限：PANIC_BEEP_BEATS 声后只闪灯")
+
+
 def _check_artifacts(problems: list[str]) -> list[str]:
     notes: list[str] = []
     dtb = _ROOT / "out" / "dts" / "fire.dtb"
@@ -1701,6 +1727,7 @@ def run() -> int:
 
     # C. 产物
     notes.extend(_check_artifacts(problems))
+    _check_board_silence(problems, notes)
 
     # D / E / F / G
     _check_dts_chain(problems, notes)
