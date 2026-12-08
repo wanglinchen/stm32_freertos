@@ -22,6 +22,13 @@
 
 #include <stdint.h>
 
+/* 上板验证开关：默认关。打开后 init 末尾就跑一次图案自检，把 present/errors
+ * 直接落在结构里，供 DAP 现场读。只在"怀疑颗粒/引脚不通"的排查版本里打开，
+ * 因为真访存可能把 FMC 的 AHB 事务挂死（整片停住），量产版本不背这个风险。 */
+#ifndef BSL_SDRAM_BOOT_VERIFY
+#define BSL_SDRAM_BOOT_VERIFY 0
+#endif
+
 #define SDRAM_NODE_COMPATIBLE "brd,fmc-sdram"
 #define SDRAM_CMD_TIMEOUT_US 20000U /* 一条 SDCMR 命令最多等 20 ms */
 #define SDRAM_POWERUP_US 100U       /* 上电时序里最长的一跳，留足余量 */
@@ -32,6 +39,7 @@ struct bsl_sdram_dev {
     uint32_t size;
     uint32_t errors;
     uint32_t rows;
+    uint32_t sdrtr; /* 刷新计时器回读值；0 = 写进去没留住，颗粒不会自刷新 */
     uint8_t bank;
     uint8_t index;
     uint8_t ready;
@@ -98,6 +106,22 @@ static bsl_err_t sdram_config_group(bsl_fdt_node_t node, const char *prop,
         }
         bsl_gpio_alternate(port, (uint16_t)(1U << pin_no), GPIO_AF12_FMC,
                            GPIO_NOPULL, GPIO_SPEED_FREQ_VERY_HIGH);
+        /* 现场抓到的怪相（V272 上板回读）：PH6/PH7（SDRAM CS / CKE）MODER 已是复用，
+         * AFR 的数字段却是 0 —— AF0 是系统功能，片选和 CKE 永远出不来，整片访问
+         * 一律 AHB error。所以复用配完就地补写一遍 AFR 数字段并读回核对，
+         * 核对不过就当场拒绝初始化，不留"看起来配好了"的假象。 */
+        {
+            uint32_t afr_idx = pin_no >> 3U;
+            uint32_t sh = (pin_no & 7U) * 4U;
+            uint32_t af = port->AFR[afr_idx];
+
+            af = (af & ~(0xFUL << sh)) | ((uint32_t)GPIO_AF12_FMC << sh);
+            port->AFR[afr_idx] = af;
+            if (((port->AFR[afr_idx] >> sh) & 0xFUL) != (uint32_t)GPIO_AF12_FMC) {
+                g_bsl_last_error = BSL_ERR_SDRAM_PINS;
+                return BSL_ERR_SDRAM_PINS;
+            }
+        }
     }
     return BSL_OK;
 }
@@ -242,10 +266,16 @@ static bsl_err_t sdram_dev_init(struct bsl_sdram_dev *d)
      * 刷新计数就按 84 MHz 算却跑在 56 MHz，颗粒长期欠刷新。
      * RPIPE 固定留 1 个 HCLK 读延迟：84 MHz 下不留这一拍，读出的第一拍常常还是
      * 上一个地址的数据（颗粒 tAC 抖动吃掉了余量）。 */
+    /* SDCLK 字段在 RM0090 里是 bit10:9（01 = HCLK/2、10 = HCLK/3），但本工程的 CMSIS 头
+     * 把 SDCLK_Pos 写成 10，照它的位移编出来的值落在 bit10（HCLK/3）上；而现场回读
+     * 发现 Bank2 的 SDCR 只吃 bit9、把 bit10/12/13 全丢掉 —— 于是 SDCLK 一直是 00
+     * （时钟关），SDRAM 从来没被时钟驱动过，第一次访存就把 FMC 的 AHB 事务挂死。
+     * 这里直接按 RM 的位号写 bit9（HCLK/2 = 84 MHz），不再经过那个错位的宏。
+     * RPIPE/RBURST 在 Bank2 上同样被硬件丢弃，写不写都一样，保留以便 Bank1 复用。 */
     sdcr = (nc << FMC_SDCR1_NC_Pos) | (nr << FMC_SDCR1_NR_Pos) |
            (mwid << FMC_SDCR1_MWID_Pos) | FMC_SDCR1_NB |
            (((cas & 3U) << FMC_SDCR1_CAS_Pos) & FMC_SDCR1_CAS) |
-           ((((sdclk_div - 1U) & 3U) << FMC_SDCR1_SDCLK_Pos) & FMC_SDCR1_SDCLK) |
+           ((((sdclk_div - 1U) & 3U) << 9) & 0x600UL) |
            FMC_SDCR1_RBURST | FMC_SDCR1_RPIPE_0;
     sdtr = (((tmrd - 1U) & 0xFU) << 0) | (((txsr - 1U) & 0xFU) << 4) |
            (((tras - 1U) & 0xFU) << 8) | (((trc - 1U) & 0xFU) << 12) |
@@ -290,6 +320,15 @@ static bsl_err_t sdram_dev_init(struct bsl_sdram_dev *d)
         refresh = 1U;
     }
     FMC_Bank5_6->SDRTR = (refresh << FMC_SDRTR_COUNT_Pos) & FMC_SDRTR_COUNT;
+    /* 回读核对：现场抓到过 SDRTR 写 0x520、读回 0 —— 刷新计时器为 0 等于
+     * 颗粒永不自刷新，写完几十毫秒就开始丢数据，而且怎么查都像"时序不对"。
+     * 所以写完必须回读，并把这个值留在结构里给 /dev/sdram/regs 和 DAP 现场查。 */
+    d->sdrtr = FMC_Bank5_6->SDRTR;
+    if (d->sdrtr == 0U) {
+        FMC_Bank5_6->SDRTR = (refresh << FMC_SDRTR_COUNT_Pos) & FMC_SDRTR_COUNT;
+        bsl_i2c_delay_us(10U);
+        d->sdrtr = FMC_Bank5_6->SDRTR;
+    }
 
     d->ready = 1U;
     g_bsl_last_error = BSL_OK;
@@ -346,6 +385,33 @@ static int sdram_pattern_test(struct bsl_sdram_dev *d)
     return (d->errors == SDRAM_NO_ERROR) ? 1 : 0;
 }
 
+#if BSL_SDRAM_BOOT_VERIFY
+/* 保持力复测：不重写，隔几百毫秒只读一遍。跑到这里才说明刷新真的在跑 ——
+ * 刷新计时器（SDRTR）为 0 时，写完立刻读回照样全对，几十毫秒后整片变垃圾。 */
+static int sdram_retention_check(struct bsl_sdram_dev *d)
+{
+    uint32_t words_per_page = d->size / 4U;
+    uint32_t stride;
+    uint32_t off;
+    unsigned k;
+
+    if (d->ready == 0U || d->mem == 0 || words_per_page < 64U) {
+        return 0;
+    }
+    stride = words_per_page / 32U;
+    for (k = 0U; k < 20U; k++) {
+        bsl_i2c_delay_us(10000U); /* 20 × 10 ms = 200 ms，远超 64 ms 的刷新周期 */
+    }
+    for (off = stride; off < words_per_page; off += stride) { /* 跳过 0：自检末尾清过 */
+        if (d->mem[off] != (off ^ 0x5A3CA5C3U)) {
+            d->errors = off;
+            return 0;
+        }
+    }
+    return 1;
+}
+#endif
+
 bsl_err_t bsl_sdram_handle_init(bsl_sdram_handle_t self)
 {
     struct bsl_sdram_dev *d = self;
@@ -364,6 +430,12 @@ bsl_err_t bsl_sdram_handle_init(bsl_sdram_handle_t self)
     /* 这里**不碰内存窗口**：颗粒没贴、CAS 没走线、时序不对，任何一次访存都可能把
      * FMC 的 AHB 事务挂死（现象是整个芯片停住、串口一个字节都不出、DAP 也 halt 不住）。
      * 所以 init 只做寄存器与命令，真正的写读验证放到 /dev/sdram/verify，由人显式触发。 */
+#if BSL_SDRAM_BOOT_VERIFY
+    d->present = (uint8_t)sdram_pattern_test(d);
+    if (d->present != 0U) {
+        d->present = (uint8_t)(sdram_retention_check(d) ? 1U : 0U);
+    }
+#endif
     return BSL_OK;
 }
 
@@ -439,3 +511,7 @@ bsl_sdram_handle_t bsl_sdram_open(unsigned index)
     bsl_sdram_register_node();
     return &s_sdram_devs[index];
 }
+
+
+
+
