@@ -12,6 +12,7 @@
 #include "apl_core.h"
 #include "apl_log.h"
 #include "apl_tpad.h"
+#include "fml_beep.h"
 #include "fml_key.h"
 #include "osl_boot.h"
 #include "osl_health.h"
@@ -28,6 +29,9 @@ extern void apl_tpad_poll(void) __attribute__((weak));
 #define APL_KEY_TASK_NAME "key"
 #define APL_KEY_TASK_PRIORITY 1U
 #define APL_KEY_POLL_MS 20U
+/* 每次有效按压（短按/长按/组合）响一声，时长取 60 ms：
+ * 短于 fml_key 的 20 ms 轮询粒度不会让人听漏，长于 200 ms 又会盖掉下一次按压。 */
+#define APL_KEY_BEEP_MS 60U
 
 volatile apl_key_state_t g_apl_key_state;
 
@@ -50,6 +54,22 @@ typedef void (*apl_key_action_t)(void);
 static void apl_key_log(const char *msg)
 {
     APL_LOG_INF("key", msg);
+}
+
+/* 一次事件一声"嘀"。beep 模块被裁掉时 fml_beep_open() 返回 NULL，整段自然跳过。
+ * 60 ms 用阻塞延时：调用方就是 20 ms 节拍的 key 任务，晚 60 ms 采下一拍
+ * 对按键判定毫无影响（消抖窗 100 ms、长按门限 2 s），换来的是不必给蜂鸣器
+ * 再开一个任务/定时器。 */
+static void apl_key_beep(void)
+{
+    fml_beep_handle_t beep = fml_beep_open();
+
+    if (beep == 0) {
+        return;
+    }
+    (void)fml_beep_handle_set(beep, 1);
+    osl_thread_delay_ms(APL_KEY_BEEP_MS);
+    (void)fml_beep_handle_set(beep, 0);
 }
 
 static void apl_key_on_key1_short(void)
@@ -112,6 +132,9 @@ static void apl_key_dispatch(fml_key_event_t event)
     }
     if (s_apl_key_actions[index] != NULL) {
         s_apl_key_actions[index]();
+        /* 只在按键事件上响：NONE/越界在上面已经返回，所以这里一次派发=一次"嘀"。
+         * 放在动作之后——动作里可能 panic 或复位，那就不该再响一声"成功"。 */
+        apl_key_beep();
     }
 }
 

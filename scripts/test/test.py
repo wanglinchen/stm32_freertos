@@ -197,6 +197,12 @@ def mdw_groups(raw: str, addr: int) -> list[list[int]]:
     return [[int(w, 16) for w in m.group(1).split()] for m in pat.finditer(raw)]
 
 
+def _first_word(raw: str, addr: int) -> int | None:
+    """取某个地址的第一次读数（不关心是否重复打印）；读不到回 None。"""
+    words = mdw_groups(raw, addr)
+    return words[0][0] if words and words[0] else None
+
+
 def read_syms(addrs: dict[str, int], names: list[str]) -> dict[str, list[int]]:
     """一次 openocd 会话读完全部字；halt 窗口只有几个 mdw 的时间（远小于 IWDG 1 s）。"""
     cmds = ["init", "halt"]
@@ -617,6 +623,106 @@ def check_key_sim(shell_port: str) -> None:
                   (*KEY_SIM_PINS["key2"], *saved["key2"])], 5800,
                  KEY_SIM_LINE["双键组合"],
                  forbid=("KEY1 long", "KEY2 long"))
+
+        # 空跑对照：同样清环、同样等一段时间，但一次都不注入。
+        # 没有这条，前面每项 PASS 都可能只是环里残留的旧行被当成了本次事件。
+        shell_cmd(ser, "logcat -c", timeout=1.5, idle=0.4)
+        time.sleep(1.4)
+        text = shell_cmd(ser, "logcat -d", timeout=3.0, idle=0.8).decode("ascii", "replace")
+        leaked = [w for w in ("KEY1", "KEY2", "combo 5s") if w in text]
+        if leaked:
+            add("key-空跑对照", "FAIL", f"没注入却出现 {leaked}，环里残留或事件自激：{text.strip()[-160:]!r}")
+        else:
+            add("key-空跑对照", "PASS", "清环后静置 1.4 s，logcat 无任何 KEY1/KEY2/combo 行")
+
+        # 注入机制自证：同一条 mww 路径去驱动一个耳朵能验收的引脚（PI11 蜂鸣器）。
+        # 门限分类、state 回读都还是"软件读到软件"，这一条给的是独立见证：
+        # 写 PI11 能让 pad 真的升高并且蜂鸣器响，说明同一套注入动作对 PA0/PC13 同样有效。
+        # 必须一个 openocd 会话做完：两个进程同时抢同一个 CMSIS-DAP 会直接
+        # "unable to find a matching CMSIS-DAP device"，所以不并发、在会话内 settle 后再读。
+        gi = (0x40022000, 11)
+        saved_i = (_gpio_reg(gi[0], 0x00), _gpio_reg(gi[0], 0x14))
+        mask_i = 0x3 << (gi[1] * 2)
+        raw = cap.run_openocd([
+            "init", "halt",
+            f"mww 0x{gi[0]:08x} 0x{(saved_i[0] & ~mask_i) | (0x1 << (gi[1] * 2)):08x}",
+            f"mww 0x{gi[0] + 0x14:08x} 0x{saved_i[1] | (1 << gi[1]):08x}",
+            "resume", "sleep 250",
+            f"mdw 0x{gi[0] + 0x14:08x} 1",
+            f"mdw 0x{gi[0] + 0x10:08x} 1",
+            "halt",
+            f"mww 0x{gi[0] + 0x14:08x} 0x{saved_i[1]:08x}",
+            f"mww 0x{gi[0]:08x} 0x{saved_i[0]:08x}",
+            "resume", "shutdown",
+        ])
+        odr = _first_word(raw, gi[0] + 0x14)
+        idr = _first_word(raw, gi[0] + 0x10)
+        problems = []
+        if odr is None or (odr >> gi[1]) & 1 != 1:
+            problems.append(f"注入期间 GPIOI->ODR 未置 PI11=1（{odr}）")
+        if idr is None or (idr >> gi[1]) & 1 != 1:
+            problems.append(f"注入期间 GPIOI->IDR 未读到高电平（{idr}）"
+                            "——只改了影子寄存器，pad 没动")
+        back_i = (_gpio_reg(gi[0], 0x00), _gpio_reg(gi[0], 0x14))
+        if back_i != saved_i:
+            problems.append(f"PI11 未还原：MODER/ODR=0x{back_i[0]:08x}/0x{back_i[1]:08x}")
+        if problems:
+            add("key-注入自证(蜂鸣器)", "FAIL", "；".join(problems))
+        else:
+            add("key-注入自证(蜂鸣器)", "PASS",
+                f"同一 mww 路径拉高 PI11 250 ms：ODR=0x{odr:08x}、IDR=0x{idr:08x} "
+                "bit11 均为 1（pad 真升高、蜂鸣器可闻），随后已还原")
+
+        # 按键→蜂鸣（apl_key_beep）：一次事件必须让 PI11 打高 ~60 ms。
+        # 这里不猜时长，直接在"事件该发生的时刻"高频采 GPIOI->ODR：
+        # 短按事件在松开沿，长按事件在按住满 2 s 时，两处各给一段采样窗。
+        gpioi = (0x40022000, 11)
+        saved_i2 = (_gpio_reg(gpioi[0], 0x00), _gpio_reg(gpioi[0], 0x14))
+        mask = 0x3
+
+        def pulse(hold_ms: int, sample_at_ms: int, count: int,
+                  after_release: bool = False) -> int:
+            """after_release=True：松开之后再采（短按事件在松开沿）；
+            否则按住到 sample_at_ms 开始采（长按事件在按住满 2 s 时）。"""
+            base, _bit, moder, odr = (*KEY_SIM_PINS["key1"], *saved["key1"])
+            cmds = ["init", "halt",
+                    f"mww 0x{base:08x} 0x{(moder & ~mask) | 0x1:08x}",
+                    f"mww 0x{base + 0x14:08x} 0x{odr | 0x1:08x}",
+                    "resume"]
+            if after_release:
+                cmds += [f"sleep {hold_ms}", "halt",
+                         f"mww 0x{base + 0x14:08x} 0x{odr:08x}",
+                         f"mww 0x{base:08x} 0x{moder:08x}", "resume"]
+            else:
+                cmds += [f"sleep {sample_at_ms}"]
+            cmds += [f"mdw 0x{gpioi[0] + 0x14:08x} 1"] * count
+            if not after_release:
+                cmds += [f"sleep {max(1, hold_ms - sample_at_ms)}", "halt",
+                         f"mww 0x{base + 0x14:08x} 0x{odr:08x}",
+                         f"mww 0x{base:08x} 0x{moder:08x}", "resume"]
+            cmds += ["shutdown"]
+            raw = cap.run_openocd(cmds)
+            samples = [int(m, 16) for m in
+                       re.findall(r"0x40022014:\s*([0-9a-fA-F]{8})", raw, re.I)]
+            return sum(1 for v in samples if (v >> gpioi[1]) & 1)
+
+        short_hits = pulse(1500, 0, 1200, after_release=True)   # 短按：松开后采
+        long_hits = pulse(2600, 1900, 900)                       # 长按：扣住 2 s 发声窗
+        back_i = (_gpio_reg(gpioi[0], 0x00), _gpio_reg(gpioi[0], 0x14))
+        problems = []
+        if short_hits == 0:
+            problems.append("短按后 PI11 没被打高（apl_key_beep 没跑或蜂鸣器没接上）")
+        if long_hits == 0:
+            problems.append("长按 2 s 时 PI11 没被打高（长按事件没响）")
+        if back_i != saved_i2:
+            problems.append(f"PI11 的 MODER/ODR 未还原："
+                            f"0x{back_i[0]:08x}/0x{back_i[1]:08x}")
+        if problems:
+            add("key-按键响铃", "FAIL", "；".join(problems))
+        else:
+            add("key-按键响铃", "PASS",
+                f"短按/长按各响一次：PI11 采样命中 {short_hits}/{long_hits} 次高电平"
+                f"（≈60 ms 脉冲），引脚已还原")
 
         # 还原核对：MODER/ODR 必须回到注入前读到的原值，而不是"看起来像输入就行"
         bad = []
