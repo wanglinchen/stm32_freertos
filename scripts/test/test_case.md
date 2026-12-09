@@ -61,6 +61,22 @@
 | TC-FB02 | panic 后每秒短鸣 | 板子运行 | 触发任一 panic 码（如 `fml_panic(4U)` 或让 LED 任务创建失败） | 三灯播报约 1.2–1.5 s 后全亮，随后 PI11 每 1 s 拉高 100 ms；约 32.7 s 后 IWDG 复位，复位后停止 | M/B | 手工 |
 | TC-FB03 | 非 panic 故障不响 | 临时把 DTB 的 LED gpios 改坏 | `update` + `build` + 上板 | `g_boot_stage=4`、`g_bsl_last_error=-12`；不 panic、不短鸣 | B | 手工 |
 
+## C3. 按键 ×2（模拟按键，`test.py --only key`）
+
+不需要手指：用调试口把 PA0 / PC13 临时切成推挽输出写 1（板上外部下拉、高有效），
+等价于一次物理按压；结束时按注入前读到的 MODER/ODR 原值还原。这条链一旦某段断了，
+"按键没反应"和"驱动没配"在现象上完全一样，所以分层断言。
+
+| ID | 用例 | 前置 | 步骤 | 预期 | 级 | 状态 |
+|---|---|---|---|---|---|---|
+| TC-K01 | 上电静态 | 板子运行、shell 口（USART3） | 读 `GPIOA MODER` / `GPIOC MODER`，`cat /dev/key/key1/state`、`key2/state` | 两键 MODER 均为 `0b00`（输入）；两个 state 均为 `0`（外部下拉、未按） | B | 自动 |
+| TC-K02 | KEY1 短按 | 同上 | 拉高 PA0 1500 ms（< 2 s 长按门限），期间读 `key1/state` | 按住期间 state=`1`；logcat 命中 `[APL][key] KEY1 short: wake + home`；松开后 state 回 `0` | B | 自动 |
+| TC-K03 | KEY1 长按 | 同上 | 拉高 PA0 2300 ms（> 2 s） | logcat 命中 `KEY1 long: screen sleep` | B | 自动 |
+| TC-K04 | KEY2 短按 | 同上 | 拉高 PC13 900 ms | logcat 命中 `KEY2 short: alarm ack`，`key2/state` 松开回 `0` | B | 自动 |
+| TC-K05 | KEY2 长按 | 同上 | 拉高 PC13 2300 ms | logcat 命中 `KEY2 long: screen lock toggle` | B | 自动 |
+| TC-K06 | 双键组合 | 同上 | 两口同时拉高 5800 ms（> 5 s 组合门限） | logcat 只命中 `combo 5s: maintenance request`；同一窗口内**不得**出现 `KEY1 long`/`KEY2 long`（组合候选期间压掉单键事件） | B | 自动 |
+| TC-K07 | 引脚还原 | 同上 | 全部用例跑完后重读两键 MODER/ODR | 与注入前读到的原值逐位相同，无残留输出/悬空拉高 | B | 自动 |
+
 ## D. 调试串口与日志
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
@@ -149,7 +165,7 @@
 
 ## J. 稳定性回归（`scripts/test/test.py`）
 
-`--only dtb|reset|shell|fault|soak` 可单跑；报告落 `out/tests/stability_<时间戳>.json`；退出码 0 = 无 FAIL。无串口时 reset/soak 明确 FAIL，不再用 SKIP 伪装通过。`--variant user` 时 `reset` 会在复位后发 `AT+LOG=1`，剥掉 `OK\r\n` 后按同一 banner 黄金串判稳定。`--only fault` 会真的把板子打进 panic 再等看门狗复位（约 30 s），只在需要验故障现场时单独跑；`--only all` 也会带上它。
+`--only dtb|key|reset|shell|fault|soak` 可单跑；报告落 `out/tests/stability_<时间戳>.json`；退出码 0 = 无 FAIL。无串口时 reset/soak 明确 FAIL，不再用 SKIP 伪装通过。`--variant user` 时 `reset` 会在复位后发 `AT+LOG=1`，剥掉 `OK\r\n` 后按同一 banner 黄金串判稳定。`--only fault` 会真的把板子打进 panic 再等看门狗复位（约 30 s），只在需要验故障现场时单独跑；`--only all` 也会带上它。`--only key` 用 DAP 拉引脚模拟按压（明细见 C3 节），会占用 shell 口约 20 s。
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|

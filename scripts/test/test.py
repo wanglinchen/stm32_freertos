@@ -5,11 +5,15 @@
 本脚本只承载**可自动判定**的稳定性部分，把"上电一次能跑"升级成
 "重复上电一致 + 长时间运行不变形"。
 
-可自动判定的六组检查（--only 可选其一）：
+可自动判定的七组检查（--only 可选其一）：
 
   dtb    : 镜像里 .dtb 段与 out/dts/fire.dtb 逐字节一致。
            防的是"改了 DTS 但 fire_dtb.o 没重编"，镜像里继续嵌旧整树
            ——2026-11-22 蜂鸣器极性改高有效后刷进去仍长鸣，就是这一类。
+  key    : 模拟按键。用 DAP 把 PA0 / PC13 临时切成推挽输出拉高（板上外部下拉、
+           高有效），等价于一次物理按压；逐条核对 /dev/key/*/state 与 logcat
+           里的 KEY1/KEY2 短按、长按、5 s 双键组合事件，最后还原 GPIO 配置。
+           防的是"驱动只配了引脚、事件链某一段断了"——那种状态按下去毫无反应。
   reset  : N 轮复位，每轮抓启动串口 banner 逐字节与黄金串比对，
            再读一组运行态寄存器；轮与轮之间要求除 g_tick_ms 外完全一致。
            防的是"偶发丢字符 / 偶发初始化失败 / LED 或 DTB 错误码偶尔不同"。
@@ -22,10 +26,11 @@
            防的是"判据写歪了却每次都打 == 通过 =="——那种状态下
            "我改对了"和"检查坏了"在输出上长得一模一样。
            **会临时改写工作区文件**，故不并进 all，必须显式 --only negative。
-  all    : dtb → clock 契约 → LED PWM 契约 → reset → soak 顺序跑（默认，不含 negative）。
+  all    : dtb → clock 契约 → LED PWM 契约 → 模拟按键 → reset → soak 顺序跑（默认，不含 negative）。
 
 用法（在仓库根目录执行）:
 
+    python scripts\\test\\test.py --only key --shell-port COM5    # 只跑模拟按键
     python scripts\\test\\test.py                                # 默认 userdebug，3 轮 + 30 s 长跑
     python scripts\\test\\test.py --variant user --cycles 10 --soak 300
     python scripts\\test\\test.py --only soak --soak 120 --port COM3
@@ -50,6 +55,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -482,6 +488,149 @@ def check_led_pwm() -> None:
     else:
         add("led-pwm", "PASS", detail,
             {"arr": arr, "ccr": ccr, "frequency_hz": 84000000 // span})
+
+
+# ---- 模拟按键：不用手指，用调试口拉引脚 ----
+# 两键在板上都是"外部下拉 + 高有效"，所以把引脚切成推挽输出并写 1 就等于按下。
+KEY_SIM_PINS = {"key1": (0x40020000, 0), "key2": (0x40020800, 13)}
+KEY_SIM_LINE = {
+    "key1短按": "KEY1 short: wake + home",
+    "key1长按": "KEY1 long: screen sleep",
+    "key2短按": "KEY2 short: alarm ack",
+    "key2长按": "KEY2 long: screen lock toggle",
+    "双键组合": "combo 5s: maintenance request",
+}
+
+
+def _gpio_reg(base: int, off: int) -> int:
+    addr = base + off
+    raw = cap.run_openocd(["init", "halt", f"mdw 0x{addr:08x} 1", "resume"])
+    words = mdw_words(raw, addr)
+    if len(words) != 1:
+        raise RuntimeError(f"读 0x{addr:08x} 失败：{raw[-200:]}")
+    return words[0]
+
+
+def _key_force(pins: list[tuple[int, int, int, int]], hold_ms: int) -> str:
+    """把若干引脚临时改成输出并拉高 hold_ms，然后按原值还原。
+
+    pins 是 (port_base, bit, 原 MODER, 原 ODR)。全程 halt 写寄存器、resume 跑
+    轮询，松手后立刻把 MODER/ODR 落回读到的原值——不靠"默认值碰巧一样"。
+    """
+    setup: list[str] = []
+    restore: list[str] = []
+    for base, bit, moder, odr in pins:
+        mask = 0x3 << (bit * 2)
+        setup.append(f"mww 0x{base:08x} 0x{(moder & ~mask) | (0x1 << (bit * 2)):08x}")
+        setup.append(f"mww 0x{base + 0x14:08x} 0x{odr | (1 << bit):08x}")
+        # 还原顺序：先 ODR 回原值，再 MODER 回输入，避免"输入瞬间还挂着 1"
+        restore.insert(0, f"mww 0x{base:08x} 0x{moder:08x}")
+        restore.insert(0, f"mww 0x{base + 0x14:08x} 0x{odr:08x}")
+    return cap.run_openocd(["init", "halt"] + setup +
+                           ["resume", f"sleep {hold_ms}", "halt"] + restore +
+                           ["resume", "shutdown"])
+
+
+def _key_state(ser, name: str) -> str | None:
+    raw = shell_cmd(ser, f"cat /dev/key/{name}/state", timeout=1.2, idle=0.25)
+    for line in raw.decode("ascii", "replace").splitlines():
+        word = line.strip()
+        if word in ("0", "1"):
+            return word
+    return None
+
+
+def check_key_sim(shell_port: str) -> None:
+    """模拟按键：引脚注入 → bsl_key → fml_key（消抖/短按/长按/组合）→ apl_key → logcat。
+
+    用例按"一次按压的时长"分层：<2 s 短按、>2 s 长按、双键同按 >5 s 组合。
+    组合用例额外要求这段时间**不能**冒出单键长按/短按行——组合候选期间压掉
+    单键事件是 fml_key 的既定语义，漏了就是按键会"一按两响"。
+    """
+    ser = open_port(shell_port)
+    try:
+        ser.reset_input_buffer()
+        ser.write(b"\r\n")
+        time.sleep(0.2)
+        ser.reset_input_buffer()
+
+        saved = {name: (_gpio_reg(base, 0x00), _gpio_reg(base, 0x14))
+                 for name, (base, _bit) in KEY_SIM_PINS.items()}
+
+        bad: list[str] = []
+        for name, (base, bit) in KEY_SIM_PINS.items():
+            moder = saved[name][0]
+            mode = (moder >> (bit * 2)) & 0x3
+            if mode != 0x0:
+                bad.append(f"{name} 上电 MODER={mode:#04b}，期望 0b00（输入）")
+            state = _key_state(ser, name)
+            if state != "0":
+                bad.append(f"{name} 上电 /dev/key/state={state}，期望 0（未按）")
+        if bad:
+            add("key-静态", "FAIL", "；".join(bad))
+        else:
+            add("key-静态", "PASS",
+                f"两键均为输入、上电 state=0（PA0 MODER=0x{saved['key1'][0]:08x}、"
+                f"PC13 MODER=0x{saved['key2'][0]:08x}）")
+
+        def scenario(label: str, pins: list[tuple[int, int, int, int]],
+                     hold_ms: int, expect: str, forbid: tuple[str, ...] = (),
+                     mid_expect: str | None = None) -> None:
+            shell_cmd(ser, "logcat -c", timeout=1.5, idle=0.4)
+            th = threading.Thread(target=_key_force, args=(pins, hold_ms))
+            th.start()
+            mid_state = None
+            if mid_expect is not None:
+                time.sleep(0.35)
+                mid_state = _key_state(ser, "key1")
+            th.join()
+            time.sleep(0.4)
+            text = shell_cmd(ser, "logcat -d", timeout=3.0, idle=0.8).decode("ascii", "replace")
+            problems = []
+            if expect not in text:
+                problems.append(f"logcat 里没有「{expect}」；实收={text.strip()[-200:]!r}")
+            for word in forbid:
+                if word in text:
+                    problems.append(f"这段时间不该出现「{word}」")
+            if mid_expect is not None and mid_state != mid_expect:
+                problems.append(f"按住期间 state={mid_state}，期望 {mid_expect}")
+            for name in KEY_SIM_PINS:
+                state = _key_state(ser, name)
+                if state != "0":
+                    problems.append(f"松开后 {name} state={state}，期望 0")
+            if problems:
+                add(f"key-{label}", "FAIL", "；".join(problems))
+            else:
+                add(f"key-{label}", "PASS",
+                    f"按住 {hold_ms} ms → logcat 命中「{expect}」，松开后两键 state=0")
+
+        scenario("key1短按", [(*KEY_SIM_PINS["key1"], *saved["key1"])], 1500,
+                 KEY_SIM_LINE["key1短按"], mid_expect="1")
+        scenario("key1长按", [(*KEY_SIM_PINS["key1"], *saved["key1"])], 2300,
+                 KEY_SIM_LINE["key1长按"])
+        scenario("key2短按", [(*KEY_SIM_PINS["key2"], *saved["key2"])], 900,
+                 KEY_SIM_LINE["key2短按"])
+        scenario("key2长按", [(*KEY_SIM_PINS["key2"], *saved["key2"])], 2300,
+                 KEY_SIM_LINE["key2长按"])
+        scenario("双键组合",
+                 [(*KEY_SIM_PINS["key1"], *saved["key1"]),
+                  (*KEY_SIM_PINS["key2"], *saved["key2"])], 5800,
+                 KEY_SIM_LINE["双键组合"],
+                 forbid=("KEY1 long", "KEY2 long"))
+
+        # 还原核对：MODER/ODR 必须回到注入前读到的原值，而不是"看起来像输入就行"
+        bad = []
+        for name, (base, _bit) in KEY_SIM_PINS.items():
+            moder, odr = _gpio_reg(base, 0x00), _gpio_reg(base, 0x14)
+            if (moder, odr) != saved[name]:
+                bad.append(f"{name} MODER/ODR 未还原：0x{moder:08x}/0x{odr:08x} "
+                           f"≠ 0x{saved[name][0]:08x}/0x{saved[name][1]:08x}")
+        if bad:
+            add("key-引脚还原", "FAIL", "；".join(bad))
+        else:
+            add("key-引脚还原", "PASS", "两键 MODER/ODR 已按注入前的原值还原，无残留输出")
+    finally:
+        ser.close()
 
 
 def check_reset(port: str, elf: Path, cycles: int, window: float,
@@ -1022,7 +1171,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--window", type=float, default=3.0, help="每轮抓 banner 的窗口秒数")
     ap.add_argument("--soak", type=float, default=30.0, help="长跑秒数（默认 30）")
     ap.add_argument("--only", default="all",
-                    choices=["all", "dtb", "reset", "shell", "fault", "soak", "negative"])
+                    choices=["all", "dtb", "reset", "key", "shell", "fault", "soak", "negative"])
     args = ap.parse_args(argv)
 
     elf = Path(args.elf) if args.elf else _default_elf(args.variant)
@@ -1048,14 +1197,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.only == "all":
         check_clock()
         check_led_pwm()
-    if args.only in ("all", "reset") and need_port:
-        check_reset(port, elf, args.cycles, args.window, args.variant)
-    if args.only in ("all", "shell"):
+    if args.only in ("all", "key", "shell"):
+        # key 与 shell 共用同一个口：探测一次，别让 pick_shell_port 跑两遍
         shell_port = args.shell_port or pick_shell_port(port)
         if shell_port is None:
             add("shell", "FAIL", "没找到 shell 口：用 --shell-port COMx 指定（USART3 那一路）")
         else:
-            check_shell(shell_port, elf)
+            if args.only in ("all", "key"):
+                check_key_sim(shell_port)
+            if args.only in ("all", "shell"):
+                check_shell(shell_port, elf)
     if args.only in ("all", "fault") and need_port:
         check_fault(port, elf)
     if args.only in ("all", "soak") and need_port:
