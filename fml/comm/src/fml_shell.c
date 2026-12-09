@@ -111,7 +111,12 @@ static void shell_prompt(void)
 static void shell_banner(void)
 {
     fml_shell_crlf();
-    fml_shell_puts("================ shell mode ================\r\n");
+    /* 上下两条横线逐字节相同（都是 44 个 '='）：标题不再嵌在横线中间。
+     * 嵌在中间时"16 个 = + ' shell mode ' + 16 个 ="虽然在等宽字体下也
+     * 是 44 字符，但串口助手一类工具用比例字体渲染，'=' 比字母窄，
+     * 上下两条看起来就不一样长。 */
+    fml_shell_puts("============================================\r\n");
+    fml_shell_puts("shell mode\r\n");
     fml_shell_puts("[sn] ");
     fml_shell_puts(fml_sn_text());
     fml_shell_crlf();

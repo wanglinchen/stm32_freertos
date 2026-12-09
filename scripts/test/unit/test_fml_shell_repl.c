@@ -140,6 +140,10 @@ void test_fml_shell_repl(void)
     ut_out_reset();
     UT_EQ(fml_shell_init(), 0);
     UT_EQ(count_str(ut_out_text(), "shell mode"), 1);
+    /* 上下两条横线必须逐字节相同：标题改成独立一行，不再嵌在横线中间
+     * （嵌中间时比例字体的串口工具会把上下两条渲染成不同长度）。 */
+    UT_EQ(count_str(ut_out_text(), "============================================\r\n"), 2);
+    UT_EQ(count_str(ut_out_text(), "================ shell mode ================"), 0);
     UT_EQ(count_str(ut_out_text(), "USART3_CH340 115200 8N1 ready"), 1);
     UT_EQ(count_str(ut_out_text(), "SN0:/> "), 1);
     UT_EQ(count_str(ut_out_text(), "\x1b"), 0);   /* 不再补发任何转义字节 */
