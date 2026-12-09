@@ -303,10 +303,11 @@ void test_fml_shell_cmd(void)
     fml_shell_cmd_uptime();
     UT_STR(ut_out_text(), "up 1.234 s\r\n");
 
-    ut_begin("clear 只吐 ED(2J) + CUP(H)");
+    ut_begin("clear 只打空行，线上不出现转义字节");
     cmd_reset();
     fml_shell_cmd_clear();
-    UT_STR(ut_out_text(), "\x1b[2J\x1b[H");
+    UT_EQ(count_str(ut_out_text(), "\r\n"), 32);
+    UT_EQ(count_str(ut_out_text(), "\x1b"), 0);
 
     ut_begin("logcat -d：抬头 + 已有缓冲，不进入跟随");
     cmd_reset();

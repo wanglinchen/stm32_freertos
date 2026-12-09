@@ -441,9 +441,14 @@ void fml_shell_cmd_uptime(void)
 
 void fml_shell_cmd_clear(void)
 {
-    /* ED(2J) 清屏 + CUP(H) 回左上角；不解析 ANSI 的终端只是把这些字节丢掉，
-     * 不会把屏幕弄坏。 */
-    fml_shell_puts("\x1b[2J\x1b[H");
+    /* 纯换行填屏，不发 ANSI：原来的 ED(2J) + CUP(H) 在不解析 ANSI 的串口工具里
+     * 会被原样显示成 "ESC[2J ESC[H"，看着像通信乱码。这里打 32 个空行把历史
+     * 内容顶出可视区，任何终端都有效，线上不会出现任何控制字符。 */
+    unsigned i;
+
+    for (i = 0U; i < 32U; i++) {
+        fml_shell_crlf();
+    }
 }
 
 void fml_shell_cmd_echo(char *args)

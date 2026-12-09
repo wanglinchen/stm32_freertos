@@ -135,14 +135,14 @@ void test_fml_shell_repl(void)
     unsigned i;
     unsigned before;
 
-    ut_begin("init 输出 banner 与提示符，光标序列在最后");
+    ut_begin("init 输出 banner 与提示符，末尾不留控制序列");
     shell_reset();          /* 内部已经 init 过一次，清掉它的输出 */
     ut_out_reset();
     UT_EQ(fml_shell_init(), 0);
     UT_EQ(count_str(ut_out_text(), "shell mode"), 1);
     UT_EQ(count_str(ut_out_text(), "USART3_CH340 115200 8N1 ready"), 1);
     UT_EQ(count_str(ut_out_text(), "SN0:/> "), 1);
-    UT_EQ(count_str(ut_out_text(), "\x1b[?25h"), 1);
+    UT_EQ(count_str(ut_out_text(), "\x1b"), 0);   /* 不再补发任何转义字节 */
     UT_EQ(count_str(ut_out_text(), "SN0:/> "), 1);
     UT_EQ(s_cmd_count, 2U);   /* reset 里那次 + 这里那次 */
     UT_STR(s_last_cmd, "help");

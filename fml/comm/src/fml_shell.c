@@ -33,11 +33,10 @@
 
 #include <stdint.h>
 
-/* 光标控制：串口字节里没有"光标"这个概念，这两条是 VT100 / xterm 私有序列，
- * 只有解析 ANSI 的终端才照做；不解析的工具会当控制字符跳过（少数会显成
- * "?[25h"）。DECTCEM 负责让光标可见，DECSCUSR n=5 请求闪烁块状光标。 */
-#define FML_SHELL_CURSOR_SHOW "\x1b[?25h"
-#define FML_SHELL_CURSOR_BLINK "\x1b[5 q"
+/* 提示符后面不再附加 VT100 私有序列（原来的 ESC[?25h 显示光标、ESC[5 q 闪烁块
+ * 光标）。解析 ANSI 的终端会照做，但多数串口工具不解析、把这几字节原样显示成
+ * "ESC[?25h" 一类的乱码，现场看起来像通信出错。串口字节里本来就没有"光标"，
+ * 想要闪烁光标由终端自己开就行，固件不再掺和。 */
 
 static char s_fml_shell_line[FML_SHELL_LINE_MAX];
 static unsigned s_fml_shell_line_len;
@@ -124,10 +123,6 @@ static void shell_banner(void)
     fml_shell_puts("============================================\r\n");
     fml_shell_cmd_help();
     shell_prompt();
-    /* 提示符后面挂一个可见光标：串口字节本身不会"闪"，这两条是
-     * VT100 / xterm 私有序列，解析 ANSI 的终端才会照做。 */
-    fml_shell_puts(FML_SHELL_CURSOR_SHOW);
-    fml_shell_puts(FML_SHELL_CURSOR_BLINK);
 }
 
 static void shell_line_reset(void)

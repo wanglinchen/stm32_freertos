@@ -138,7 +138,7 @@
 | TC-SH11 | 目录切换 | 同上 | `pwd`；`cd /dev/led`；`pwd`；`cd ..`；`cd`；`cd /dev/version`；`cd nope` | `pwd` 依次为 `/`、`/dev/led`、`/dev`、`/`；提示符从 `:/>` 变 `:/dev/led>` 再退回；`cd /dev/version` 现在能进（已是目录）；指到节点上 `cd /dev/led/r` 回 `ENOTDIR: not a directory`；`cd nope` 回 `ENOENT: no such directory`；`cd` 无参回根 | H | 已通过（V117） |
 | TC-SH12 | ls 权限列 | 同上 | `ls -a /dev`；`cd /dev/led` 后 `ls -a` | 每行形如 `<权限> <名字>[<描述>]`：目录 `dr-x`（名字带 `/`），只读节点 `r--`，可读写节点 `rw-`；`/dev` 下 10 行形如 `dr-x led/`、`dr-x sn/`（目录行不带描述）；`/dev/led` 下 `rw-  state  LED mode auto|manual`、`rw-  r  LED red 0..100`；`ls -l` 之类的非法开关回 `usage: ls [-a] [path]` | H | 已通过（V117） |
 | TC-SH13 | 相对路径读写 | 同上 | `cd /dev/led`；`cat r`；`echo 40 > r`；`cat r`；`cat .`；`cat ..`；`cat /dev` | 相对路径解析到 `/dev/led/r`，写入回 `OK` 且 `cat r` 读到写入值；`cat .` 回当前目录内容（`EISDIR`），`cat ..`、`cat /dev` 均回 `EISDIR: is a directory` | H | 已通过（V112） |
-| TC-SH14 | 基础命令 | 同上 | `uname`；`uptime`；`clear`；`ls /none`；`ls /dev/../dev/uart`；`cat /dev/./led/r` | `uname` 回 `stm32f429 freertos <YYYYMMDD_VNN>`；`uptime` 回 `up <s>.<mmm> s` 且随上电时间增长；`clear` 回 `ESC[2J ESC[H`（ANSI 终端清屏）；`ls /none` 回 `ENOENT`；`..`/`.` 归一后 `ls /dev/../dev/uart` 回 `shell`、`cat /dev/./led/r` 读到当前红灯值 | H | 已通过（V112） |
+| TC-SH14 | 基础命令 | 同上 | `uname`；`uptime`；`clear`；`ls /none`；`ls /dev/../dev/uart`；`cat /dev/./led/r` | `uname` 回 `stm32f429 freertos <YYYYMMDD_VNN>`；`uptime` 回 `up <s>.<mmm> s` 且随上电时间增长；`clear` 回 32 个空行（不出现 ESC 字节）；`ls /none` 回 `ENOENT`；`..`/`.` 归一后 `ls /dev/../dev/uart` 回 `shell`、`cat /dev/./led/r` 读到当前红灯值 | H | 已通过（V112） |
 | TC-SH15 | 只读目录语义 | 同上 | `mkdir /dev/x`；`rm /dev/log/state`；`touch /a` | 三条均回 `unknown command; type 'help'`（目录由节点路径合成，没有建/删语义，命令不提供） | H | 已通过（V112） |
 | TC-SH16 | read 命令 | 同上 | `read /dev/version/state`；`cd /dev/led` 后 `read r`；`read`；`read /dev`；`read nope` | `read` 与 `cat` 同一套读路径：版本号、相对路径灯值都能读到；无参回 `EINVAL`，指目录回 `EISDIR: is a directory`，不存在回 `ENOENT`；`help` 里列 `read <path>` | H | 已通过（V113） |
 | TC-SH17 | 板卡 SN | 同上 | 上电看提示符；`cat /dev/sn/state`；`read /dev/sn/state`；复位（pyocd reset）后再看提示符；`ls -a /dev` | 提示符 `:` 前是 16 位大写 hex（例 `0048003C31335101`），**没有** `F429-` 型号前缀，与 UID[0]/UID[1] 一致；`/dev/sn/state` 读回同一串；复位前后完全一致；`ls -a /dev` 里 `dr-x sn/` 在列 | H | 已通过（V117） |
@@ -207,3 +207,4 @@
 2. 跑失败或出现非预期现象时，按 `.skills/工程规格.md`「问题分析记录（docs/archive/debug/）」在 `docs/archive/debug/<问题>_时间/analyze.md` 留痕，再改代码。
 3. 新增用例：在对应小节追加 `TC-*` 行，写清「可判定期望 + 判据来源」；能脚本化的优先落到 `update` 的 dtc 零诊断或 `build` 的退出码，或追加进 `scripts/test/test.py` 的检查项（新增符号只改 `SYMS` 与一条不变量即可）。
 4. 本文件只描述**验收条目**，不重复静态判据细节（见 `.skills/工程规格.md`）。
+
