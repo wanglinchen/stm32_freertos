@@ -139,7 +139,7 @@ g_fml_version_record（.fw_version 段里的 `FMLVER:<项目名>|<版本号>|<�
 [FML][core] version 20261201_V32
 ```
 
-banner 本体随工程名变为 40 字节，`test.py reset` 的逐字节判据不变。
+banner 本体随工程名变为 52 字节（含 12 B `[FML][core] ` 标签），`test.py reset` 的逐字节判据不变。
 
 ### 两个档位
 
@@ -298,4 +298,5 @@ python scripts/build/build.py release
 | `project/generate.py` | Kconfig/Makefile/DTS 生成核心 |
 | `scripts/flash/flash.py` | 刷机与 GDB 服务器 |
 | `scripts/test/test.py` | 串口 + 调试器功能回归 |
+
 

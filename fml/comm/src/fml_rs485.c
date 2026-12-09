@@ -256,16 +256,16 @@ int fml_rs485_selftest(void)
 
     rc = fml_rs485_dev_init(self);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "rs485", rs485_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, rs485_err_text(rc));
         /* 可选外设不在板是事实（J40 默认不接 / status disabled），不是本次启动的故障。 */
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     rc = bsl_rs485_handle_self_test(self->bsl);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "rs485", rs485_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, rs485_err_text(rc));
         return 0;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "rs485", "usart2 pd5/pd6 de=pb8 tc ok");
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "usart2 pd5/pd6 de=pb8 tc ok");
     return 1;
 }

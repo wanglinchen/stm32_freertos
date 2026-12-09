@@ -293,7 +293,7 @@ int fml_flash_selftest(void)
     int rc = fml_flash_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "flash", flash_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, flash_err_text(rc));
         /* ID 不对时把实际读到的三字节也打出来：到底读到 000000 还是 FFFFFF，
          * 是焊接/引脚问题与"读到别的厂商码"的分界，不写日志就只能靠猜。 */
         if (rc == (int)BSL_ERR_NOR_ID) {
@@ -309,7 +309,7 @@ int fml_flash_selftest(void)
                 (void)flash_append_hex(text, sizeof text, raw[1]);
                 (void)fml_vfs_util_append(text, sizeof text, " ");
                 (void)flash_append_hex(text, sizeof text, raw[2]);
-                fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "flash", text);
+                fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, text);
             }
         }
         /* 可选器件不在板是事实，不是本次启动的故障（同 fml_mag / fml_als）。 */
@@ -318,13 +318,13 @@ int fml_flash_selftest(void)
     }
     rc = (int)bsl_spi_flash_handle_id(s_fml_flash_dev.bsl, id);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "flash", flash_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, flash_err_text(rc));
         return rc;
     }
     rc = (int)bsl_spi_flash_handle_read(s_fml_flash_dev.bsl, 0U, data,
                                         FML_FLASH_DUMP_BYTES);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "flash", flash_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, flash_err_text(rc));
         return rc;
     }
     {
@@ -338,7 +338,7 @@ int fml_flash_selftest(void)
         (void)fml_vfs_util_append(text, sizeof text, " ");
         (void)flash_append_hex(text, sizeof text, id[2]);
         (void)fml_vfs_util_append(text, sizeof text, " ready");
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "flash", text);
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_STORAGE, text);
     }
     return 0;
 }

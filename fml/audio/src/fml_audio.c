@@ -184,12 +184,12 @@ int fml_audio_selftest(void)
     int rc = fml_audio_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "audio", audio_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_AUDIO, audio_err_text(rc));
         /* 可选器件不在板是事实，不是本次启动的故障（同 mag / als / flash）。 */
         g_bsl_last_error = BSL_OK;
         return rc;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "audio",
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_AUDIO,
                      "wm8978 0x1A ack (write-only)");
     return 0;
 }

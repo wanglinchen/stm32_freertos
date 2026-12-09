@@ -837,6 +837,11 @@ _LOG_SUBMOD_CALL_RE = re.compile(
     r"\b(APL|BSL|FML|OSL|HAL)_LOG_(?:CRITICAL|ERROR|WARN|INFO|DEBUG|CRIT|ERR|INF|DBG)"
     r"\(\s*([A-Za-z_0-9]+|\"[^\"]*\")"
 )
+# 大量驱动走的是函数门面本身（`fml_log_mod_puts(LEVEL, "flash", ...)`），
+# 不是宏；只认宏会让这些行整批漏检（`[FML][flash]` / `[FML][sdram]` 就属此类）。
+_LOG_SUBMOD_PUTS_RE = re.compile(
+    r"\b(apl|bsl|fml|osl|hal)_log_mod_puts\(\s*[^,]*,\s*([A-Za-z_0-9]+|\"[^\"]*\")"
+)
 _LOG_SUBMOD_LIT_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\[([^\]]*)\]"')
 _LOG_TAG_OPEN_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\["')
 
@@ -846,7 +851,8 @@ def _check_log_submods(problems: list[str], notes: list[str]) -> None:
 
     `[层][模块]` 的第二对方括号是"这份代码在哪个二级目录"，不是功能小名
     （`[FML][fw]` / `[APL][tpad]` 这类叫法已废弃）。规则落成可验证的三条：
-      · 调用实参必须是 `<层>_LOG_SUB_<二级目录大写>` 宏；
+      · 调用实参必须是 `<层>_LOG_SUB_<二级目录大写>` 宏（宏调用与
+        `<层>_log_mod_puts()` 门面调用的第二实参都查，驱动多走后者）；
       · 宏名后缀必须等于文件所在二级目录（写顺手抄隔壁目录也会被抓）；
       · 不允许把标签写成字符串字面量，`"[层]["` 拼接处必须紧跟 LOG_SUB 宏。
     """
@@ -884,6 +890,28 @@ def _check_log_submods(problems: list[str], notes: list[str]) -> None:
                 elif arg != expect:
                     bad.append(
                         f"{p.relative_to(_ROOT).as_posix()}:{line_no} 日志模块名用 {arg}"
+                        f"，但文件在 {layer}/{sub}/（应为 {expect}）"
+                    )
+            for m in _LOG_SUBMOD_PUTS_RE.finditer(text):
+                if m.group(1).upper() != tag:
+                    continue
+                # 门面自己的函数定义（`void fml_log_mod_puts(uint8_t, const char *mod, ...)`）
+                # 形参不是标签，别把它当调用点。
+                if "void " in text[max(0, m.start() - 8):m.start()]:
+                    continue
+                count += 1
+                line_no = text.count("\n", 0, m.start()) + 1
+                arg = m.group(2)
+                if arg.startswith('"'):
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} "
+                        f"{m.group(1)}_log_mod_puts 的模块名写死字面量 {arg}"
+                        f"（应为 {expect}）"
+                    )
+                elif arg != expect:
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} "
+                        f"{m.group(1)}_log_mod_puts 的模块名用 {arg}"
                         f"，但文件在 {layer}/{sub}/（应为 {expect}）"
                     )
             for m in _LOG_SUBMOD_LIT_RE.finditer(text):

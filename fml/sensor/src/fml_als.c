@@ -181,14 +181,14 @@ int fml_als_selftest(void)
     int rc = fml_als_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "als", als_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, als_err_text(rc));
         /* 可选器件不在板是事实，不是本次启动的故障（同 fml_mag 的处理）。 */
         g_bsl_last_error = BSL_OK;
         return rc;
     }
     rc = (int)bsl_ap3216c_handle_read_all(s_fml_als_dev.bsl, &sample);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "als", als_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, als_err_text(rc));
         return rc;
     }
     {
@@ -209,7 +209,7 @@ int fml_als_selftest(void)
             (void)fml_vfs_util_append(text, sizeof text, digits);
         }
         (void)fml_vfs_util_append(text, sizeof text, " ready");
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "als", text);
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_SENSOR, text);
     }
     return 0;
 }

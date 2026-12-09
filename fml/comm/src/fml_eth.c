@@ -220,17 +220,17 @@ int fml_eth_selftest(void)
 
     rc = fml_eth_dev_init(self);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eth", eth_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, eth_err_text(rc));
         /* PHY 不在板是硬件事实（没贴件 / 供电 / strap 地址），不记成启动故障。 */
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     rc = bsl_eth_handle_self_test(self->bsl);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eth", eth_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, eth_err_text(rc));
         g_bsl_last_error = BSL_OK;
         return 0;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "eth", "lan8720a on mdio, smi ok");
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "lan8720a on mdio, smi ok");
     return 1;
 }

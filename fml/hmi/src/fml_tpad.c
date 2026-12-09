@@ -58,7 +58,7 @@ static void tpad_log_u32(uint8_t level, const char *msg, uint32_t value)
         line[n++] = num[i++];
     }
     line[n] = '\0';
-    fml_log_mod_puts(level, "tpad", line);
+    fml_log_mod_puts(level, FML_LOG_SUB_HMI, line);
 }
 
 static const char *tpad_err_text(int rc)
@@ -315,7 +315,7 @@ int fml_tpad_selftest(void)
     int rc = fml_tpad_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "tpad", tpad_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_HMI, tpad_err_text(rc));
         return rc;
     }
     tpad_log_u32(FML_LOG_LEVEL_INFO, "baseline ticks:", s_fml_tpad_dev.baseline);

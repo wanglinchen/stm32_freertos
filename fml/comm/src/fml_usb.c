@@ -213,17 +213,17 @@ int fml_usb_selftest(void)
 
     rc = fml_usb_dev_init(self);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "usb", usb_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, usb_err_text(rc));
         /* 口没插线不等于核心坏了：环境事实，不记成启动故障。 */
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     rc = bsl_usb_handle_self_test(self->bsl);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "usb", usb_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, usb_err_text(rc));
         g_bsl_last_error = BSL_OK;
         return 0;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "usb", "otg-hs fs-phy, device mode");
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "otg-hs fs-phy, device mode");
     return 1;
 }

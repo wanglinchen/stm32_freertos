@@ -237,12 +237,12 @@ int fml_imu_selftest(void)
     int rc = fml_imu_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "imu", imu_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, imu_err_text(rc));
         return rc;
     }
     rc = (int)bsl_mpu6050_handle_who_am_i(s_fml_imu_dev.bsl, &id);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "imu", imu_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, imu_err_text(rc));
         return rc;
     }
     {
@@ -252,7 +252,7 @@ int fml_imu_selftest(void)
         (void)fml_vfs_util_append(text, sizeof text, "who-am-i 0x");
         (void)imu_append_hex(text, sizeof text, id);
         (void)fml_vfs_util_append(text, sizeof text, " ready");
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "imu", text);
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_SENSOR, text);
     }
     return 0;
 }

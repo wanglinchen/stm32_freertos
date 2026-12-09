@@ -34,7 +34,7 @@
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\nstm32f429: USART1 115200 debug ready\r\n`（40 字节，逐字节稳定），随后 `[FML][core] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
+| TC-S01 | 正常上电启动 | 板子 + 电源 + CH340 串口 | `python scripts\test\test.py --only reset --cycles 3 --port COM3 --probe dap` | 3 轮都打印 `\r\n[FML][core] stm32f429: USART1 115200 debug ready\r\n`（52 字节，逐字节稳定），随后 `[FML][core] version <YYYYMMDD_VNN>\r\n`；`g_boot_stage=0`、`g_bsl_last_error=0` | B | 已覆盖（`test.py reset`） |
 | TC-S02 | 启动阶段哨兵 | 同上 | `capture.py boot-stage` 读 `g_boot_stage` | `0xFFFFFFFF` = main 第一行早期哨兵；`1` = `HAL_Init` 失败（含 VOSRDY 超时/HSE/PLL）；`2` 保留；`3` = DTB 校验失败；`4` = LED app 任务创建失败（随后 `fml_panic(4U)`，三灯后每秒短鸣）或 LED 初始化/设色失败（不 panic、不响）；`5` = LED 任务进行中；`0` = LED app 任务完成初始化与设色 | B | 手工 |
 | TC-S03 | 复位原因判定 | 分别制造：按 NRST、`NVIC_SystemReset`、喂狗停摆 | 每次复位后 `capture.py` 看 `g_reset_cause`、`g_reset_csr` | 引脚复位 → 5；软件复位 → 4；IWDG 超时 → 3；上电 → 7（优先级：低功耗 > WWDG > IWDG > 软件 > 引脚 > BOR > 上电，`osl/core/inc/osl_boot.h:16-24`） | B | 手工 |
 | TC-S04 | 系统时钟 168 MHz + 48 MHz | — | `capture.py --probe dap` 读 `RCC->PLLCFGR`/`SystemCoreClock`/`PWR->CR` | 168 MHz（HSE 25 MHz、PLLM=25、PLLN=336、PLLP=2）、APB1 42 MHz、APB2 84 MHz；PLLQ=7 → 48 MHz，供 USB OTG FS/SDIO/RNG；`PWR->CR` 为 VOS=scale1（168 MHz 不需要 over-drive），`PWR->CSR` 的 VOSRDY 置位 | B | 已覆盖（启动快照） |
@@ -101,7 +101,7 @@
 | TC-U02 | 运行期日志等级 | `userdebug` 档 ELF + CH340 | 不改源码；`AT+LOGLEVEL?`、`AT+LOGLEVEL=ERROR`、按 KEY1、`AT+LOGLEVEL=INFO`、按 KEY1、`AT+LOGLEVEL?` | `?` 回 `+LOGLEVEL:INFO`+`OK`；设 ERROR 后 `[APL][hmi]` 被过滤；设回 INFO 后恢复；最后 `?` 回 `+LOGLEVEL:INFO`。banner/version 是启动握手，任何等级下都保留 | B | 手工 |
 | TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | `fml_log` 的 256 B 环形缓冲保留最近字节，panic 前倒出；UART 未就绪时保留不丢，不阻塞等 UART | B | 手工 |
 | TC-U04 | label 展示裁剪 | — | 读启动 banner | DTB label `USART1_CH340` 原样保存在 `bsl_serial_label()`，banner 由 `fml_log` 截到 `_` 前输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
-| TC-U05 | user 档日志默认关 | `user` 档 ELF + CH340 串口 | 复位后不发命令抓 3 s；再发 `AT+LOG=1` | 复位后 3 s 内无 banner/日志；`AT+LOG=1` 回 `OK`，随后补发 `\r\nstm32f429: USART1 115200 debug ready\r\n` 与 `[FML][core] version <YYYYMMDD_VNN>\r\n` | B | 手工 |
+| TC-U05 | user 档日志默认关 | `user` 档 ELF + CH340 串口 | 复位后不发命令抓 3 s；再发 `AT+LOG=1` | 复位后 3 s 内无 banner/日志；`AT+LOG=1` 回 `OK`，随后补发 `\r\n[FML][core] stm32f429: USART1 115200 debug ready\r\n` 与 `[FML][core] version <YYYYMMDD_VNN>\r\n` | B | 手工 |
 | TC-U06 | AT 开关幂等 | `userdebug` 档 ELF + CH340 | `AT`、`AT+LOG?`、`AT+LOG=0`、`AT+LOG?`、`AT+LOG=1`、`AT+UNKNOWN` | 依次回 `OK`、`+LOG:1`+`OK`、`OK`（随后日志静默）、`+LOG:0`+`OK`、`OK`（日志恢复）、`ERROR`；`AT+LOG=1` 在 `user` 档额外补发 ring 内容 | B | 手工 |
 | TC-U07 | AT 等级边界 | `userdebug` 档 + CH340 | `AT+LOGLEVEL=?`、`AT+LOGLEVEL=crit`、`AT+LOGLEVEL=err`、`AT+LOGLEVEL=warn`、`AT+LOGLEVEL=inf`、`AT+LOGLEVEL=dbg`、`AT+LOGLEVEL=4`、`AT+LOGLEVEL=9`、`AT+LOGLEVEL=OFF` | 五个短名分别回 `OK`；`4` 回 `OK` 且 `?` 为 `DEBUG`；`9`/`OFF`/`=?` 回 `ERROR`；等级不改变 `AT+LOG` 的 0/1 状态 | B | 手工 |
 | TC-U08 | USART1 寄存器与波特率 | V335 + DAP | `mdw 0x40011000 8`、`mdw 0x40020000 1`、`mdw 0x40020024 1` | CR1=`0x202C`（UE\|TE\|RE\|RXNEIE，端口真使能）；BRR=`0x2D9`=729 → 84 MHz/729=115226 Bd（偏差 +0.02%，容限 ±2%）；SR=`0xD0`（TXE\|TC\|IDLE）；GPIOA MODER 中 PA9/PA10 均 `0b10`、AFRH=`0x770`（AF7=USART1） | B | 已通过（V335） |
@@ -188,13 +188,13 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-S01 | 镜像 DTB 不陈旧 | 已 `update` + `build` | `--only dtb` | ELF `.dtb` 段与 `out/dts/fire.dtb` 逐字节一致（尾部对齐填充全零、`totalsize` 与文件等长） | H | 已覆盖（反证：改 dtb 一字节 → 偏移报红） |
-| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 40 字节同内容；其后运行日志必须为 `[层][模块] ` 开头（层标签 `APL/FML/BSL/OSL/HAL`，模块 2–8 字符）、`\r\n` 收尾 | B | 已覆盖 |
+| TC-S02 | 启动串口逐字节稳定 | 串口在位 | `--only reset --cycles N` | N 轮 banner 均为 52 字节同内容；其后运行日志必须为 `[层][模块] ` 开头（层标签 `APL/FML/BSL/OSL/HAL`，模块 2–8 字符）、`\r\n` 收尾 | B | 已覆盖 |
 | TC-S03 | 运行态轮间一致 | 同上 | 同上 | 除 `g_tick_ms` 外五个字段（启动阶段/bsl 错误/看门狗同步/堆下界/槽号越界）逐轮相同；栈水位三个槽按 **±8 word 带宽**比（`STACK_BAND_WORDS`）——高水位含抢占时机，逐字节相等本来就不成立（2026-12-06 上板实测 175/177、188/190、238..245） | B | 已覆盖 |
 | TC-S08 | 栈水位绝对下限 | 同上 | 同上 | 三个槽都 ≥ 48 word（`STACK_FLOOR_WORDS`，栈共 256 word）；低于下限直接 FAIL | B | 已覆盖 |
 | TC-S09 | 板上 shell 冒烟 | USART3 那一路的 USB-TTL | `--only shell`（口自动探：谁回 `commands:` 就是谁） | 9 条命令（help/pwd/ls/ls -a/uname/uptime/cat/未知命令/非法写入）回包含期望文本且都回到 `<sn>:<cwd>> ` 提示符；`logcat -d` 有抬头、`[FML][core] version` 行与 `[FML][core] hse 25000000 lse 32768` 行，且**每条记录独立成行**（粘行 FAIL） | B | 已覆盖（2026-12-06 上板） |
 | TC-S10 | 硬故障现场 | 探针在位 | `--only fault`：把 PC 指到 `0xFFFFFFFE` 再放行 | `g_panic_record` 变为 `magic=PANC`、`code=6`、`fault_pc=0xfffffffe`；`seq` 口径分两种：**此前有有效现场时**在上一次基础上 +1，**没有现场时**（刚刷机/断过电，.noinit 是随机值）从 1 起；`fault_kind` 落在 MemManage 族 | H | 已覆盖（2026-12-06 上板，V157/V160 各一轮） |
 | TC-S11 | panic 三灯全亮 | 同上 | 同上，读 `GPIOH->ODR` | PH10..12 全为 0（LED 低电平点亮），即 `PANIC_LED_MASK` 生效 | B | 已覆盖 |
-| TC-S12 | 关中断自旋被看门狗咬断 | 同上 | panic 后不干预，等 `IWDG` 32.7 s | 30 s 左右重新收到 40 字节 banner；`RCC->CSR` 的 `IWDGRSTF`（bit29）置位 | H | 已覆盖（实测 28.8 s） |
+| TC-S12 | 关中断自旋被看门狗咬断 | 同上 | panic 后不干预，等 `IWDG` 32.7 s | 30 s 左右重新收到 52 字节 banner；`RCC->CSR` 的 `IWDGRSTF`（bit29）置位 | H | 已覆盖（实测 28.8 s） |
 | TC-S13 | 现场跨复位保留 | 同上 | 复位后读 `g_panic_record` | `.noinit` 里的 `magic/code/seq` 原样保留（seq 不因复位自增，只有新 panic 才 +1） | H | 已覆盖 |
 | TC-S04 | 启动不变量 | 同上 | 同上 | `g_boot_stage=0`、`g_bsl_last_error=0`、`g_iwdg_sync_fail=0`、`g_stack_slot_err=0`；`g_heap_free_min` 为 UNSET 或 0 或 ≤1 KB | B | 已覆盖 |
 | TC-S05 | tick 不漂移 | 同上 | `--only soak --soak T` | `Δg_tick_ms / Δ墙钟` ∈ [0.97, 1.03]；tick 不回落 | B | 已覆盖（30 s 实测） |
@@ -207,5 +207,9 @@
 2. 跑失败或出现非预期现象时，按 `.skills/工程规格.md`「问题分析记录（docs/archive/debug/）」在 `docs/archive/debug/<问题>_时间/analyze.md` 留痕，再改代码。
 3. 新增用例：在对应小节追加 `TC-*` 行，写清「可判定期望 + 判据来源」；能脚本化的优先落到 `update` 的 dtc 零诊断或 `build` 的退出码，或追加进 `scripts/test/test.py` 的检查项（新增符号只改 `SYMS` 与一条不变量即可）。
 4. 本文件只描述**验收条目**，不重复静态判据细节（见 `.skills/工程规格.md`）。
+
+
+
+
 
 

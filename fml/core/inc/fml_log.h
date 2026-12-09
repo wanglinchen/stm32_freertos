@@ -97,8 +97,9 @@ void fml_log_buffer_clear(void);
 unsigned fml_log_uptime_ms(void);
 
 /*
- * 启动 banner（"<工程名>: <实例> <波特率> debug ready"），随后追加
- * `[FML][core] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
+ * 启动 banner（`[FML][core] <工程名>: <实例> <波特率> debug ready`），随后追加
+ * `[FML][core] version <YYYYMMDD_VNN>`；两行都带层/子模块标签，黄金串长度
+ * 随工程名固定（当前 52 B：2 B CRLF + 12 B 标签 + 36 B 正文 + 2 B CRLF）。
  *
  * 实例名与波特率是板级事实，由 bsl 的 serial 提供；文案与调用时机
  * 属于 fml。返回 0 = 串口已就绪、banner 已尝试输出；-1 = bsl_serial_init()

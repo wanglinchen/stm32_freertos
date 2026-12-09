@@ -211,23 +211,23 @@ int fml_sd_selftest(void)
 
     rc = fml_sd_dev_probe(self);
     if (rc == (int)BSL_ERR_SD_NO_CARD) {
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "sd", "no card inserted");
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "no card inserted");
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "sd", "card probe failed");
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "card probe failed");
         return 0;
     }
     if (bsl_sd_handle_read_block(self->bsl, 0U, block, sizeof(block)) !=
         (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "sd", "block0 read failed");
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "block0 read failed");
         return 0;
     }
     if (block[510] != 0x55U || block[511] != 0xAAU) {
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "sd", "block0 read ok, no 0xaa55");
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "block0 read ok, no 0xaa55");
         return 0;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "sd", "block0 read ok, 0xaa55");
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "block0 read ok, 0xaa55");
     return 1;
 }

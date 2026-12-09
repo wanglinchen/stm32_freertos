@@ -295,12 +295,12 @@ int fml_eeprom_selftest(void)
     int rc = fml_eeprom_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eeprom", eeprom_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, eeprom_err_text(rc));
         return rc;
     }
     rc = (int)bsl_eeprom_handle_probe(s_fml_eeprom_dev.bsl);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "eeprom", eeprom_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, eeprom_err_text(rc));
         return rc;
     }
     {
@@ -308,7 +308,7 @@ int fml_eeprom_selftest(void)
 
         (void)fml_eeprom_write_info(&s_fml_eeprom_dev, text, sizeof text);
         (void)fml_vfs_util_append(text, sizeof text, " ready");
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "eeprom", text);
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_STORAGE, text);
     }
     return 0;
 }

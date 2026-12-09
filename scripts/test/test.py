@@ -98,7 +98,7 @@ BAUD = 115200
 
 # 启动 banner 黄金串：bsl_serial_init() 从 DTB `brd,usart-ch340` 取参数，fml_log 负责文案。
 # 改了文案/DTB label 就要改这里，否则断言失败是"提醒"，不是"缺陷"。
-BANNER = f"\r\n{PROJECT_NAME}: USART1 115200 debug ready\r\n".encode()
+BANNER = f"\r\n[FML][core] {PROJECT_NAME}: USART1 115200 debug ready\r\n".encode()
 
 # 与 osl_thread.h 的 OSL_THREAD_STACK_WORDS_DEFAULT 对齐；只用于栈水位合理区间。
 # 改一边必须改另一边：本脚本拿它算「剩余百分比」，写错会给出假安全或假报警。
@@ -1313,6 +1313,11 @@ def main(argv: list[str] | None = None) -> int:
                 check_key_sim(shell_port)
             if args.only in ("all", "shell"):
                 check_shell(shell_port, elf)
+    if args.only in ("all", "reset") and need_port:
+        # 复位回归：N 轮 banner 逐字节比对 + 运行态快照轮间一致。
+        # 早先这条在这里漏了调用（`--only reset` 会跑 0 项、汇总 0/0/0 还退出 0），
+        # 与文档里"推荐先跑 reset"的口径对不上；补回来。
+        check_reset(port, elf, args.cycles, args.window, args.variant)
     if args.only in ("all", "fault") and need_port:
         check_fault(port, elf)
     if args.only in ("all", "soak") and need_port:
@@ -1352,4 +1357,5 @@ if __name__ == "__main__":
         print("\n中断（可能停在 halt，补一次 resume 让板子继续跑）")
         cap.run_openocd(["init", "resume", "shutdown"])
         sys.exit(130)
+
 

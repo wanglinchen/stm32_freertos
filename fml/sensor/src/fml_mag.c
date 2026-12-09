@@ -247,7 +247,7 @@ int fml_mag_selftest(void)
     int rc = fml_mag_handle_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "mag", mag_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, mag_err_text(rc));
         /* 可选器件不在板（或 0x1E 上是别的片子）是"这台板没有这颗"的事实，
          * 不是本次启动的故障；留着细分错误会让 reset 不变量误判成 init 失败。 */
         g_bsl_last_error = BSL_OK;
@@ -255,7 +255,7 @@ int fml_mag_selftest(void)
     }
     rc = (int)bsl_hmc5883l_handle_id(s_fml_mag_dev.bsl, id);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "mag", mag_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_SENSOR, mag_err_text(rc));
         return rc;
     }
     {
@@ -267,7 +267,7 @@ int fml_mag_selftest(void)
         (void)mag_append_hex(text, sizeof text, id[1]);
         (void)mag_append_hex(text, sizeof text, id[2]);
         (void)fml_vfs_util_append(text, sizeof text, " ready");
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "mag", text);
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_SENSOR, text);
     }
     return 0;
 }

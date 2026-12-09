@@ -286,7 +286,7 @@ int fml_sdram_selftest(void)
     int rc = fml_sdram_dev_init(self);
 
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "sdram", sdram_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_STORAGE, sdram_err_text(rc));
         /* 颗粒不在板或焊错是硬件事实，不是本次启动的故障（同 mag/als/flash/audio）。 */
         g_bsl_last_error = BSL_OK;
         return 0;
@@ -294,6 +294,6 @@ int fml_sdram_selftest(void)
     text[0] = '\0';
     (void)fml_vfs_util_append(text, sizeof text, "ctrl init ok, unverified, bytes ");
     sdram_append_dec(text, sizeof text, bsl_sdram_handle_size(self->bsl));
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "sdram", text);
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_STORAGE, text);
     return 1;
 }

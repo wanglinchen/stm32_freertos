@@ -326,6 +326,10 @@ int fml_log_startup_banner(void)
     /* newlib `_write` 的出口在 osl，真正的板级写口由 fml 接到 bsl。 */
     osl_debug_uart_set_writer(bsl_serial_write_bytes);
     fml_log_puts("\r\n");
+    /* 启动握手行也要带层/子模块标签，和其它日志行同一套口径：谁打的一眼
+     * 看得出来。前缀 12 B，黄金串因此从 40 B 变成 52 B（逐字节稳定的性质
+     * 不变，test.py 的 BANNER 与各文档里的长度断言同步改过）。 */
+    fml_log_puts("[FML][" FML_LOG_SUB_CORE "] ");
     fml_log_puts(g_fml_version.project);
     fml_log_puts(": ");
     put_serial_name(bsl_serial_label());

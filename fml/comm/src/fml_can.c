@@ -200,13 +200,13 @@ int fml_can_selftest(void)
 
     rc = fml_can_dev_init(self);
     if (rc == (int)BSL_ERR_CAN_TIMEOUT && bsl_can_handle_rx_dominant(self->bsl) != 0) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "can",
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM,
                          "rx held dominant (pb8 shared with rs485-re), stuck in init");
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "can", can_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, can_err_text(rc));
         /* 可选器件不在板是事实，不是本次启动的故障（同 mag / als / flash / audio）。 */
         g_bsl_last_error = BSL_OK;
         return 0;
@@ -214,7 +214,7 @@ int fml_can_selftest(void)
 
     rc = (int)bsl_can_handle_set_loopback(self->bsl, 1);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "can", "loopback enter failed");
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "loopback enter failed");
         return 0;
     }
 
@@ -249,12 +249,12 @@ int fml_can_selftest(void)
         }
     }
     if (ok == 0) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "can", "loopback frame mismatch");
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "loopback frame mismatch");
     }
 
     (void)bsl_can_handle_set_loopback(self->bsl, 0);
     if (ok != 0) {
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, "can", "loopback 0x123 ok");
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "loopback 0x123 ok");
     }
     return ok;
 }

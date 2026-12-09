@@ -250,16 +250,16 @@ int fml_rs232_selftest(void)
 
     rc = fml_rs232_dev_init(self);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "rs232", rs232_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, rs232_err_text(rc));
         /* 可选外设不在板是事实，不是本次启动的故障（同 mag/als/flash/audio）。 */
         g_bsl_last_error = BSL_OK;
         return 0;
     }
     rc = bsl_rs232_handle_self_test(self->bsl);
     if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, "rs232", rs232_err_text(rc));
+        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, rs232_err_text(rc));
         return 0;
     }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, "rs232", "usart6 pc6/pc7 echo ok");
+    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "usart6 pc6/pc7 echo ok");
     return 1;
 }
