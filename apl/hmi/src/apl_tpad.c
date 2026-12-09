@@ -31,7 +31,7 @@ static void apl_tpad_open(void)
         return;
     }
     g_apl_tpad_state.ready = 1U;
-    APL_LOG_INFO("tpad", "third key ready: tap to wake\r\n");
+    APL_LOG_INFO("tpad", "third key ready: tap to wake + beep\r\n");
 }
 
 void apl_tpad_poll(void)
@@ -60,8 +60,11 @@ void apl_tpad_poll(void)
      * 单次采样就够判定，不需要多拍确认；手一直搭在焊盘上也不会连发。 */
     if (g_apl_tpad_state.pressed != 0U && s_prev_pressed == 0U) {
         g_apl_tpad_state.touch_short_count++;
-        APL_LOG_INFO("tpad", "touch short: wake + home\r\n");
+        APL_LOG_INFO("tpad", "touch short: wake + home + beep\r\n");
         apl_key_notify_wake();
+        /* 与 KEY1/KEY2 一声 60 ms 同口径：三颗键"按一下响一下"必须一致，
+         * 否则触摸键按下去没反馈，现场会以为这颗键是坏的。 */
+        apl_key_beep();
     }
     s_prev_pressed = g_apl_tpad_state.pressed;
 }

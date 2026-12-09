@@ -59,8 +59,8 @@ static void apl_key_log(const char *msg)
 /* 一次事件一声"嘀"。beep 模块被裁掉时 fml_beep_open() 返回 NULL，整段自然跳过。
  * 60 ms 用阻塞延时：调用方就是 20 ms 节拍的 key 任务，晚 60 ms 采下一拍
  * 对按键判定毫无影响（消抖窗 100 ms、长按门限 2 s），换来的是不必给蜂鸣器
- * 再开一个任务/定时器。 */
-static void apl_key_beep(void)
+ * 再开一个任务/定时器。对外公开：apl_tpad 在触摸按下沿也调这一个，保持同一口径。 */
+void apl_key_beep(void)
 {
     fml_beep_handle_t beep = fml_beep_open();
 

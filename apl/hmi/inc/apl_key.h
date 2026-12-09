@@ -34,6 +34,10 @@ extern volatile apl_key_state_t g_apl_key_state;
 /* 唯一的“唤醒并回主页”入口：KEY1 短按与触摸键短按都走这里，屏幕状态只有一处写。 */
 void apl_key_notify_wake(void);
 
+/* 一次“嘀”（60 ms，阻塞延时）。按键事件派发后自动调用；触摸键等其它 HMI 输入
+ * （apl_tpad 的按下沿）也直接调这里，全板只保留一个蜂鸣时长口径。 */
+void apl_key_beep(void);
+
 /* 屏幕/报警平台的扩展点；当前为 weak 空实现。 */
 void apl_key_screen_wake(void);
 void apl_key_screen_home(void);

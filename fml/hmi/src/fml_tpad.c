@@ -30,13 +30,14 @@
 struct fml_tpad_dev {
     bsl_tpad_handle_t bsl;
     uint32_t baseline;
+    uint32_t last_raw;
     uint8_t pressed;
     uint8_t ready;
     uint8_t busy;
 };
 
 static struct fml_tpad_dev s_fml_tpad_dev = {
-    0, 0U, 0U, 0U, 0U,
+    0, 0U, 0U, 0U, 0U, 0U,
 };
 
 static void tpad_log_u32(uint8_t level, const char *msg, uint32_t value)
@@ -123,6 +124,7 @@ static int fml_tpad_dev_init(fml_tpad_handle_t self)
     }
 
     self->baseline = tmp;
+    self->last_raw = tmp;
     self->pressed = 0U;
     self->busy = 0U;
     self->ready = 1U;
@@ -192,6 +194,7 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
         }
     }
     self->busy = 0U;
+    self->last_raw = raw;
 
     if (raw_out != NULL) {
         *raw_out = raw;
@@ -201,28 +204,23 @@ static int fml_tpad_dev_update(fml_tpad_handle_t self, uint32_t *raw_out)
 
 /* ---- VFS 节点：/dev/tpad/state（按下判定）、/dev/tpad/raw、/dev/tpad/baseline ---- */
 
+/* 只读缓存，不在这里引发新采样：采样归 key 任务的 60 ms 节拍，shell 读节点
+ * 若也去抢一次充电，会和它撞上 busy 标志（实测约 12% 的读回率变成 EIO），
+ * 现场反而看不到真实状态。缓存刷新延迟最多 60 ms，对诊断足够。 */
 static int fml_tpad_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_tpad_handle_t self = (fml_tpad_handle_t)ctx;
-    uint32_t raw = 0U;
-    int pressed = 0;
 
     if (self == 0 || buf == 0 || cap == 0U) {
         return -1;
     }
     switch (arg) {
     case 0:
-        if (fml_tpad_handle_read(self, &raw, 0) != (int)BSL_OK) {
-            return -1;
-        }
-        return fml_vfs_util_u32(buf, cap, raw);
+        return fml_vfs_util_u32(buf, cap, self->last_raw);
     case 1:
         return fml_vfs_util_u32(buf, cap, self->baseline);
     case 2:
-        if (fml_tpad_handle_read(self, &raw, &pressed) != (int)BSL_OK) {
-            return -1;
-        }
-        return fml_vfs_util_u32(buf, cap, (uint32_t)pressed);
+        return fml_vfs_util_u32(buf, cap, (uint32_t)self->pressed);
     default:
         return -1;
     }
