@@ -106,12 +106,9 @@ typedef enum {
     BSL_ERR_USB_CORE = -87,     /* 核心软复位等不到 AHBIDL，或读回不是 FS 串行设备模式 */
     BSL_ERR_USB_NOT_READY = -88,/* 未初始化就读连接状态或自检 */
 
-    BSL_ERR_LCD_NODE = -89,     /* lcd 节点缺失或 status 非 okay */
-    BSL_ERR_LCD_PARAM = -90,    /* 时序/分辨率/PLL 参数缺失或越界 */
-    BSL_ERR_LCD_PINS = -91,     /* RGB/控制/背光引脚组解析失败或 AFR 核不上 */
-    BSL_ERR_LCD_FB = -92,       /* 帧缓冲不在已就绪的 SDRAM 窗口内 */
-    BSL_ERR_LCD_PLL = -93,      /* PLLSAI 关不掉或锁不上 */
-    BSL_ERR_LCD_NOT_READY = -94,/* 未初始化就填屏/取寄存器 */
+    /* -89..-94 曾分配给 LCD（LTDC）。驱动已于 2026-12-09 整体删除，号段保留不重用，
+     * 免得以后翻日志时旧记录里的 -89..-94 撞上新含义。 */
+
     BSL_ERR_RS232_DISABLED = -95, /* DTS status="disabled"：PC7 让给液晶 G6 */
 } bsl_err_t;
 

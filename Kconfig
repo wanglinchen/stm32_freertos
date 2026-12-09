@@ -114,8 +114,4 @@ config SD
 	bool "SD 卡 SDIO 1 位（FML 认卡/容量/块读节点 + BSL SDIO 认卡与单块读），无独立任务"
 	default y
 
-config LCD
-	bool "液晶 LTDC RGB565（PLLSAI 像素时钟 + 时序/Layer1 + 背光，FML 填屏/彩条/背光节点，帧缓冲在 SDRAM），无独立任务"
-	default y
-
 endmenu

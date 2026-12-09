@@ -19,11 +19,6 @@ config BSL_BUS_SRC_BSL_I2C
 	bool "bsl_i2c.c"
 	default y
 
-config BSL_BUS_SRC_BSL_LTDC
-	bool
-	default y
-	depends on LCD
-
 config BSL_BUS_SRC_BSL_RS232
 	bool
 	default y

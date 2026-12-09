@@ -636,15 +636,18 @@ typedef struct
 
 typedef struct
 {
-  uint32_t      RESERVED0[2];  /*!< Reserved, 0x00-0x04                                                       */
+  /* 本板实测确认：这颗 LTDC 用的是"新 IP"映射 —— 0x00=IDR、0x04=LCR（读回
+   * 0x00010200 / 2，即 2 层），SSCR 从 0x08 才开始。别按 RM0090 老图把 SSCR
+   * 挪到 0x00：那样 SSCR/BPCR 会写到只读的 IDR/LCR 上（写不进去、读回不变）。 */
+  uint32_t      RESERVED0[2];  /*!< IDR / LCR, 0x00-0x04（只读，本驱动不用）                          */
   __IO uint32_t SSCR;          /*!< LTDC Synchronization Size Configuration Register,    Address offset: 0x08 */
   __IO uint32_t BPCR;          /*!< LTDC Back Porch Configuration Register,              Address offset: 0x0C */
   __IO uint32_t AWCR;          /*!< LTDC Active Width Configuration Register,            Address offset: 0x10 */
   __IO uint32_t TWCR;          /*!< LTDC Total Width Configuration Register,             Address offset: 0x14 */
   __IO uint32_t GCR;           /*!< LTDC Global Control Register,                        Address offset: 0x18 */
-  uint32_t      RESERVED1[2];  /*!< Reserved, 0x1C-0x20                                                       */
+  uint32_t      RESERVED1[2];  /*!< GC1R / GC2R, 0x1C-0x20                                                    */
   __IO uint32_t SRCR;          /*!< LTDC Shadow Reload Configuration Register,           Address offset: 0x24 */
-  uint32_t      RESERVED2[1];  /*!< Reserved, 0x28                                                            */
+  uint32_t      RESERVED2[1];  /*!< GACR, 0x28                                                                */
   __IO uint32_t BCCR;          /*!< LTDC Background Color Configuration Register,        Address offset: 0x2C */
   uint32_t      RESERVED3[1];  /*!< Reserved, 0x30                                                            */
   __IO uint32_t IER;           /*!< LTDC Interrupt Enable Register,                      Address offset: 0x34 */
