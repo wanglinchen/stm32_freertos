@@ -5,7 +5,7 @@
 本脚本只承载**可自动判定**的稳定性部分，把"上电一次能跑"升级成
 "重复上电一致 + 长时间运行不变形"。
 
-可自动判定的五组检查（--only 可选其一）：
+可自动判定的六组检查（--only 可选其一）：
 
   dtb    : 镜像里 .dtb 段与 out/dts/fire.dtb 逐字节一致。
            防的是"改了 DTS 但 fire_dtb.o 没重编"，镜像里继续嵌旧整树
@@ -17,7 +17,12 @@
            在首/中/尾各采一次 g_tick_ms 与墙钟对算 tick 漂移，
            并看启动阶段、bsl 错误、看门狗同步与健康计数是否保持归零。
            防的是"跑一会就复位、tick 走偏、IWDG 同步失败"。
-  all    : dtb → clock 契约 → LED PWM 契约 → reset → soak 顺序跑（默认）。
+  negative: 负测（破坏性自检）。对 build.py check 的七条判据逐个注入坏样本，
+           要求 check 变红且报出预期原因，然后按内存备份还原、复跑确认变绿。
+           防的是"判据写歪了却每次都打 == 通过 =="——那种状态下
+           "我改对了"和"检查坏了"在输出上长得一模一样。
+           **会临时改写工作区文件**，故不并进 all，必须显式 --only negative。
+  all    : dtb → clock 契约 → LED PWM 契约 → reset → soak 顺序跑（默认，不含 negative）。
 
 用法（在仓库根目录执行）:
 
@@ -26,10 +31,12 @@
     python scripts\\test\\test.py --only soak --soak 120 --port COM3
     python scripts\\test\\test.py --only all --port COM3 --probe dap   # 野火 FireDAP（CMSIS-DAP）
     python scripts\\test\\test.py --only dtb --elf out/userdebug/objects/target/stm32f429_20261130_V15.elf
+    python scripts\\test\\test.py --only negative                       # 负测，需先编过 userdebug
 
 退出码：0 全通过（无 FAIL）；1 有 FAIL。报告落 out/tests/stability_<时间戳>.json。
 
-注意：reset/soak 缺串口时记 FAIL，不再用 SKIP 伪装成通过；--only dtb 不需要串口。
+注意：reset/soak 缺串口时记 FAIL，不再用 SKIP 伪装成通过；--only dtb / negative 不需要串口。
+负测注入点在源码里找不到（文案被改过）时也记 FAIL，不是 SKIP——那一刻这条用例已经失效了。
 
 串口独占：脚本自己开端口，别同时挂着别的串口助手，否则打不开端口直接报错。
 """
@@ -38,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -858,6 +866,140 @@ def check_soak(port: str, elf: Path, seconds: float) -> None:
         ser.close()
 
 
+# ------------------------------------------------------------------ 负测（破坏性）
+
+# `build.py check` 的判据不是"永远返回通过"——这一组就是证明它真的会红。
+# 每条：改哪个文件、把哪段换成哪段、期望 check 报出的原因片段。
+# 片段取自各判据的失败文案，改文案时这里要跟着改 —— 这是有意的耦合：
+# 文案变了而负测没跟着变，说明没人跑过它，这时报 FAIL 比报 PASS 有用。
+NEG_CASES = [
+    {
+        "name": "越级引用（apl 直接 include hal）",
+        "path": "apl/debug/src/apl_log.c",
+        "old": '#include "apl_log.h"',
+        "new": '#include "apl_log.h"\n#include "hal_log.h" /* 负测注入 */',
+        "expect": "越级引用 apl→hal",
+    },
+    {
+        "name": "层标签归属（bsl 打 APL 标签）",
+        "path": "bsl/core/src/bsl_log.c",
+        "old": 'osl_log_line_build(line, sizeof(line), "BSL"',
+        "new": 'osl_log_line_build(line, sizeof(line), "APL"',
+        "expect": "打 [APL] 标签",
+    },
+    {
+        "name": "API 面（声明了但没人实现）",
+        "path": "bsl/bus/inc/bsl_gpio.h",
+        "old": "void bsl_gpio_input(",
+        "new": "void bsl_gpio_input_probe(",
+        "expect": "声明但镜像无符号",
+    },
+    {
+        "name": "头守卫（删 #ifndef）",
+        "path": "fml/core/inc/fml_log.h",
+        "old": "#ifndef FML_LOG_H",
+        "new": "",
+        "expect": "没有配对的 #ifndef/#define 守卫",
+    },
+    {
+        "name": "复位原因映射（POR 判成 PIN）",
+        "path": "osl/core/src/osl_boot.c",
+        "old": "g_reset_cause = OSL_RESET_POWER_ON;",
+        "new": "g_reset_cause = OSL_RESET_PIN; /* 负测注入 */",
+        "expect": "应为 OSL_RESET_POWER_ON",
+    },
+    {
+        "name": "孤儿节点（clocks 没人读）",
+        "path": "bsl/core/src/bsl_clock.c",
+        "old": '#define CLOCK_NODE_COMPATIBLE "brd,board-clocks"',
+        "new": '#define CLOCK_NODE_COMPATIBLE "brd,board-clock-old" /* 负测注入 */',
+        "expect": "顶层设备节点没有消费者",
+    },
+    {
+        "name": "时钟两份事实不一致",
+        "path": "out/dts/fire.dts",
+        "old": "hse-frequency = <25000000>;",
+        "new": "hse-frequency = <8000000>; /* 负测注入 */",
+        "expect": "板级时钟事实两份不一致",
+    },
+]
+
+
+def _neg_env() -> dict[str, str]:
+    env = dict(os.environ)
+    bindir = cap.resolve_toolchain_bin()
+    if bindir:
+        env["PATH"] = str(bindir) + os.pathsep + env.get("PATH", "")
+    env["PYTHONIOENCODING"] = "utf-8"
+    return env
+
+
+def _run_build_check() -> tuple[int, str]:
+    """直接调 build.py check（不走 make），拿它自己的退出码与文案判红绿。"""
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build" / "build.py"), "check"],
+        cwd=str(ROOT),
+        env=_neg_env(),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+
+
+def check_negative(_elf: Path) -> None:
+    """七条判据逐个注入坏样本，要求 check 变红且报出预期原因；finally 还原。
+
+    前置：userdebug 已编过——API 面判据要同时读头文件与 ELF 符号，refcheck 固定读
+    out/userdebug 的 ELF，所以这里也只认那一档。
+    """
+    userdebug = ROOT / "out" / "userdebug" / "objects" / "target"
+    if not any(userdebug.glob("*.elf")):
+        add("neg-前置", "FAIL", "out/userdebug 下没有 ELF：先 python scripts\\build\\build.py build")
+        return
+
+    code, text = _run_build_check()
+    if code != 0:
+        add("neg-基线", "FAIL", "干净的树上 check 就不通过，先修再跑负测：" + text[-400:].replace("\n", " ⏎ "))
+        return
+    add("neg-基线", "PASS", "干净树 check 通过（以下每条都应把它变红）")
+
+    for index, case in enumerate(NEG_CASES, 1):
+        label = f"neg-{index}-{case['name']}"
+        path = ROOT / case["path"]
+        if not path.exists():
+            add(label, "FAIL", f"注入文件不存在：{case['path']}（用例已失效，改判据时同步改注入点）")
+            continue
+        backup = path.read_text(encoding="utf-8")
+        started = time.time()
+        try:
+            if case["old"] not in backup:
+                add(label, "FAIL", f"注入点找不到：{case['path']} 里没有 `{case['old'][:40]}`"
+                                   "（文案改过就同步改用例，否则这条等于没测）")
+                continue
+            # 显式 newline="\n"：仓库源码是 LF，写回时别让占位符行混进 CRLF。
+            path.write_text(backup.replace(case["old"], case["new"], 1),
+                            encoding="utf-8", newline="\n")
+            code, text = _run_build_check()
+            hit = case["expect"] in text
+            ok = code != 0 and hit
+            detail = (f"check rc={code}，{'命中' if hit else '未命中'}「{case['expect']}」，"
+                      f"{time.time() - started:.1f} s")
+            if not ok:
+                bad = [line.strip() for line in text.splitlines() if line.strip().startswith("!")]
+                detail += "；实际报错：" + (" | ".join(bad[-2:]) if bad else "（无 ! 行）")
+            add(label, "PASS" if ok else "FAIL", detail)
+        finally:
+            path.write_text(backup, encoding="utf-8", newline="\n")
+
+    code, _ = _run_build_check()
+    if code == 0:
+        add("neg-还原后复跑", "PASS", "工作区已按内存备份还原，check 复跑通过")
+    else:
+        add("neg-还原后复跑", "FAIL", "还原后 check 仍不通过——工作区可能被写脏，先 git status 核对")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="功能稳定性回归（dtb / reset / soak）",
@@ -878,7 +1020,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--window", type=float, default=3.0, help="每轮抓 banner 的窗口秒数")
     ap.add_argument("--soak", type=float, default=30.0, help="长跑秒数（默认 30）")
     ap.add_argument("--only", default="all",
-                    choices=["all", "dtb", "reset", "shell", "fault", "soak"])
+                    choices=["all", "dtb", "reset", "shell", "fault", "soak", "negative"])
     args = ap.parse_args(argv)
 
     elf = Path(args.elf) if args.elf else _default_elf(args.variant)
@@ -916,6 +1058,9 @@ def main(argv: list[str] | None = None) -> int:
         check_fault(port, elf)
     if args.only in ("all", "soak") and need_port:
         check_soak(port, elf, args.soak)
+    if args.only == "negative":
+        # 破坏性自检不进 all：它会临时改写工作区文件、跑十轮 build.py check。
+        check_negative(elf)
 
     fails = [r for r in RESULTS if r.status == "FAIL"]
     skips = [r for r in RESULTS if r.status == "SKIP"]
