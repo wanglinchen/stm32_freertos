@@ -124,6 +124,15 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_COMM),y)
 ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_COMPLETE),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_complete.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
 ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_IO),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_io.o
 endif
@@ -135,6 +144,15 @@ ifeq ($(CONFIG_FML_COMM),y)
 ifeq ($(CONFIG_FML_COMM_SRC),y)
 ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_LOGCAT),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_logcat.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SHELL_PATH),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/comm/src/fml_shell_path.o
 endif
 endif
 endif

@@ -15,6 +15,7 @@
 
 #include "fml_shell_cmd.h"
 #include "fml_shell_io.h"
+#include "fml_shell_path.h"
 
 #include "fml_vfs.h"
 
@@ -26,120 +27,6 @@
 #include "fml_vfs_util.h"
 
 #include <stdint.h>
-
-static unsigned shell_len(const char *s)
-{
-    unsigned n = 0U;
-
-    if (s == 0) {
-        return 0U;
-    }
-    while (s[n] != '\0') {
-        n++;
-    }
-    return n;
-}
-
-/* dir + "/" + name → out。dir 为根时不重复补 '/'。 */
-static int shell_join(const char *dir, const char *name, char *out,
-                      unsigned cap)
-{
-    unsigned len = 0U;
-    unsigned i = 0U;
-
-    if (dir[0] == '/' && dir[1] == '\0') {
-        if (cap < 3U) {
-            return -1;
-        }
-        out[0] = '/';
-        len = 1U;
-    } else {
-        while (dir[len] != '\0') {
-            if (len + 2U > cap) {
-                return -1;
-            }
-            out[len] = dir[len];
-            len++;
-        }
-        out[len] = '/';
-        len++;
-    }
-    while (name[i] != '\0') {
-        if (len + 1U >= cap) {
-            return -1;
-        }
-        out[len] = name[i];
-        len++;
-        i++;
-    }
-    out[len] = '\0';
-    return 0;
-}
-
-/* 目录是"合成"出来的：VFS 里既没有 inode 也没有目录节点，只要存在某个节点
- * 路径以 dir + "/" 开头，dir 就是目录；根本身永远算目录。这跟 /dev/uart
- * 这种"自己没有节点、只有子节点"的中间层是对得上的。 */
-static int shell_is_dir(const char *path)
-{
-    unsigned n = shell_len(path);
-    unsigned count = fml_vfs_count();
-    unsigned i;
-
-    if (n == 1U && path[0] == '/') {
-        return (count > 0U) ? 1 : 0;
-    }
-    for (i = 0U; i < count; i++) {
-        const fml_vfs_node_t *node = fml_vfs_at(i);
-        const char *p;
-        unsigned k = 0U;
-
-        if (node == 0) {
-            continue;
-        }
-        p = node->path;
-        while (k < n && p[k] == path[k]) {
-            k++;
-        }
-        if (k == n && p[k] == '/') {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* node 路径相对 dir 的第一段名字：/dev/led/r 之于 /dev 是 "led"。返回 1 表示
- * node 在 dir 底下，0 表示不在。只取第一段，所以 /dev/uart 这种只有子节点的
- * 目录也能被列出来（同一段名字来自多个节点，由调用方按首次出现去重）。 */
-static int shell_child_name(const char *dir, const char *node, char *out,
-                            unsigned cap)
-{
-    const char *p;
-    unsigned n = 0U;
-
-    if (node == 0 || node[0] != '/') {
-        return 0;
-    }
-    if (dir[0] == '/' && dir[1] == '\0') {
-        p = node + 1;
-    } else {
-        unsigned dlen = shell_len(dir);
-        unsigned k = 0U;
-
-        while (k < dlen && node[k] == dir[k]) {
-            k++;
-        }
-        if (k != dlen || node[k] != '/') {
-            return 0;
-        }
-        p = node + k + 1U;
-    }
-    while (p[n] != '\0' && p[n] != '/' && n + 1U < cap) {
-        out[n] = p[n];
-        n++;
-    }
-    out[n] = '\0';
-    return (n > 0U) ? 1 : 0;
-}
 
 /* 错误码 → 短名。shell 只有一行输出，"ERROR" 之外必须再给出原因，否则
  * 现场只能看到"写失败了"，得回去翻 bsl_err.h 才知道是 INVAL（参数不对）
@@ -220,6 +107,7 @@ void fml_shell_cmd_help(void)
     fml_shell_puts("  uptime              time since boot\r\n");
     fml_shell_puts("  clear               clear screen\r\n");
     fml_shell_puts("  logcat [-d|-c]\r\n");
+    fml_shell_puts("  <tab>               complete command / path\r\n");
     fml_shell_puts("paths: /dev/led/state or relative to the prompt dir\r\n");
 }
 
@@ -274,14 +162,14 @@ void fml_shell_cmd_ls(int long_format, const char *arg)
         fml_shell_puts("ENAMETOOLONG\r\n");
         return;
     }
-    if (shell_is_dir(dir) == 0) {
+    if (fml_shell_path_is_dir(dir) == 0) {
         /* 指到具体设备节点：照 Linux `ls <file>` 只回这一条 */
         node = fml_vfs_lookup(dir);
         if (node == 0) {
             fml_shell_puts("ENOENT\r\n");
             return;
         }
-        for (i = shell_len(dir); i > 1U; i--) {
+        for (i = fml_shell_path_len(dir); i > 1U; i--) {
             if (dir[i - 1U] == '/') {
                 break;
             }
@@ -292,7 +180,7 @@ void fml_shell_cmd_ls(int long_format, const char *arg)
     count = fml_vfs_count();
     for (i = 0U; i < count; i++) {
         node = fml_vfs_at(i);
-        if (shell_child_name(dir, (node != 0) ? node->path : 0, name,
+        if (fml_shell_path_child_name(dir, (node != 0) ? node->path : 0, name,
                              sizeof(name)) == 0) {
             continue;
         }
@@ -300,7 +188,7 @@ void fml_shell_cmd_ls(int long_format, const char *arg)
             const fml_vfs_node_t *prev = fml_vfs_at(j);
 
             if (prev != 0 &&
-                shell_child_name(dir, prev->path, first, sizeof(first)) != 0 &&
+                fml_shell_path_child_name(dir, prev->path, first, sizeof(first)) != 0 &&
                 fml_shell_streq(first, name) != 0) {
                 break;
             }
@@ -308,10 +196,10 @@ void fml_shell_cmd_ls(int long_format, const char *arg)
         if (j < i) {
             continue;
         }
-        if (shell_join(dir, name, child, sizeof(child)) != 0) {
+        if (fml_shell_path_join(dir, name, child, sizeof(child)) != 0) {
             continue;
         }
-        shell_ls_entry(fml_vfs_lookup(child), name, shell_is_dir(child),
+        shell_ls_entry(fml_vfs_lookup(child), name, fml_shell_path_is_dir(child),
                        long_format);
     }
 }
@@ -334,7 +222,7 @@ void fml_shell_read_node(const char *path)
         fml_shell_puts("ENAMETOOLONG\r\n");
         return;
     }
-    if (shell_is_dir(real) != 0) {
+    if (fml_shell_path_is_dir(real) != 0) {
         fml_shell_puts("EISDIR: is a directory\r\n");
         return;
     }
@@ -368,7 +256,7 @@ static void shell_write_node(const char *path, const char *value)
         fml_shell_puts("ENAMETOOLONG\r\n");
         return;
     }
-    if (shell_is_dir(real) != 0) {
+    if (fml_shell_path_is_dir(real) != 0) {
         fml_shell_puts("EISDIR: is a directory\r\n");
         return;
     }
@@ -400,7 +288,7 @@ void fml_shell_cmd_cd(const char *arg)
         fml_shell_puts("ENAMETOOLONG\r\n");
         return;
     }
-    if (shell_is_dir(path) == 0) {
+    if (fml_shell_path_is_dir(path) == 0) {
         if (fml_vfs_lookup(path) != 0) {
             fml_shell_puts("ENOTDIR: not a directory\r\n");
         } else {

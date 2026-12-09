@@ -22,6 +22,7 @@
 
 #include "fml_shell.h"
 #include "fml_shell_cmd.h"
+#include "fml_shell_complete.h"
 #include "fml_shell_io.h"
 
 #include "fml_vfs.h"
@@ -276,6 +277,28 @@ void fml_shell_poll(void)
                     if (s_fml_shell_line_len + 1U < sizeof(s_fml_shell_line)) {
                         s_fml_shell_overflow = 0U;
                     }
+                }
+            } else if (c == '\t') {
+                /* Tab 补全：只往行尾追加，回显与普通字符同一条路（逐字节写口），
+                 * 补出来的字符同样受 96 B 行缓冲约束。 */
+                char append[FML_SHELL_NAME_MAX + 4U];
+                unsigned n;
+                unsigned k;
+
+                if (s_fml_shell_overflow != 0U) {
+                    continue;
+                }
+                s_fml_shell_line[s_fml_shell_line_len] = '\0';
+                n = fml_shell_complete(s_fml_shell_line, append,
+                                           sizeof(append));
+                for (k = 0U; k < n; k++) {
+                    if (s_fml_shell_line_len + 1U >= sizeof(s_fml_shell_line)) {
+                        s_fml_shell_overflow = 1U;
+                        break;
+                    }
+                    s_fml_shell_line[s_fml_shell_line_len] = append[k];
+                    s_fml_shell_line_len++;
+                    bsl_shell_write_bytes(&append[k], 1);
                 }
             } else if (c >= ' ' && c <= '~') {
                 if (s_fml_shell_overflow != 0U) {
