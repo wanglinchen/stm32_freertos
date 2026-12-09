@@ -219,7 +219,7 @@ CubeProgrammer 不在工程目录时，可通过 `STM32_CUBEPROG_ROOT` 或 `STM3
 |---|---|
 | `scripts/build/build.py` | 生成构建描述、编译、只读盘查、归档 |
 | `scripts/flash/flash.py` | 刷写、GDB 服务器、OpenOCD/CubeProgrammer、驱动与环境 |
-| `scripts/debug/capture.py` | 只读抓板上现场，生成 `snapshot.md` |
+| `scripts/common/capture.py` | 只读抓板上现场，生成 `snapshot.md` |
 | `scripts/test/test.py` | 串口 + 调试器做功能回归和稳定性测试 |
 
 刷机只证明镜像写入并校验成功；banner、LED、栈水位、长跑稳定性仍需 `test.py` 或 `capture.py` 验证。

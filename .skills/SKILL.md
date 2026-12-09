@@ -95,7 +95,7 @@ python scripts/build/build.py install-toolchain  # 工具链
 编译 / 刷机 / 调试环境：[docs/design/搭建环境.md](../docs/design/搭建环境.md)。
 
 **遇到任何非预期现象**（编译失败、`update` 报错、dtc 诊断、行为回归）：先在仓库根建
-`scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/`，在其中写 `analyze.md`（现象 + 命令与 EXIT 码 + 复现 +
+`docs/archive/debug/<问题>_YYYY_MM_DD-HH_MM_SS/`，在其中写 `analyze.md`（现象 + 命令与 EXIT 码 + 复现 +
 已排除 + 根因 `path:line` + 修复与影响面 + 验证证据 + 遗留），边查边写，再动代码。
 
 查历史机制先翻 [架构缺陷.md](./架构缺陷.md) 顶部的机制索引；2026-11-22 第三～九轮的原文在

@@ -8,7 +8,7 @@
 （那条读回解析按各入口所需，分别落在本文件与 `scripts/flash/flash.py`）。
 
 本文件的工具链定位 / 环境注入 / 下载解压由 `scripts/common/toolchain_env.py` 提供，
-`flash`、`scripts/debug/capture` 直接复用同一模块，不再反向依赖本文件。
+`flash`、`scripts/common/capture` 直接复用同一模块，不再反向依赖本文件。
 原 `build/verify.py` / `build/checks/` / `gate-selftest` 这套静态判据已于 2026-11-22 整体
 移除：本文件只负责构建描述生成、编译驱动、产物读数与 release 拷贝。
 CLI 另有 `python scripts/build/build.py install-toolchain` / `set-buildenv`。

@@ -81,8 +81,10 @@ def _default_elf(variant: str) -> Path:
     return target / f"{PROJECT_NAME}.elf"
 
 _TMP_DIR = ROOT / "out" / "tmp"
-if str(ROOT / "scripts" / "debug") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts" / "debug"))
+# capture.py 原在 scripts/debug/，已迁到 scripts/common/（脚本目录只留代码，现场记录进
+# docs/archive/debug/）。这里按新位置注入路径，别再指回 scripts/debug。
+if str(ROOT / "scripts" / "common") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts" / "common"))
 
 import capture as cap  # noqa: E402  （复用 nm / openocd / mdw 解析）
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""板上现场快照 → scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md"""
+"""板上现场快照 → docs/archive/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md"""
 from __future__ import annotations
 
 import argparse
@@ -9,9 +9,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-_DEBUG = Path(__file__).resolve().parent
-ROOT = _DEBUG.parents[1]
-_SCRIPTS = _DEBUG.parent
+_HERE = Path(__file__).resolve().parent      # scripts/common
+ROOT = _HERE.parents[1]                      # 仓库根
+_SCRIPTS = _HERE.parent                      # scripts/
+# 现场目录：原来在 scripts/debug/ 下，已按决定挪进 docs/archive/debug/（脚本目录只留代码）
+CASE_ROOT = ROOT / "docs" / "archive" / "debug"
 
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
@@ -446,7 +448,7 @@ def build_report(
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="采集板上现场 → scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md")
+    parser = argparse.ArgumentParser(description="采集板上现场 → docs/archive/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md")
     parser.add_argument("problem", help="问题短名，如 clock-hse-fail、red-led-constant")
     parser.add_argument("--elf", type=Path, default=None)
     parser.add_argument(
@@ -474,7 +476,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"ELF 不存在: {elf}，请先 python scripts/build/build.py build")
 
     slug = slug_problem(args.problem)
-    case_dir = _DEBUG / f"{slug}_{timestamp_tag()}"
+    case_dir = CASE_ROOT / f"{slug}_{timestamp_tag()}"
     case_dir.mkdir(parents=True, exist_ok=True)
     out = case_dir / "snapshot.md"
     body = build_report(

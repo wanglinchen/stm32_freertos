@@ -150,7 +150,7 @@ from common.toolchain_env import apply, resolve_make
 |---|---|
 | `scripts/build/build.py` | 工具链定位、环境注入、下载解压、MSYS 临时目录清理（版本分配与镜像版本校验已内联在本文件） |
 | `scripts/flash/flash.py` | 工具链/GDB 定位、OpenOCD 环境追加、下载解压；readback 从镜像 `.fw_version` 读版本（解析在本文件内），不读 `project/.build-version.json` |
-| `scripts/debug/capture.py` | 定位 OpenOCD/GDB 与工具链环境 |
+| `scripts/common/capture.py` | 定位 OpenOCD/GDB 与工具链环境 |
 
 ## 5. 环境变量
 

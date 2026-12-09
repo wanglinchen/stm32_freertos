@@ -11,7 +11,7 @@
 | 标记 | 含义 | 判定方式 |
 |------|------|----------|
 | **H** | host 自动 | 命令 exit code / 断言文本，无需硬件 |
-| **B** | 板上自动 | ST-Link 或野火 FireDAP（CMSIS-DAP）+ OpenOCD（`python scripts/debug/capture.py <问题> --probe dap`）读寄存器与 `.noinit`，或串口抓日志 |
+| **B** | 板上自动 | ST-Link 或野火 FireDAP（CMSIS-DAP）+ OpenOCD（`python scripts/common/capture.py <问题> --probe dap`）读寄存器与 `.noinit`，或串口抓日志 |
 | **M** | 人工目视/听感 | 灯态、蜂鸣、按键手感，需操作员按表判定 |
 
 「现状」列：`已覆盖` = 已有自动断言；`手工` = 目前只能按本文步骤人工验证；`待补` = 建议补自动断言但尚未实现。
@@ -145,7 +145,7 @@
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
 | TC-F01 | OpenOCD 刷写 | OpenOCD 已装、ST-Link 或野火 DAP 连接 | `python scripts\flash\flash.py`（默认 ST-Link）/ `python scripts\flash\flash.py flash --probe dap` | 默认取 `out/userdebug/objects/target/stm32f429_20261201_V37.elf`，`verify reset exit` 后板子重启运行 | B | 已覆盖（已验证 `Verified OK`） |
-| TC-F02 | 现场快照可生成 | 同上 | `python scripts\debug\capture.py <问题>` | 生成 `scripts/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md`，含 PC/LR 符号、`g_boot_stage`、`g_bsl_last_error`、panic、RCC/PWR/GPIOH | B | 手工 |
+| TC-F02 | 现场快照可生成 | 同上 | `python scripts\common\capture.py <问题>` | 生成 `docs/archive/debug/<问题>_YYYY_MM_DD-HH_MM_SS/snapshot.md`，含 PC/LR 符号、`g_boot_stage`、`g_bsl_last_error`、panic、RCC/PWR/GPIOH | B | 手工 |
 
 ## J. 稳定性回归（`scripts/test/test.py`）
 
@@ -170,6 +170,6 @@
 ## 使用约定
 
 1. 每次改代码 → `update` → `build`，再按本表 H 类逐条对表；B/M 类在板子上按需抽测。
-2. 跑失败或出现非预期现象时，按 `.skills/工程规格.md`「问题分析记录（scripts/debug/）」在 `scripts/debug/<问题>_时间/analyze.md` 留痕，再改代码。
+2. 跑失败或出现非预期现象时，按 `.skills/工程规格.md`「问题分析记录（docs/archive/debug/）」在 `docs/archive/debug/<问题>_时间/analyze.md` 留痕，再改代码。
 3. 新增用例：在对应小节追加 `TC-*` 行，写清「可判定期望 + 判据来源」；能脚本化的优先落到 `update` 的 dtc 零诊断或 `build` 的退出码，或追加进 `scripts/test/test.py` 的检查项（新增符号只改 `SYMS` 与一条不变量即可）。
 4. 本文件只描述**验收条目**，不重复静态判据细节（见 `.skills/工程规格.md`）。
