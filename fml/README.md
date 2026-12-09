@@ -34,8 +34,8 @@ EEPROM 的自检与属性、AT 与 shell 两个文本协议、日志门面、`/d
 |---|---|---|
 | `fml/comm/inc/fml_at.h` + `fml/comm/src/fml_at.c` | USART1 的 AT 控制口：`AT`、`AT+LOG?`、`AT+LOG=0/1`、`AT+LOGLEVEL?`、`AT+LOGLEVEL=CRITICAL…DEBUG`、`AT+RX?`、`AT+TX?`、`AT+HELP`。行缓冲 + 10 ms 轮询由 `apl_at` 驱动 | `CONFIG_FML_COMM_SRC_FML_AT` |
 | `fml/comm/inc/fml_shell.h` + `fml/comm/src/fml_shell.c` | `/dev` shell 的 **REPL**：行缓冲 96 B、退格/溢出、VT100 光标、按空格分词、首词分发、提示符（`SN:cwd> `）、`/dev/uart/shell/{state,pins,stat}` 三个只读节点。命令表在 `fml_shell_cmd.c` | `CONFIG_FML_COMM_SRC_FML_SHELL` |
-| `fml/comm/inc/fml_shell_cmd.h` + `fml/comm/src/fml_shell_cmd.c` | `/dev` shell 的**命令集**：`help` / `pwd` / `cd` / `ls [-a]` / `cat`·`read` / `echo >` / `write` / `uname` / `uptime` / `clear` / `logcat [-d|-c]`，含错误码短名与 `ls` 的目录合成（前缀去重）。不碰行缓冲与提示符 | `CONFIG_FML_COMM_SRC_FML_SHELL_CMD` |
-| `fml/comm/inc/fml_shell_io.h` + `fml/comm/src/fml_shell_io.c` | REPL 与命令集两个 TU 的**共用底座**：输出（`puts`/`crlf`/`put_u32`）、分词（`streq`/`next_token`）、路径归一（`path_resolve`）、当前目录读写，以及 `FML_SHELL_*` 容量常量。不进应用层视野 | `CONFIG_FML_COMM_SRC_FML_SHELL_IO` |
+| `fml/comm/inc/fml_shell.h` + `fml/comm/src/fml_shell.c` | `/dev` shell 的**命令集**：`help` / `pwd` / `cd` / `ls [-a]` / `cat`·`read` / `echo >` / `write` / `uname` / `uptime` / `clear` / `logcat [-d|-c]`，含错误码短名与 `ls` 的目录合成（前缀去重）。不碰行缓冲与提示符 | `CONFIG_FML_COMM_SRC_FML_SHELL_CMD` |
+| `fml/comm/inc/fml_shell.h` + `fml/comm/src/fml_shell.c` | REPL 与命令集两个 TU 的**共用底座**：输出（`puts`/`crlf`/`put_u32`）、分词（`streq`/`next_token`）、路径归一（`path_resolve`）、当前目录读写，以及 `FML_SHELL_*` 容量常量。不进应用层视野 | `CONFIG_FML_COMM_SRC_FML_SHELL_IO` |
 
 `shell` 原是 1017 行的单个源文件（行装配/分词/分发与十几条命令挤在一起），已按「REPL / 命令集 / 共用底座」拆成
 `fml_shell.c`（293 行，状态机）+ `fml_shell_cmd.c`（约 600 行，命令集）+ `fml_shell_io.c`（切词、路径归一、输出三件套），

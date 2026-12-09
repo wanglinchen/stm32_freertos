@@ -36,27 +36,6 @@ config FML_COMM_SRC_FML_SHELL
 	default y
 	depends on SHELL_STACK
 
-config FML_COMM_SRC_FML_SHELL_CMD
-	bool
-	default y
-	depends on SHELL_STACK
-
-config FML_COMM_SRC_FML_SHELL_COMPLETE
-	bool "fml_shell_complete.c"
-	default y
-
-config FML_COMM_SRC_FML_SHELL_IO
-	bool "fml_shell_io.c"
-	default y
-
-config FML_COMM_SRC_FML_SHELL_LOGCAT
-	bool "fml_shell_logcat.c"
-	default y
-
-config FML_COMM_SRC_FML_SHELL_PATH
-	bool "fml_shell_path.c"
-	default y
-
 config FML_COMM_SRC_FML_USB
 	bool
 	default y

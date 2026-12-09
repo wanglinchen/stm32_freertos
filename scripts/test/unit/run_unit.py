@@ -45,13 +45,9 @@ SOURCES = {
                      ROOT / "fml" / "storage" / "src" / "fml_vfs.c",
                      ROOT / "osl" / "core" / "src" / "osl_log.c"],
     "bsl_fdt": [ROOT / "bsl" / "core" / "src" / "bsl_fdt.c"],
-    "fml_shell_io": [ROOT / "fml" / "comm" / "src" / "fml_shell_io.c"],
-    "fml_shell_repl": [ROOT / "fml" / "comm" / "src" / "fml_shell.c",
-                       ROOT / "fml" / "storage" / "src" / "fml_vfs.c"],
-    "fml_shell_cmd": [ROOT / "fml" / "comm" / "src" / "fml_shell_cmd.c",
-                      ROOT / "fml" / "comm" / "src" / "fml_shell_logcat.c",
-                      ROOT / "fml" / "comm" / "src" / "fml_shell_io.c",
-                      ROOT / "fml" / "storage" / "src" / "fml_vfs.c"],
+    "fml_shell": [ROOT / "fml" / "comm" / "src" / "fml_shell.c",
+                  ROOT / "fml" / "storage" / "src" / "fml_vfs.c",
+                  ROOT / "fml" / "storage" / "src" / "fml_vfs_util.c"],
     "fml_key": [ROOT / "fml" / "hmi" / "src" / "fml_key.c"],
     "fml_hmi": [ROOT / "fml" / "hmi" / "src" / "fml_led.c",
                 ROOT / "fml" / "hmi" / "src" / "fml_beep.c",
@@ -177,7 +173,7 @@ def main() -> int:
 
     # shell 组单独编：fml_shell.c 的构造函数会往全局 vfs 表注册 3 个节点
     exe_shell = OUT / "unit_tests_shell.exe"
-    if not build_variant(cc, "shell", ["fml_shell_io", "fml_shell_repl"],
+    if not build_variant(cc, "shell", ["fml_shell"],
                          ["-DUT_SHELL"], asm_good, exe_shell):
         return 1
 
@@ -193,16 +189,6 @@ def main() -> int:
 
     print("\n== log ring ==")
     proc = subprocess.run([str(exe_log)], check=False)
-    if proc.returncode != 0:
-        return proc.returncode
-
-    exe_cmd = OUT / "unit_tests_cmd.exe"
-    if not build_variant(cc, "cmd", ["fml_shell_cmd"], ["-DUT_CMD"],
-                         asm_good, exe_cmd):
-        return 1
-
-    print("\n== shell cmd ==")
-    proc = subprocess.run([str(exe_cmd)], check=False)
     if proc.returncode != 0:
         return proc.returncode
 

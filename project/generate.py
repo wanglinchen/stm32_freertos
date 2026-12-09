@@ -689,7 +689,6 @@ FEATURE_STACKS: dict[str, tuple[str, tuple[str, ...]]] = {
         (
             "apl/debug/src/apl_shell.c",
             "fml/comm/src/fml_shell.c",
-            "fml/comm/src/fml_shell_cmd.c",
             "bsl/bus/src/bsl_shell.c",
         ),
     ),

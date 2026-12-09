@@ -192,7 +192,7 @@ python scripts/build/build.py check
 - **文档路径**：`SKILL.md`、三份工程规格、`文档维护.md`、`代码风格.md`、`docs/design/*.md` 里
   反引号中的仓库路径必须存在（模板路径含 `<`、`*`、`…` 的免检；同行写「已删 / 曾经 / 早先 / 历史」的历史实名免检；
   台账 `架构缺陷.md` 整体不在扫描范围）；
-- **功能栈**：`SHELL_STACK`（apl 命令任务 + fml REPL/命令集 + bsl USART3，四件）与 `AT_STACK`（apl/fml 两件）
+- **功能栈**：`SHELL_STACK`（apl 命令任务 + fml REPL/命令集/补全 + bsl USART3，三件）与 `AT_STACK`（apl/fml 两件）
   由 `project/generate.py` 的 `FEATURE_STACKS` 定义。成员源在 Kconfig 里**没有 prompt、带 `depends on 栈`**，
   所以 menuconfig 里点不出半开组合；`.config` 生成时栈 `=n` 会把成员强制成 `n`。判据只做回归守门：
   成员是否挂在栈上、defconfig 两档取值是否一致。实测整套关掉 userdebug `text` 少 9272 B、`bss` 少 648 B。
