@@ -89,21 +89,23 @@
 
 | ID | 用例 | 前置 | 步骤 | 预期 | 级 | 状态 |
 |---|---|---|---|---|---|---|
-| TC-T01 | 上电静态 | 板子运行、shell 口（USART3） | `cat /dev/tpad/baseline`、`cat /dev/tpad/state`；DAP 读 `g_apl_tpad_state`（`nm` 取地址） | baseline 落在 50–400000（现场 457–475）；state=`0`；`ready` 字节=1、`touch_short_count=0`；init 失败时 logcat 有 `[APL][tpad] probe failed` | B | 手动 |
-| TC-T02 | 触摸响铃 | 同上，J78 跳帽盖好 | 手指按一下感应焊盘（触到即松，勿按住不放） | 一声 ≈60 ms"嘀"；logcat 命中 `[APL][tpad] touch short: wake + home + beep`；`touch_short_count` +1；手一直搭着不再连发 | B/M | 手动 |
-| TC-T03 | 触摸不误触 | 同上 | 手指靠近焊盘 3–5 mm 悬停 5 s 不接触 | state 保持 `0`、无事件无蜂鸣（贴近实测 +29，低于 65 置位门限） | M | 手动 |
+| TC-P01 | 上电静态 | 板子运行、shell 口（USART3） | `cat /dev/tpad/baseline`、`cat /dev/tpad/state`；DAP 读 `g_apl_tpad_state`（`nm` 取地址） | baseline 落在 50–400000（现场 457–475）；state=`0`；`ready` 字节=1、`touch_short_count=0`；init 失败时 logcat 有 `[APL][tpad] probe failed` | B | 手动 |
+| TC-P02 | 触摸响铃 | 同上，J78 跳帽盖好 | 手指按一下感应焊盘（触到即松，勿按住不放） | 一声 ≈60 ms"嘀"；logcat 命中 `[APL][tpad] touch short: wake + home + beep`；`touch_short_count` +1；手一直搭着不再连发 | B/M | 手动 |
+| TC-P03 | 触摸不误触 | 同上 | 手指靠近焊盘 3–5 mm 悬停 5 s 不接触 | state 保持 `0`、无事件无蜂鸣（贴近实测 +29，低于 65 置位门限） | M | 手动 |
 
 ## D. 调试串口与日志
 
 | ID | 目标功能 | 前置 | 步骤 | 期望 | 判据 | 现状 |
 |----|----------|------|------|------|------|------|
-| TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | `userdebug` 收到 banner；`user` 默认静默，发 `AT+LOG=1` 后收到 `OK` + banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 手工 |
+| TC-U01 | 串口参数 | USB-TTL 接 PA9/PA10 | 串口助手 115200 8N1 | `userdebug` 收到 banner；`user` 默认静默，发 `AT+LOG=1` 后收到 `OK` + banner；实例/波特率/TX/RX 来自 DTB 的 `brd,usart-ch340` 节点（`reg=<0x40011000 …>`、`baud=<115200>`、`tx-port="A"/tx-pin=<9>`、`rx-port="A"/rx-pin=<10>`）；当前实现要求 `USART1_BASE`、端口 A、引脚 ≤15 | B | 已通过（V335） |
 | TC-U02 | 运行期日志等级 | `userdebug` 档 ELF + CH340 | 不改源码；`AT+LOGLEVEL?`、`AT+LOGLEVEL=ERROR`、按 KEY1、`AT+LOGLEVEL=INFO`、按 KEY1、`AT+LOGLEVEL?` | `?` 回 `+LOGLEVEL:INFO`+`OK`；设 ERROR 后 `[APL][key]` 被过滤；设回 INFO 后恢复；最后 `?` 回 `+LOGLEVEL:INFO`。banner/version 是启动握手，任何等级下都保留 | B | 手工 |
 | TC-U03 | 环形缓冲 | 人为让串口输出大量日志 | panic 或 `fml_log_dump_ring()` | `fml_log` 的 256 B 环形缓冲保留最近字节，panic 前倒出；UART 未就绪时保留不丢，不阻塞等 UART | B | 手工 |
 | TC-U04 | label 展示裁剪 | — | 读启动 banner | DTB label `USART1_CH340` 原样保存在 `bsl_serial_label()`，banner 由 `fml_log` 截到 `_` 前输出 `USART1`；banner 黄金串与 `test.py` 的 `BANNER` 逐字节一致 | H/B | 手工 |
 | TC-U05 | user 档日志默认关 | `user` 档 ELF + CH340 串口 | 复位后不发命令抓 3 s；再发 `AT+LOG=1` | 复位后 3 s 内无 banner/日志；`AT+LOG=1` 回 `OK`，随后补发 `\r\nstm32f429: USART1 115200 debug ready\r\n` 与 `[FML][fw] version <YYYYMMDD_VNN>\r\n` | B | 手工 |
 | TC-U06 | AT 开关幂等 | `userdebug` 档 ELF + CH340 | `AT`、`AT+LOG?`、`AT+LOG=0`、`AT+LOG?`、`AT+LOG=1`、`AT+UNKNOWN` | 依次回 `OK`、`+LOG:1`+`OK`、`OK`（随后日志静默）、`+LOG:0`+`OK`、`OK`（日志恢复）、`ERROR`；`AT+LOG=1` 在 `user` 档额外补发 ring 内容 | B | 手工 |
 | TC-U07 | AT 等级边界 | `userdebug` 档 + CH340 | `AT+LOGLEVEL=?`、`AT+LOGLEVEL=crit`、`AT+LOGLEVEL=err`、`AT+LOGLEVEL=warn`、`AT+LOGLEVEL=inf`、`AT+LOGLEVEL=dbg`、`AT+LOGLEVEL=4`、`AT+LOGLEVEL=9`、`AT+LOGLEVEL=OFF` | 五个短名分别回 `OK`；`4` 回 `OK` 且 `?` 为 `DEBUG`；`9`/`OFF`/`=?` 回 `ERROR`；等级不改变 `AT+LOG` 的 0/1 状态 | B | 手工 |
+| TC-U08 | USART1 寄存器与波特率 | V335 + DAP | `mdw 0x40011000 8`、`mdw 0x40020000 1`、`mdw 0x40020024 1` | CR1=`0x202C`（UE\|TE\|RE\|RXNEIE，端口真使能）；BRR=`0x2D9`=729 → 84 MHz/729=115226 Bd（偏差 +0.02%，容限 ±2%）；SR=`0xD0`（TXE\|TC\|IDLE）；GPIOA MODER 中 PA9/PA10 均 `0b10`、AFRH=`0x770`（AF7=USART1） | B | 已通过（V335） |
+| TC-U09 | 双向实通与计数 | CH340 在 COM6、V335 | 连发 `AT`、`AT+HELP`、`AT+LOG?`、`AT+LOGLEVEL?`、`AT+RX?`、`AT+TX?`、`AT+BOGUS`，再 `AT+LOG=0`/`AT+LOG=1` | 全部按协议应答（`OK`/`+HELP…`/`+LOG:1`/`+LOGLEVEL:INFO`/`+RX:0,0`/`+TX:0`），`AT+BOGUS` 回 `ERROR`；`AT+LOG=0` 后日志静默而 `AT` 仍回 `OK`；全程 `+RX:0,0`、`+TX:0` 说明接收无丢字节/帧错误、发送环无丢弃 | B | 已通过（V335） |
 
 ## E. FreeRTOS 线程与健康统计
 
