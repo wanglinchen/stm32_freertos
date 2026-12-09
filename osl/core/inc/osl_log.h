@@ -24,6 +24,15 @@
 #define OSL_LOG_LEVEL_INF OSL_LOG_LEVEL_INFO
 #define OSL_LOG_LEVEL_DBG OSL_LOG_LEVEL_DEBUG
 
+/*
+ * 子模块标签：第二对方括号显示"这段代码在哪个二级目录"（core / panic /
+ * vendor），不是功能小名。调用方只用宏、不写字面量——`check` 按"宏名后缀 ==
+ * 文件所在二级目录"逐条比对。
+ */
+#define OSL_LOG_SUB_CORE "core"
+#define OSL_LOG_SUB_PANIC "panic"
+#define OSL_LOG_SUB_VENDOR "vendor"
+
 void osl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
 /*

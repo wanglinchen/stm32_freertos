@@ -31,6 +31,15 @@
 #define HAL_LOG_LEVEL_DEFAULT HAL_LOG_LEVEL_INFO
 #endif
 
+/*
+ * 子模块标签：第二对方括号显示"这段代码在哪个二级目录"（arch / chip /
+ * periph），不是功能小名。调用方只用宏、不写字面量——`check` 按"宏名后缀 ==
+ * 文件所在二级目录"逐条比对。
+ */
+#define HAL_LOG_SUB_ARCH "arch"
+#define HAL_LOG_SUB_CHIP "chip"
+#define HAL_LOG_SUB_PERIPH "periph"
+
 void hal_log_set_writer(int (*writer)(const char *buf, int len));
 void hal_log_set_level(uint8_t level);
 uint8_t hal_log_level(void);

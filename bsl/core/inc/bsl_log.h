@@ -28,6 +28,15 @@
 #define BSL_LOG_LEVEL_INF BSL_LOG_LEVEL_INFO
 #define BSL_LOG_LEVEL_DBG BSL_LOG_LEVEL_DEBUG
 
+/*
+ * 子模块标签：第二对方括号显示"这段代码在哪个二级目录"（bus / core / dev），
+ * 不是功能小名。调用方只用宏、不写字面量——`check` 按"宏名后缀 == 文件所在
+ * 二级目录"逐条比对。
+ */
+#define BSL_LOG_SUB_BUS "bus"
+#define BSL_LOG_SUB_CORE "core"
+#define BSL_LOG_SUB_DEV "dev"
+
 void bsl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
 #define BSL_LOG_CRITICAL(mod, msg) \

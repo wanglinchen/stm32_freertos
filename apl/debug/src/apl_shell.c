@@ -23,7 +23,7 @@ static void apl_shell_task(void *arg)
 
     osl_health_stack_mark(OSL_HEALTH_SLOT_SHELL);
     if (fml_shell_init() != 0) {
-        APL_LOG_ERROR("shell", "USART3 shell init failed\r\n");
+        APL_LOG_ERROR(APL_LOG_SUB_DEBUG, "USART3 shell init failed\r\n");
         /* 日志口也可能一起没起来，所以不能只靠这一行日志：落阶段码 9。 */
         osl_boot_stage_note(OSL_BOOT_STAGE_SHELL_FAIL);
         for (;;) {
@@ -57,3 +57,4 @@ static void __attribute__((constructor)) apl_shell_register_task_ctor(void)
 {
     (void)apl_shell_register_task();
 }
+

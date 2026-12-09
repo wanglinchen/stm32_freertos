@@ -23,6 +23,16 @@
 #define APL_LOG_LEVEL_INF APL_LOG_LEVEL_INFO
 #define APL_LOG_LEVEL_DBG APL_LOG_LEVEL_DEBUG
 
+/*
+ * 子模块标签：第二对方括号显示"这段代码在哪个二级目录"（core / debug / hmi /
+ * main），不是功能小名。调用方只用宏、不写字面量——`check` 按"宏名后缀 ==
+ * 文件所在二级目录"逐条比对，例如 apl/hmi/src/apl_key.c 打 `[APL][hmi]`。
+ */
+#define APL_LOG_SUB_CORE "core"
+#define APL_LOG_SUB_DEBUG "debug"
+#define APL_LOG_SUB_HMI "hmi"
+#define APL_LOG_SUB_MAIN "main"
+
 void apl_log_mod_puts(uint8_t level, const char *mod, const char *s);
 
 /* 启动 banner 由 fml_log_startup_banner() 提供，main 直接调；本层不再包一层

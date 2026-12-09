@@ -26,6 +26,22 @@
 #define FML_LOG_LEVEL_INF FML_LOG_LEVEL_INFO
 #define FML_LOG_LEVEL_DBG FML_LOG_LEVEL_DEBUG
 
+/*
+ * 子模块标签：日志行第二对方括号里写的是"这段代码在哪个二级目录"，不是某个
+ * 功能的小名（fw / clock / tpad 这类叫法已废弃）。
+ *   例：fml/core/src/fml_log.c 打 `[FML][core]`，apl/hmi/src/apl_key.c 打
+ *   `[APL][hmi]`。
+ * 标签只由目录决定，调用方一律用宏、不写字面量：`check` 会按"宏名后缀 ==
+ * 文件所在二级目录"逐条比对，写错或写顺手的老标签都会在静态检查里报出来。
+ */
+#define FML_LOG_SUB_AUDIO "audio"
+#define FML_LOG_SUB_BUS "bus"
+#define FML_LOG_SUB_COMM "comm"
+#define FML_LOG_SUB_CORE "core"
+#define FML_LOG_SUB_HMI "hmi"
+#define FML_LOG_SUB_SENSOR "sensor"
+#define FML_LOG_SUB_STORAGE "storage"
+
 /* 原始字节输出：只给 banner/十进制拼装用，不构成一行带标签的日志。 */
 void fml_log_puts(const char *s);
 void fml_log_put_dec(int value);
@@ -82,7 +98,7 @@ unsigned fml_log_uptime_ms(void);
 
 /*
  * 启动 banner（"<工程名>: <实例> <波特率> debug ready"），随后追加
- * `[FML][fw] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
+ * `[FML][core] version <YYYYMMDD_VNN>`；banner 本体长度保持不变。
  *
  * 实例名与波特率是板级事实，由 bsl 的 serial 提供；文案与调用时机
  * 属于 fml。返回 0 = 串口已就绪、banner 已尝试输出；-1 = bsl_serial_init()
@@ -108,3 +124,4 @@ int fml_log_startup_banner(void);
 #define FML_LOG_DBG(mod, msg) FML_LOG_DEBUG(mod, msg)
 
 #endif
+

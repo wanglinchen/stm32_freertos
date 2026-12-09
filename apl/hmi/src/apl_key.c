@@ -53,7 +53,7 @@ typedef void (*apl_key_action_t)(void);
 
 static void apl_key_log(const char *msg)
 {
-    APL_LOG_INF("key", msg);
+    APL_LOG_INF(APL_LOG_SUB_HMI, msg);
 }
 
 /* 一次事件一声"嘀"。beep 模块被裁掉时 fml_beep_open() 返回 NULL，整段自然跳过。

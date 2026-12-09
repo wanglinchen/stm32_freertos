@@ -97,7 +97,7 @@ static void put_serial_name(const char *label)
 /* 一段字节一次出口：先进日志环（给 panic / logcat 留现场），再整段交给
  * 驱动。驱动那边一次调用就是一次原子入环，所以"整行一次调这里"是行
  * 原子性的前提——拆成几次调，别的任务就会插在中间，线上出现
- * `[FML][at] ` 接着别人正文（上板已复现）。 */
+ * `[FML][comm] ` 接着别人正文（上板已复现）。 */
 static void log_write(const char *s, unsigned len)
 {
     unsigned i;
@@ -332,7 +332,7 @@ int fml_log_startup_banner(void)
     fml_log_puts(" ");
     fml_log_put_dec((int)bsl_serial_baud());
     fml_log_puts(" debug ready\r\n");
-    fml_log_puts("[FML][fw] version ");
+    fml_log_puts("[FML][" FML_LOG_SUB_CORE "] version ");
     fml_log_puts(fml_version_text());
     fml_log_puts("\r\n");
     /* 板级时钟事实只打一份：它已经过了 fml_core 的闸门（与 HAL 的 HSE_VALUE /
@@ -344,7 +344,7 @@ int fml_log_startup_banner(void)
         uint32_t lse = 0U;
 
         if (bsl_clock_board_facts(&hse, &lse) == BSL_OK) {
-            fml_log_puts("[FML][clock] hse ");
+            fml_log_puts("[FML][" FML_LOG_SUB_CORE "] hse ");
             fml_log_put_dec((int)hse);
             fml_log_puts(" lse ");
             fml_log_put_dec((int)lse);
@@ -404,3 +404,5 @@ static void __attribute__((constructor)) fml_log_vfs_register_ctor(void)
 {
     (void)fml_vfs_register(&s_fml_log_vfs_node);
 }
+
+

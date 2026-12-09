@@ -46,7 +46,7 @@
 | 文件 | 职责 | 开关 |
 |---|---|---|
 | `apl/hmi/inc/apl_key.h` + `apl/hmi/src/apl_key.c` | 按键业务映射：KEY1 短按唤醒/回主页、长按息屏待机；KEY2 短按消音/确认、长按锁屏解锁；双键 5 s 维护模式请求。唤醒动作抽成 `apl_key_notify_wake()`（状态 + 两个 weak 钩子），KEY1 短按与触摸键短按共用同一条路径。`key` 任务每拍顺带调 `apl_tpad_poll()`（weak 未定义引用，判空后调用）。屏幕/报警尚未恢复时只维护系统状态 | `CONFIG_APL_HMI_SRC_APL_KEY` |
-| `apl/hmi/inc/apl_tpad.h` + `apl/hmi/src/apl_tpad.c` | 第三颗键（PA5 电容触摸）：`fml_tpad` 给出 prox，本模块只做"上升沿 → 短按唤醒"，节拍搭在 `key` 任务上并按 3:1 分频（60 ms 采一次、每次放电 5 ms），**不新增任务**。首拍懒初始化（5 次基线采样约 30 ms 忙等），失败只打 `[APL][tpad]` 日志、`ready=0`、不改 `g_boot_stage`。随 TPAD 模块一起裁剪：关掉时本文件不进编译，链接根由 `generate.py` 的 `-u apl_tpad_poll` 强制拉入 | `CONFIG_APL_HMI_SRC_APL_TPAD` |
+| `apl/hmi/inc/apl_tpad.h` + `apl/hmi/src/apl_tpad.c` | 第三颗键（PA5 电容触摸）：`fml_tpad` 给出 prox，本模块只做"上升沿 → 短按唤醒"，节拍搭在 `key` 任务上并按 3:1 分频（60 ms 采一次、每次放电 5 ms），**不新增任务**。首拍懒初始化（5 次基线采样约 30 ms 忙等），失败只打 `[APL][hmi]` 日志、`ready=0`、不改 `g_boot_stage`。随 TPAD 模块一起裁剪：关掉时本文件不进编译，链接根由 `generate.py` 的 `-u apl_tpad_poll` 强制拉入 | `CONFIG_APL_HMI_SRC_APL_TPAD` |
 | `apl/hmi/inc/apl_led.h` + `apl/hmi/src/apl_led.c` | LED 组合入口：只注册 LED app 任务，不提供颜色/亮度包装（那些在 `fml_led`），任务里用 `osl_thread_delay_ms` 当效果节拍 | `CONFIG_APL_HMI_SRC_APL_LED` |
 
 ### debug

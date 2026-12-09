@@ -36,11 +36,11 @@ static void apl_tpad_open(void)
     s_tpad = fml_tpad_open();
     if (s_tpad == NULL || fml_tpad_handle_init(s_tpad) != 0) {
         g_apl_tpad_state.ready = 0U;
-        APL_LOG_ERROR("tpad", "probe failed: touch key disabled\r\n");
+        APL_LOG_ERROR(APL_LOG_SUB_HMI, "probe failed: touch key disabled\r\n");
         return;
     }
     g_apl_tpad_state.ready = 1U;
-    APL_LOG_INFO("tpad", "third key ready: tap to wake + beep\r\n");
+    APL_LOG_INFO(APL_LOG_SUB_HMI, "third key ready: tap to wake + beep\r\n");
 }
 
 void apl_tpad_poll(void)
@@ -77,7 +77,7 @@ void apl_tpad_poll(void)
             s_last_event = now;
             s_last_event_valid = 1U;
             g_apl_tpad_state.touch_short_count++;
-            APL_LOG_INFO("tpad", "touch short: wake + home + beep\r\n");
+            APL_LOG_INFO(APL_LOG_SUB_HMI, "touch short: wake + home + beep\r\n");
             apl_key_notify_wake();
             /* 与 KEY1/KEY2 一声 60 ms 同口径：三颗键"按一下响一下"必须一致，
              * 否则触摸键按下去没反馈，现场会以为这颗键是坏的。 */

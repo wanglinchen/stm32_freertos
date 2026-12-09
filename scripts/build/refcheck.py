@@ -833,6 +833,92 @@ def _check_log_tags(problems: list[str], notes: list[str]) -> None:
 # 少判一位、两位映射到同一个枚举、或顺序判反，都会让 panic 记录里的 reset=
 # 说假话，而静态检查与复位回归都看不出来：复位回归只比 banner 与 RAM 不变量，
 # 复位原因字段它不参与。
+_LOG_SUBMOD_CALL_RE = re.compile(
+    r"\b(APL|BSL|FML|OSL|HAL)_LOG_(?:CRITICAL|ERROR|WARN|INFO|DEBUG|CRIT|ERR|INF|DBG)"
+    r"\(\s*([A-Za-z_0-9]+|\"[^\"]*\")"
+)
+_LOG_SUBMOD_LIT_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\[([^\]]*)\]"')
+_LOG_TAG_OPEN_RE = re.compile(r'"\[(APL|FML|BSL|OSL|HAL)\]\["')
+
+
+def _check_log_submods(problems: list[str], notes: list[str]) -> None:
+    """H2. 日志子模块标签 = 文件所在二级目录名。
+
+    `[层][模块]` 的第二对方括号是"这份代码在哪个二级目录"，不是功能小名
+    （`[FML][fw]` / `[APL][tpad]` 这类叫法已废弃）。规则落成可验证的三条：
+      · 调用实参必须是 `<层>_LOG_SUB_<二级目录大写>` 宏；
+      · 宏名后缀必须等于文件所在二级目录（写顺手抄隔壁目录也会被抓）；
+      · 不允许把标签写成字符串字面量，`"[层]["` 拼接处必须紧跟 LOG_SUB 宏。
+    """
+    bad: list[str] = []
+    count = 0
+    for layer, tag in _LAYER_TAGS.items():
+        base = _ROOT / layer
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*.c"):
+            if not p.is_file() or _is_vendored(p):
+                continue
+            rel_parts = p.relative_to(base).parts
+            if len(rel_parts) < 3 or rel_parts[0].endswith(".c"):
+                continue
+            sub = rel_parts[0]
+            expect = f"{tag}_LOG_SUB_{sub.upper()}"
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            lines = text.splitlines()
+            for m in _LOG_SUBMOD_CALL_RE.finditer(text):
+                line_no = text.count("\n", 0, m.start()) + 1
+                src_line = lines[line_no - 1]
+                if src_line.lstrip().startswith("#define"):
+                    continue
+                if m.group(1) != tag:
+                    # 层名不对是 H 的活，这里不重复报。
+                    continue
+                count += 1
+                arg = m.group(2)
+                if arg.startswith('"'):
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} 日志模块名写死字面量 {arg}"
+                        f"（应为 {expect}）"
+                    )
+                elif arg != expect:
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} 日志模块名用 {arg}"
+                        f"，但文件在 {layer}/{sub}/（应为 {expect}）"
+                    )
+            for m in _LOG_SUBMOD_LIT_RE.finditer(text):
+                if m.group(1) != tag:
+                    continue
+                count += 1
+                if m.group(2) != sub:
+                    line_no = text.count("\n", 0, m.start()) + 1
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} 打了"
+                        f" [{m.group(1)}][{m.group(2)}]，但文件在 {layer}/{sub}/"
+                        f"（应为 [{m.group(1)}][{sub}]）"
+                    )
+            for m in _LOG_TAG_OPEN_RE.finditer(text):
+                if m.group(1) != tag:
+                    continue
+                # 层门面自己（`<层>_log.c`）必须按运行期参数拼前缀，没有
+                # 固定的子模块名，这一条对它不适用。
+                if p.name == f"{layer}_log.c":
+                    continue
+                line_no = text.count("\n", 0, m.start()) + 1
+                if expect not in lines[line_no - 1]:
+                    count += 1
+                    bad.append(
+                        f"{p.relative_to(_ROOT).as_posix()}:{line_no} 手拼 \"[{m.group(1)}][\""
+                        f" 前缀，未使用 {expect}"
+                    )
+    if bad:
+        problems.extend(bad[:6])
+        if len(bad) > 6:
+            problems.append(f"…另有 {len(bad) - 6} 处子模块标签不符")
+    else:
+        notes.append(f"日志子模块标签 {count} 处，全部等于文件所在二级目录名")
+
+
 _RCC_RSTF_EXPECT: dict[str, str] = {
     "PORRSTF": "POWER_ON",
     "BORRSTF": "BOR",
@@ -1737,6 +1823,7 @@ def run() -> int:
     _check_ignore_rules(problems, notes)
     _check_api_surface(problems, notes)
     _check_log_tags(problems, notes)
+    _check_log_submods(problems, notes)
     _check_reset_cause(problems, notes)
     _check_test_contract(problems, notes)
     _check_doc_paths(problems, notes)
