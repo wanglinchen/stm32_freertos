@@ -720,9 +720,10 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
         ),
     ),
     "EEPROM": (
-        "AT24Cxx EEPROM（FML 探测/转储/自检 + BSL 软 I2C 驱动），无独立任务",
+        "AT24Cxx EEPROM（FML 探测/转储/自检 + 参数分区 fml_cfg + BSL 软 I2C 驱动），无独立任务",
         (
             "fml/storage/src/fml_eeprom.c",
+            "fml/storage/src/fml_cfg.c",
             "bsl/dev/src/bsl_eeprom.c",
         ),
     ),

@@ -232,6 +232,15 @@ endif
 ifeq ($(CONFIG_FML),y)
 ifeq ($(CONFIG_FML_STORAGE),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC_FML_CFG),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_cfg.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_STORAGE),y)
+ifeq ($(CONFIG_FML_STORAGE_SRC),y)
 ifeq ($(CONFIG_FML_STORAGE_SRC_FML_EEPROM),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/fml/storage/src/fml_eeprom.o
 endif

@@ -1,6 +1,11 @@
 # 自动生成，勿手改。刷新：python3 scripts/build/build.py update
 menu "src"
 
+config FML_STORAGE_SRC_FML_CFG
+	bool
+	default y
+	depends on EEPROM
+
 config FML_STORAGE_SRC_FML_EEPROM
 	bool
 	default y

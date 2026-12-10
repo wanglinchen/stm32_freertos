@@ -29,6 +29,7 @@
 #include "bsl_shell.h"
 #include "fml_log.h"
 #include "fml_sn.h"
+#include "fml_cfg.h"
 #include "fml_version.h"
 #include "fml_vfs.h"
 #include "fml_vfs_util.h"
@@ -326,7 +327,7 @@ int fml_shell_path_child_name(const char *dir, const char *node, char *out,
 
 static const char *const s_shell_cmd_names[] = {
     "help", "pwd", "cd", "ls", "cat", "read",
-    "echo", "write", "uname", "uptime", "clear", "logcat",
+    "echo", "write", "uname", "uptime", "clear", "logcat", "cfg",
 };
 
 #define SHELL_CMD_NAME_COUNT \
@@ -762,6 +763,7 @@ void fml_shell_cmd_help(void)
     fml_shell_puts("  uptime              time since boot\r\n");
     fml_shell_puts("  clear               clear screen\r\n");
     fml_shell_puts("  logcat [-d|-c]\r\n");
+    fml_shell_puts("  cfg get|set <key> [value] / list / state / reset\r\n");
     fml_shell_puts("  <tab>               complete command / path\r\n");
     fml_shell_puts("paths: /dev/led/state or relative to the prompt dir\r\n");
 }
@@ -1028,6 +1030,68 @@ void fml_shell_cmd_write_cmd(char *args)
     shell_write_node(path, value);
 }
 
+/* cfg：参数分区的命令行入口。只做"调 fml_cfg_* 并把结果印出来"，键名与取值
+ * 合法性全在 fml_cfg 里判，shell 不重复维护一张键表。 */
+static void fml_shell_cmd_cfg(char *args)
+{
+    char *cursor = args;
+    char *sub = fml_shell_next_token(&cursor);
+    char buf[FML_SHELL_LINE_MAX];
+
+    if (sub == 0) {
+        fml_shell_puts("usage: cfg get|set <key> [value] | list | state | reset\r\n");
+        return;
+    }
+    if (fml_shell_streq(sub, "list") != 0) {
+        if (fml_cfg_list_text(buf, sizeof buf) != 0) {
+            fml_shell_puts("EIO\r\n");
+            return;
+        }
+    } else if (fml_shell_streq(sub, "state") != 0) {
+        if (fml_cfg_state_text(buf, sizeof buf) != 0) {
+            fml_shell_puts("EIO\r\n");
+            return;
+        }
+    } else if (fml_shell_streq(sub, "get") != 0) {
+        char *key = fml_shell_next_token(&cursor);
+
+        if (key == 0) {
+            fml_shell_puts("usage: cfg get <key>\r\n");
+            return;
+        }
+        if (fml_cfg_get_text(key, buf, sizeof buf) != 0) {
+            fml_shell_puts("EINVAL: unknown key\r\n");
+            return;
+        }
+    } else if (fml_shell_streq(sub, "set") != 0) {
+        char *key = fml_shell_next_token(&cursor);
+        char *value = fml_shell_next_token(&cursor);
+
+        if (key == 0 || value == 0) {
+            fml_shell_puts("usage: cfg set <key> <value>\r\n");
+            return;
+        }
+        if (fml_cfg_set_text(key, value) != 0) {
+            fml_shell_puts("EINVAL: unknown key or value out of range\r\n");
+            return;
+        }
+        fml_shell_puts("ok\r\n");
+        return;
+    } else if (fml_shell_streq(sub, "reset") != 0) {
+        if (fml_cfg_reset() != 0) {
+            fml_shell_puts("EIO\r\n");
+            return;
+        }
+        fml_shell_puts("ok\r\n");
+        return;
+    } else {
+        fml_shell_puts("usage: cfg get|set <key> [value] | list | state | reset\r\n");
+        return;
+    }
+    fml_shell_puts(buf);
+    fml_shell_crlf();
+}
+
 /* ===== REPL：行缓冲、退格/Tab、提示符、分发、/dev/uart/shell 节点 ===== */
 
 /* 提示符后面不再附加 VT100 私有序列（原来的 ESC[?25h 显示光标、ESC[5 q 闪烁块
@@ -1087,6 +1151,8 @@ static void shell_execute(char *line)
         fml_shell_cmd_clear();
     } else if (fml_shell_streq(cmd, "logcat") != 0) {
         fml_shell_cmd_logcat(fml_shell_next_token(&args));
+    } else if (fml_shell_streq(cmd, "cfg") != 0) {
+        fml_shell_cmd_cfg(args);
     } else {
         fml_shell_puts("unknown command; type 'help'\r\n");
     }
