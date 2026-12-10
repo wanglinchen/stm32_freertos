@@ -26,6 +26,17 @@ static struct fml_sd_dev s_fml_sd_dev = {
     0, 0U, 0U, 0,
 };
 
+/* 512 B 两头都不能放：
+ *   - 放栈上会把 shell 栈顶穿（实测 panic code=7 STACK_OVERFLOW，
+ *     task_name="shell"）；
+ *   - 放 .bss 会把 bss 预算（16384）顶超 416 B。
+ * 所以落到 CCM RAM 的固定首地址：SD 驱动是 CPU 轮询读（没开 DMA），CCM 对
+ * CPU 可访问；本工程不启用 .ccmram 段（ld 里 /DISCARD/ 掉两条 *(.ccmram*)），
+ * 0x10000000 起没有别的消费者。节点读由 shell 串行驱动，没有并发。 */
+#define SD_BLOCK_BUF_ADDR 0x10000000UL
+static uint8_t *const s_sd_block = (uint8_t *)SD_BLOCK_BUF_ADDR;
+#define SD_BLOCK_BUF_BYTES 512U
+
 static const char *sd_absent_reason(int rc)
 {
     switch (rc) {
@@ -71,6 +82,8 @@ static int fml_sd_dev_probe(fml_sd_handle_t self)
     return rc;
 }
 
+static int sd_check_aa55(int verbose);
+
 static int fml_sd_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
 {
     fml_sd_handle_t self = (fml_sd_handle_t)ctx;
@@ -111,7 +124,7 @@ static int fml_sd_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
         return fml_vfs_util_u32(buf, cap, bsl_sd_handle_rca(self->bsl));
 
     case 4: { /* block0：第 0 块前 16 字节，十六进制；读失败回 error */
-        uint8_t block[512];
+        uint8_t *block = s_sd_block;
         char hexbuf[2 * 16 + 1];
         static const char hex[] = "0123456789abcdef";
         unsigned i;
@@ -120,7 +133,7 @@ static int fml_sd_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
             return fml_vfs_util_text(buf, cap, "absent");
         }
         if (bsl_sd_handle_read_block(self->bsl, 0U, block,
-                                     sizeof(block)) != (int)BSL_OK) {
+                                     SD_BLOCK_BUF_BYTES) != (int)BSL_OK) {
             return fml_vfs_util_text(buf, cap, "error");
         }
         for (i = 0U; i < 16U; i++) {
@@ -131,8 +144,9 @@ static int fml_sd_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
         return fml_vfs_util_text(buf, cap, hexbuf);
     }
 
-    case 5: /* selftest：读第 0 块并验 0xAA55 */
-        return fml_vfs_util_u32(buf, cap, (uint32_t)fml_sd_selftest());
+    case 5: /* selftest：读第 0 块并验 0xAA55（VFS 路径不打日志：
+             * 打日志要走 log 子系统的格式化与锁，栈上与时机上都不合适） */
+        return fml_vfs_util_u32(buf, cap, (uint32_t)sd_check_aa55(0));
 
     default:
         return -1;
@@ -200,34 +214,56 @@ void fml_sd_register_node(void)
     (void)fml_core_register_node(&s_fml_sd_node);
 }
 
+/* 读第 0 块并验尾签。verbose=1 由 boot 时的节点初始化调用（可以打日志），
+ * verbose=0 由 VFS 节点 read 调用（只回结果）。分级的原因：日志格式化会吃
+ * shell 栈，而 read 本身已经在这个栈上。 */
+static int sd_check_aa55(int verbose)
+{
+    fml_sd_handle_t self = fml_sd_open();
+    int rc;
+
+    rc = fml_sd_dev_probe(self);
+    if (rc == (int)BSL_ERR_SD_NO_CARD) {
+        if (verbose != 0) {
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM,
+                             "no card inserted");
+        }
+        g_bsl_last_error = BSL_OK;
+        return 0;
+    }
+    if (rc != (int)BSL_OK) {
+        if (verbose != 0) {
+            fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM,
+                             "card probe failed");
+        }
+        return 0;
+    }
+    if (bsl_sd_handle_read_block(self->bsl, 0U, s_sd_block,
+                                 SD_BLOCK_BUF_BYTES) != (int)BSL_OK) {
+        if (verbose != 0) {
+            fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM,
+                             "block0 read failed");
+        }
+        return 0;
+    }
+    if (s_sd_block[510] != 0x55U || s_sd_block[511] != 0xAAU) {
+        if (verbose != 0) {
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM,
+                             "block0 read ok, no 0xaa55");
+        }
+        return 0;
+    }
+    if (verbose != 0) {
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM,
+                         "block0 read ok, 0xaa55");
+    }
+    return 1;
+}
+
 /* 自检：读第 0 块，验尾签 0xAA55。MBR/GPT 都会带这个尾签；未分区或
  * 全 0xFF 的空卡读得出来但没有尾签——那种情况报 0，因为"读通"与
  * "卡上有结构化数据"是两件事，混在一起会让空卡看起来像坏卡。 */
 int fml_sd_selftest(void)
 {
-    fml_sd_handle_t self = fml_sd_open();
-    uint8_t block[512];
-    int rc;
-
-    rc = fml_sd_dev_probe(self);
-    if (rc == (int)BSL_ERR_SD_NO_CARD) {
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "no card inserted");
-        g_bsl_last_error = BSL_OK;
-        return 0;
-    }
-    if (rc != (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "card probe failed");
-        return 0;
-    }
-    if (bsl_sd_handle_read_block(self->bsl, 0U, block, sizeof(block)) !=
-        (int)BSL_OK) {
-        fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, "block0 read failed");
-        return 0;
-    }
-    if (block[510] != 0x55U || block[511] != 0xAAU) {
-        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "block0 read ok, no 0xaa55");
-        return 0;
-    }
-    fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM, "block0 read ok, 0xaa55");
-    return 1;
+    return sd_check_aa55(1);
 }
