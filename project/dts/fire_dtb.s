@@ -17,10 +17,14 @@
     .section .dtb, "a", %progbits
     .global bsl_dtb_start
     .global bsl_dtb_end
-    .align 4                /* ARM as 的 .align N 是 2^N 字节：这里是 16 B，不是 4 B。
-                             * 段跨度会比 dtb 文件多出 ≤15 B 填充，对拍文件大小要用
+    .align 2                /* ARM as 的 .align N 是 2^N 字节：这里是 4 B。
+                             * 不能用 .align 4（=16 B）：段首会被推到 16 B 边界，
+                             * `.data` 结尾到 `.dtb` 之间会留 8 B 空洞；objcopy 的 bin
+                             * 把空洞填 0、openocd 只写有内容的字节（flash 里是 0xFF），
+                             * OTA 的 CRC32 两份就对不上（实测 0x136054a6 vs 0x82fb3ab1）。
+                             * 段跨度会比 dtb 文件多出 ≤3 B 填充，对拍文件大小要用
                              * bsl_dtb_start/bsl_dtb_end（内容边界），不是 _sdtb/_edtb。 */
 bsl_dtb_start:
     .incbin "out/dts/fire.dtb"
 bsl_dtb_end:
-    .align 4                /* 同上：段尾推到 16 B 对齐，填充量随 dtb 大小变化 */
+    .align 2                /* 同上：段尾推到 4 B 对齐，填充量随 dtb 大小变化 */

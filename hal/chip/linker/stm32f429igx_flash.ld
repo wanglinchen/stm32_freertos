@@ -47,12 +47,20 @@ MEMORY
 {
   CCMRAM    (xrw)    : ORIGIN = 0x10000000,   LENGTH = 64K
   RAM    (xrw)    : ORIGIN = 0x20000000,   LENGTH = 192K
-  ROM    (rx)    : ORIGIN = 0x08000000,   LENGTH = 1024K
+  /* App 运行在 Slot A：S4(64 KB) + S5–S7(3×128 KB) = 448 KB。
+   * S0–S3（0x08000000–0x0800FFFF，64 KB）留给 bootloader，S8–S11
+   * （0x08080000–0x080FFFFF，512 KB）留给 Slot B。改这里必须同步
+   * boot/inc/boot_cfg.h 的槽常量与 boot 的链接脚本，否则 boot 会跳进空洞。 */
+  ROM    (rx)    : ORIGIN = 0x08010000,   LENGTH = 448K
 }
 
 /* Sections */
 SECTIONS
 {
+  /* 本镜像的 ROM 基址，供 SystemInit 写 SCB->VTOR（system_stm32f4xx.c 引用）。
+   * 由链接器给出而不是编译宏：换槽位只改 MEMORY 的 ORIGIN，向量表基址自动跟随。 */
+  __rom_start = ORIGIN(ROM);
+
   /* The startup code into "ROM" Rom type memory */
   .isr_vector :
   {
@@ -263,8 +271,14 @@ SECTIONS
    * 谁改这里都要同步：`project/dts/fire_dtb.s` 的 .incbin 与 `bsl_fdt_init` 的校验
    * 前提都建立在这两个符号上。原按段跨度对拍 .dtb 的判据已随 2026-11-22 门禁
    * 删除，改完段布局要自己用 arm-none-eabi-nm 核对两符号仍落在 .dtb 段内。
+   *
+   * SUBALIGN(4) 强制输入段按 4 字节对齐：`.dtb` 的输入段自带 16 字节对齐，
+   * 若让输出段继承它，`.data` 结尾到 `.dtb` 开头会留 8 字节空洞；objcopy 出的
+   * bin 把空洞填 0，而 openocd 只写有内容的字节，flash 里是 0xFF —— OTA 的
+   * CRC32 按 bin 计算、boot 按 flash 计算，两份就对不上（实测 CRC 0x136054a6
+   * vs 0x82fb3ab1）。镜像必须洞-free，CRC 才能覆盖到"真正被写进 flash 的字节"。
    */
-  .dtb (READONLY) :
+  .dtb (READONLY) : SUBALIGN(4)
   {
     . = ALIGN(4);
     _sdtb = .;

@@ -8,6 +8,13 @@ if APL
 source "apl/Kconfig"
 endif
 
+config BOOT
+	bool "boot"
+	default y
+if BOOT
+source "boot/Kconfig"
+endif
+
 config BSL
 	bool "bsl"
 	default y

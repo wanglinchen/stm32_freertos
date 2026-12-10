@@ -6,6 +6,7 @@
  */
 
 #include "fml_cfg.h"
+#include "fml_cfg_node.h"
 
 #include "fml_core.h"
 #include "fml_log.h"
@@ -33,10 +34,6 @@
  * 写满 254 次时两份一起重写成 seq=1，避免回卷后旧份反被当成新的。 */
 #define FML_CFG_SEQ_MAX 254U
 
-#define FML_CFG_ID_LOGLEVEL 1U
-#define FML_CFG_ID_LED 2U
-#define FML_CFG_ID_BOOTCNT 3U
-
 struct fml_cfg_key_def {
     const char *name;
     uint8_t id;
@@ -49,6 +46,10 @@ static const struct fml_cfg_key_def s_fml_cfg_keys[] = {
     {"loglevel", FML_CFG_ID_LOGLEVEL, 1U, 3U},
     {"led", FML_CFG_ID_LED, 1U, 0U},
     {"bootcnt", FML_CFG_ID_BOOTCNT, 4U, 0U},
+    {"slot", FML_CFG_ID_SLOT, 1U, 0U},
+    {"imglen", FML_CFG_ID_IMGLEN, 4U, 0U},
+    {"imghash", FML_CFG_ID_IMGHASH, 4U, 0U},
+    {"btry", FML_CFG_ID_BTRY, 1U, 0U},
 };
 
 #define FML_CFG_KEY_COUNT \
@@ -350,6 +351,12 @@ static int fml_cfg_value_allowed(const struct fml_cfg_key_def *def, uint32_t val
         if (def->id == FML_CFG_ID_LED && value > 3U) {
             return 0;
         }
+        if (def->id == FML_CFG_ID_SLOT && value > 1U) {
+            return 0;
+        }
+        if (def->id == FML_CFG_ID_BTRY && value > 3U) {
+            return 0;
+        }
     }
     return 1;
 }
@@ -451,68 +458,13 @@ int fml_cfg_state_text(char *buf, unsigned cap)
     return fml_vfs_util_text(buf, cap, text);
 }
 
-/* ---- /dev/cfg 节点 ---- */
-
-static int fml_cfg_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
+/* 键 id -> 键名：/dev 节点按 arg 取值时用（节点表见 fml_cfg_node.c）。
+ * 拆文件只拆"注册与分发"，键表、格式与提交仍在本文件 —— 一份契约一处定义。 */
+const char *fml_cfg_key_name_by_id(unsigned id)
 {
-    (void)ctx;
-    switch (arg) {
-    case 0: /* state */
-        return fml_cfg_state_text(buf, cap);
-    case -1: /* list（用负数，避开键 id 1..3 的取值） */
-        return fml_cfg_list_text(buf, cap);
-    default: /* 其余 arg 是键 id：直接给该键的十进制值 */
-        if (fml_cfg_key_by_id((unsigned)arg) == 0) {
-            return fml_vfs_util_text(buf, cap, "ENOENT");
-        }
-        return fml_vfs_util_u32(buf, cap,
-                                fml_cfg_get_u32(&s_fml_cfg_dev, (uint8_t)arg));
-    }
-}
+    const struct fml_cfg_key_def *def = fml_cfg_key_by_id(id);
 
-static int fml_cfg_vfs_write(void *ctx, int arg, const char *value)
-{
-    const struct fml_cfg_key_def *def = fml_cfg_key_by_id((unsigned)arg);
-
-    (void)ctx;
-    if (def == 0) {
-        return -1;
-    }
-    return (fml_cfg_set_text(def->name, value) == 0) ? 0 : -1;
-}
-
-/* 写任意值即恢复默认：`write /dev/cfg/reset 1`。 */
-static int fml_cfg_vfs_write_reset(void *ctx, int arg, const char *value)
-{
-    (void)ctx;
-    (void)arg;
-    (void)value;
-    return (fml_cfg_reset() == 0) ? 0 : -1;
-}
-
-static const fml_vfs_node_t s_fml_cfg_vfs_nodes[] = {
-    {"/dev/cfg/state", "r", "ok seq=N copy=A|B boot=N | blank",
-     fml_cfg_vfs_read, 0, &s_fml_cfg_dev, 0, 35},
-    {"/dev/cfg/list", "r", "loglevel=N led=N bootcnt=N",
-     fml_cfg_vfs_read, 0, &s_fml_cfg_dev, -1, 36},
-    {"/dev/cfg/loglevel", "rw", "0..4, applied to log level",
-     fml_cfg_vfs_read, fml_cfg_vfs_write, &s_fml_cfg_dev, (int)FML_CFG_ID_LOGLEVEL, 37},
-    {"/dev/cfg/led", "rw", "0..3 default effect, consumed by APL",
-     fml_cfg_vfs_read, fml_cfg_vfs_write, &s_fml_cfg_dev, (int)FML_CFG_ID_LED, 38},
-    {"/dev/cfg/bootcnt", "rw", "boot counter, +1 each boot",
-     fml_cfg_vfs_read, fml_cfg_vfs_write, &s_fml_cfg_dev, (int)FML_CFG_ID_BOOTCNT, 39},
-    {"/dev/cfg/reset", "w", "write any value to restore defaults",
-     0, fml_cfg_vfs_write_reset, &s_fml_cfg_dev, 2, 40},
-};
-
-static void __attribute__((constructor)) fml_cfg_vfs_register_ctor(void)
-{
-    unsigned i;
-
-    for (i = 0U; i < (unsigned)(sizeof(s_fml_cfg_vfs_nodes) /
-                               sizeof(s_fml_cfg_vfs_nodes[0])); i++) {
-        (void)fml_vfs_register(&s_fml_cfg_vfs_nodes[i]);
-    }
+    return (def != 0) ? def->name : 0;
 }
 
 int fml_cfg_init(void)
@@ -543,6 +495,12 @@ int fml_cfg_init(void)
      * EEPROM 写-读链路的一次自检。序号同时前进，写在另一份副本上。 */
     boot = fml_cfg_get_u32(d, FML_CFG_ID_BOOTCNT);
     fml_cfg_set_u32(d, FML_CFG_ID_BOOTCNT, boot + 1U);
+    /* 清零与 bootcnt 合并到同一次提交：一次写就同时完成"计数"与"启动成功宣告"，
+     * 不为清零多写一轮 EEPROM。
+     * 折中说明：cfg init 处在 app 主流程（HAL -> core -> VFS）里，此后再崩
+     * （例如 APL 任务注册失败）不会再累加 btry，回滚要靠下一次上电前的镜像校验。
+     * 要更严就得把清零挪到调度器起来之后，本轮骨架先留这个已知边界。 */
+    fml_cfg_set_u32(d, FML_CFG_ID_BTRY, 0U);
     rc = fml_cfg_commit(d);
     if (rc != 0) {
         return rc;

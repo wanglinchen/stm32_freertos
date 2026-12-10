@@ -724,6 +724,7 @@ FEATURE_MODULES: dict[str, tuple[str, tuple[str, ...]]] = {
         (
             "fml/storage/src/fml_eeprom.c",
             "fml/storage/src/fml_cfg.c",
+            "fml/storage/src/fml_cfg_node.c",
             "bsl/dev/src/bsl_eeprom.c",
         ),
     ),
@@ -841,6 +842,9 @@ def feature_groups() -> dict[str, tuple[str, tuple[str, ...]]]:
 # 上板表现却是"触摸完全没反应"。所以它必须和自注册入口一样做成条件化链接根。
 _MODULE_EXTRA_LINK_ROOTS: dict[str, tuple[str, ...]] = {
     "TPAD": ("apl_tpad_poll",),
+    # 参数分区的节点表拆在 fml_cfg_node.c：它的构造函数只在被引用时才会进
+    # 镜像，而 EEPROM 的默认链接根是 fml_eeprom_register_node，拉不出这个成员。
+    "EEPROM": ("fml_cfg_nodes_register",),
 }
 
 

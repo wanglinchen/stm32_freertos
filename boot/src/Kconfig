@@ -1,0 +1,24 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "src"
+
+config BOOT_SRC_BOOT_CFG
+	bool "boot_cfg.c"
+	default y
+
+config BOOT_SRC_BOOT_CRC32
+	bool "boot_crc32.c"
+	default y
+
+config BOOT_SRC_BOOT_I2C
+	bool "boot_i2c.c"
+	default y
+
+config BOOT_SRC_BOOT_MAIN
+	bool "boot_main.c"
+	default y
+
+config BOOT_SRC_BOOT_UART
+	bool "boot_uart.c"
+	default y
+
+endmenu

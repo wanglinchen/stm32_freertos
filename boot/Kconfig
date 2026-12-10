@@ -1,0 +1,11 @@
+# 自动生成，勿手改。刷新：python3 scripts/build/build.py update
+menu "boot"
+
+config BOOT_SRC
+	bool "src"
+	default y
+if BOOT_SRC
+source "boot/src/Kconfig"
+endif
+
+endmenu

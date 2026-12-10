@@ -18,6 +18,12 @@
 /* 本文件只导出一条 CMSIS 启动函数；原型留在实现处，满足 -Wmissing-prototypes。 */
 void SystemInit(void);
 
+/* 链接脚本给出的 ROM 基址（app 侧 = Slot A 0x08010000，boot 侧 = 0x08000000）。
+ * 复位值 VTOR 是 0x08000000，正好等于 boot 的位置；app 被 boot 跳进去后必须
+ * 重新指向自己，否则外设中断会跑进 boot 的向量表——症状是"串口能打印、
+ * 所有中断都不响应"，因为 boot 的中断表里全是 Default_Handler 的死循环。 */
+extern const uint32_t __rom_start[];
+
 uint32_t SystemCoreClock = 16000000;
 
 /* HAL_RCC 的分频表；stm32f429xx.h 已有 extern 声明。 */
@@ -53,6 +59,7 @@ void SystemInit(void)
     SCB->CPACR |= ((3UL << 10 * 2) | (3UL << 11 * 2));
 #endif
     board_early_beep_quiet();
+    SCB->VTOR = (uint32_t)__rom_start;
 }
 
 /* 不得在此保留 weak main：会破坏 libapl.a 强符号链接，见 .skills/工程规格.md */
