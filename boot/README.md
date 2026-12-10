@@ -103,8 +103,12 @@ python scripts\flash\flash.py flash out\user\objects\target\stm32f429_<ver>.elf 
 - CRC 必须覆盖"真正写进 flash 的字节"：`.dtb` 原来用 `.align 4`（16 B）对齐，`.data` 结尾到 `.dtb` 之间留了 8 B 空洞，bin 填 0、flash 是 `0xFF`，host 与 boot 的 CRC 必不相同。现在 `fire_dtb.s` 用 `.align 2`、ld 里 `.dtb` 加 `SUBALIGN(4)`，镜像洞-free。
 - 自查口令：`dump_image out/tmp/dump.bin 0x08010000 <imglen>` 后与 bin 逐字节比；`0xE000ED08` 应读成 `0x08010000`。
 
+## 真断电验证（已做）
+
+物理断电再上电 3 次后读数：`cfg state` = `ok seq=140 copy=B boot=32`、`cfg list` = `loglevel=3 led=0 bootcnt=32 slot=1 imglen=167992 imghash=1046544997 btry=0`、`uname` = V358，DAP 直读 `0xE000ED08` = `0x08080000`。
+即：掉电后 EEPROM 里的双份元数据（含 CRC16）与 Slot B 镜像都完好，boot 校验 CRC 通过后跳 B，app 启动把 btry 清 0；bootcnt 由 29 涨到 32，正好对应这几次真实上下电。
+
 ## 还没做的（别当成已完成）
 
-- 真断电用例：现有掉电保持是用 DAP nRESET 代替（RAM 已清空，但供电未断）。
 - A/B 搬运：双基址布局下不成立（见上），自愈改由恢复模式承担（已做完）。
 - 升级通道只有 UART：SD 卡/USB 固件包导入、断点续传都没做。
