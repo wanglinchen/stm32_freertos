@@ -39,6 +39,32 @@ python scripts\ota\yota_send.py --reset --port COM5 --bin out\userdebug\objects\
 
 实测：167992 B 镜像 165 包 / 18.5 s，`verify ok` → `jump base=0x08080000`，app 起来 `uname`=V358、`slot=1`。
 
+## 恢复模式（两槽都坏时的自愈）
+
+两个槽都校验不过时，boot **不再 halt**，而是进入恢复模式：
+
+```
+[BOOT] no valid image in either slot, recovery mode
+[BOOT] send YMODEM ('Y') to restore slot B
+```
+
+此后不限时间地等 'Y'（不是只等 400 ms 的上电窗口），收到就整段接收并写 metadata。
+也就是说这时候**不用拆机、不用 DAP**，接串口跑一遍 `yota_send.py` 就能救回来：
+
+```powershell
+python scripts\ota\yota_send.py --port COM5 --bin out\userdebug\objects\target\stm32f429_<ver>.bin
+```
+
+实测：把 `imghash` 改成 0（A、B 双双校验失败）→ 复位进恢复模式 → 推 V358 → 167992 B 传完
+→ `metadata -> slot B` → 直接跳 B，`uname`=V358、`cfg list` 恢复正常 hash。
+
+### 为什么不做"A 槽搬到 B 槽"
+
+两槽基址不同（A=0x08010000 / B=0x08080000），镜像是**按各自槽址链接**的，代码里有大量绝对地址
+（向量表、函数指针、字面池）。把 A 的字节原样拷到 B，拷完也跑不起来——要真正可搬运，
+得让镜像位置无关（编译加 `-fPIC` 不适用于 Cortex-M 的向量表）或改成"固定执行地址 + 另一槽只做存储"，
+那是架构级改动，收益不如"恢复模式"直接。所以自愈走恢复模式这条路。
+
 ## 构建 Slot B 镜像
 
 ```powershell
@@ -80,5 +106,5 @@ python scripts\flash\flash.py flash out\user\objects\target\stm32f429_<ver>.elf 
 ## 还没做的（别当成已完成）
 
 - 真断电用例：现有掉电保持是用 DAP nRESET 代替（RAM 已清空，但供电未断）。
-- A/B 搬运与自愈：两槽都坏时只能重刷旧布局 V351（链接在 `0x08000000`、可独立运行）后 `cfg reset`，再重刷 boot + app。
+- A/B 搬运：双基址布局下不成立（见上），自愈改由恢复模式承担（已做完）。
 - 升级通道只有 UART：SD 卡/USB 固件包导入、断点续传都没做。

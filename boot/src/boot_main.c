@@ -100,6 +100,24 @@ static void boot_log_slot(const char *tag, uint32_t base)
     boot_uart_puts("\r\n");
 }
 
+/* 两个槽都没有可用镜像时的去处。
+ * 这里不 halt：halt 意味着"只能拆机用 DAP 重刷"，而 OTA 接收端只依赖串口，
+ * 所以让它常驻等 'Y'，接上串口就能把板子救回来（自愈入口）。
+ * 注意不同槽的镜像基址不同（A=0x08010000 / B=0x08080000），代码里全是绝对地址，
+ * 所以"把 A 的字节搬到 B"是跑不起来的——真正能免拆机的自愈只有这一条：重推镜像。 */
+static void boot_recovery(void)
+{
+    boot_uart_puts("[BOOT] no valid image in either slot, recovery mode\r\n");
+    boot_uart_puts("[BOOT] send YMODEM ('Y') to restore slot B\r\n");
+    for (;;) {
+        if (boot_ota_poll_recovery() == 1) {
+            boot_log_slot("[BOOT] jump", BOOT_SLOT_B_BASE);
+            boot_jump(BOOT_SLOT_B_BASE);
+        }
+        boot_uart_puts("[BOOT] recovery: transfer failed, waiting again\r\n");
+    }
+}
+
 int main(void)
 {
     uint32_t slot;
@@ -190,9 +208,7 @@ int main(void)
         }
     }
     if (ok == 0) {
-        boot_uart_puts("[BOOT] no valid image in either slot, halt\r\n");
-        for (;;) {
-        }
+        boot_recovery();
     }
 
     if (btry >= BOOT_TRY_MAX) {

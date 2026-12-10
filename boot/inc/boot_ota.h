@@ -16,4 +16,8 @@
  * -1 = 有请求但失败（已打印原因，调用方按正常启动路径处理） */
 int boot_ota_poll(void);
 
+/* 恢复模式入口：没有可用镜像时调用。与 boot_ota_poll 的区别是"一直等 'Y'"，
+ * 不是只等 400 ms。返回 1 = 收到并写好了（调用方跳 Slot B）。 */
+int boot_ota_poll_recovery(void);
+
 #endif /* BOOT_OTA_H */

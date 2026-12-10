@@ -141,7 +141,10 @@ static uint32_t ota_parse_size(unsigned dlen)
     return size;
 }
 
-int boot_ota_poll(void)
+/* wait_ms>0：只在窗口内认 'Y'（正常启动路径用）。
+ * wait_ms==0：一直等，直到收到 'Y'（恢复模式用——那时候没有可跑的镜像，
+ *             唯一出路就是串口推一份上来，早退没意义）。 */
+static int ota_run(uint32_t wait_ms)
 {
     uint32_t c;
     uint8_t seq;
@@ -154,11 +157,22 @@ int boot_ota_poll(void)
     int got;
     int rc;
 
-    if (boot_uart_getc_timeout(&c, OTA_TRIGGER_WINDOW_MS) != 0) {
-        return 0;
-    }
-    if (c != (uint32_t)OTA_TRIGGER) {
-        return 0;
+    if (wait_ms == 0U) {
+        /* 恢复模式：非 'Y' 的字节一律丢掉（主机可能在补 'Y'、也可能在敲别的），
+         * 一轮一轮等，不返回。 */
+        for (;;) {
+            if (boot_uart_getc_timeout(&c, 1000U) == 0 &&
+                c == (uint32_t)OTA_TRIGGER) {
+                break;
+            }
+        }
+    } else {
+        if (boot_uart_getc_timeout(&c, wait_ms) != 0) {
+            return 0;
+        }
+        if (c != (uint32_t)OTA_TRIGGER) {
+            return 0;
+        }
     }
 
     /* 触发窗口里主机是连着补 'Y' 的，RX 里还压着一串；不清掉就会被当成
@@ -294,4 +308,14 @@ int boot_ota_poll(void)
     }
     boot_uart_puts("[BOOT] ota: metadata -> slot B, jump\r\n");
     return 1;
+}
+
+int boot_ota_poll(void)
+{
+    return ota_run(OTA_TRIGGER_WINDOW_MS);
+}
+
+int boot_ota_poll_recovery(void)
+{
+    return ota_run(0U);
 }
