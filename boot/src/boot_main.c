@@ -15,6 +15,7 @@
 #include "boot_cfg.h"
 #include "boot_crc32.h"
 #include "boot_i2c.h"
+#include "boot_ota.h"
 #include "boot_uart.h"
 
 #include "stm32f4xx.h"
@@ -129,6 +130,20 @@ int main(void)
     if (boot_cfg_load() != 0) {
         boot_uart_puts("[BOOT] cfg read failed, try slot A blindly\r\n");
         boot_jump(BOOT_SLOT_A_BASE);
+    }
+
+    /* 上电 200 ms 内收到 'Y' 就整段接收 YMODEM，烧 Slot B 并改写 metadata。
+     * 放在读元数据之后：接收成功要往同一份 cfg 里写 slot=1/len/hash。 */
+    {
+        int ota = boot_ota_poll();
+
+        if (ota == 1) {
+            boot_log_slot("[BOOT] jump", BOOT_SLOT_B_BASE);
+            boot_jump(BOOT_SLOT_B_BASE);
+        }
+        if (ota < 0) {
+            boot_uart_puts("[BOOT] ota aborted, continue normal boot\r\n");
+        }
     }
 
     slot = boot_cfg_get(BOOT_CFG_ID_SLOT, 0U);

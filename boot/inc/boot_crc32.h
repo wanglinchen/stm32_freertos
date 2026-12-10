@@ -11,4 +11,8 @@
 /* 对 [base, base+len) 的内部 flash 做 CRC32（按字节读，不要求对齐）。 */
 uint32_t boot_crc32_flash(uint32_t base, uint32_t len);
 
+/* 流式版本：crc 传 0xFFFFFFFF 开始，最后一次返回前要取反——
+ * 即 `~boot_crc32_update(0xFFFFFFFF, p, n)` 才等于 zlib.crc32。OTA 边收边算用。 */
+uint32_t boot_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len);
+
 #endif /* BOOT_CRC32_H */

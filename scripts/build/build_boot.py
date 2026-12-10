@@ -37,6 +37,8 @@ SOURCES = [
     ROOT / "boot" / "src" / "boot_crc32.c",
     ROOT / "boot" / "src" / "boot_i2c.c",
     ROOT / "boot" / "src" / "boot_uart.c",
+    ROOT / "boot" / "src" / "boot_flash.c",
+    ROOT / "boot" / "src" / "boot_ota.c",
 ]
 
 INCLUDES = [

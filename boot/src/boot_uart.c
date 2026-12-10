@@ -12,7 +12,7 @@
 
 #define BOOT_UART_BRR 0x8BU
 
-static void boot_uart_putc(char c)
+void boot_uart_putc(char c)
 {
     while ((USART3->SR & USART_SR_TXE) == 0U) {
     }
@@ -30,7 +30,46 @@ void boot_uart_init(void)
     GPIOC->AFR[1] = (GPIOC->AFR[1] & ~((0xFUL << 8U) | (0xFUL << 12U))) |
                     ((7UL << 8U) | (7UL << 12U)); /* AF7 = USART3 */
     USART3->BRR = BOOT_UART_BRR;
-    USART3->CR1 = USART_CR1_TE | USART_CR1_UE;
+    USART3->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE;
+}
+
+/* boot 没有 SysTick（app 的 HAL 才会起），协议超时只能空转近似。
+ * 16 MHz 下每圈约 4 个周期，750 圈 ≈ 1 ms——只在"等 'C'/等包"这种 1 s 量级
+ * 的超时里用，±20% 的误差不影响判据。 */
+void boot_uart_delay_ms(uint32_t ms)
+{
+    while (ms-- != 0U) {
+        volatile uint32_t spin;
+
+        for (spin = 0U; spin < 750U; spin++) {
+            __NOP();
+        }
+    }
+}
+
+int boot_uart_getc(void)
+{
+    if ((USART3->SR & USART_SR_RXNE) == 0U) {
+        return -1;
+    }
+    return (int)(USART3->DR & 0xFFU);
+}
+
+/* 收字节必须"贴身盯 RXNE"：115200 下一个字节只隔 87 µs，DR 又只有一个字节深，
+ * 中间插一次 1 ms 延时就会连丢十几个字节（实测：SOH 收到了、后面的 seq/数据
+ * 全错位，CRC 也对不上）。所以超时用空转圈数计，而不是用 delay_ms(1) 去等。 */
+int boot_uart_getc_timeout(uint32_t *out, uint32_t timeout_ms)
+{
+    uint32_t budget = timeout_ms * 2000U; /* 16 MHz 下约 2000 圈 / ms */
+
+    while (budget != 0U) {
+        if ((USART3->SR & USART_SR_RXNE) != 0U) {
+            *out = (uint32_t)(USART3->DR & 0xFFU);
+            return 0;
+        }
+        budget--;
+    }
+    return -1;
 }
 
 void boot_uart_puts(const char *text)

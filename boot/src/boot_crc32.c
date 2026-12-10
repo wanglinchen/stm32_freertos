@@ -13,6 +13,21 @@ static const uint32_t s_boot_crc32_nibble[16] = {
     0x9B64C2B0UL, 0x86D3D2D4UL, 0xA00AE278UL, 0xBDBDF21CUL,
 };
 
+uint32_t boot_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len)
+{
+    uint32_t i;
+
+    for (i = 0U; i < len; i++) {
+        uint8_t byte = data[i];
+
+        crc ^= (uint32_t)(byte & 0x0FU);
+        crc = (crc >> 4) ^ s_boot_crc32_nibble[crc & 0x0FU];
+        crc ^= (uint32_t)(byte >> 4);
+        crc = (crc >> 4) ^ s_boot_crc32_nibble[crc & 0x0FU];
+    }
+    return crc;
+}
+
 uint32_t boot_crc32_flash(uint32_t base, uint32_t len)
 {
     const volatile uint8_t *p = (const volatile uint8_t *)base;

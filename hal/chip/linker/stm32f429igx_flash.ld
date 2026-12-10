@@ -50,8 +50,13 @@ MEMORY
   /* App 运行在 Slot A：S4(64 KB) + S5–S7(3×128 KB) = 448 KB。
    * S0–S3（0x08000000–0x0800FFFF，64 KB）留给 bootloader，S8–S11
    * （0x08080000–0x080FFFFF，512 KB）留给 Slot B。改这里必须同步
-   * boot/inc/boot_cfg.h 的槽常量与 boot 的链接脚本，否则 boot 会跳进空洞。 */
-  ROM    (rx)    : ORIGIN = 0x08010000,   LENGTH = 448K
+   * boot/inc/boot_cfg.h 的槽常量与 boot 的链接脚本，否则 boot 会跳进空洞。
+   *
+   * Slot B（0x08080000 / 512 KB）用 `--slot b` 构建：build.py 会传
+   * `-Wl,--defsym=__slot_origin=0x08080000,--defsym=__slot_len=0x80000`，
+   * 下面是 DEFINED() 兜底成 Slot A —— 一份 ld 支持两个槽，不复制第二份。 */
+  ROM    (rx)    : ORIGIN = DEFINED(__slot_origin) ? __slot_origin : 0x08010000,
+                   LENGTH = DEFINED(__slot_len) ? __slot_len : 448K
 }
 
 /* Sections */

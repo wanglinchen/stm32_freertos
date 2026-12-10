@@ -852,6 +852,7 @@ def build(
     *,
     skip_update: bool = False,
     variants: list[str] | None = None,
+    slot: str = "a",
 ) -> None:
     if not skip_update:
         reset_build_outputs()
@@ -887,6 +888,8 @@ def build(
                 make_argv.append(f"SHELL={_path_for_env(sh)}")
         make_argv.append(f"PYTHON={Path(sys.executable).as_posix()}")
     make_argv.append(f"FW_VERSION={version.text}")
+    # Slot B 镜像：ld 用 DEFINED(__slot_origin) 兜底，make 里 SLOT=b 会补两个 --defsym。
+    make_argv.append(f"SLOT={slot}")
     build_variants = list(variants) if variants else list(BUILD_VARIANTS)
     version_committed = False
     for variant in build_variants:
@@ -1013,7 +1016,7 @@ def main(argv: list[str] | None = None) -> None:
     if option not in ("build", "update", "clean", "check", "status", "release"):
         parser.error(f"未知子命令: {option}")
     allowed = {
-        "build": {"--fast", "--no-update", "--variant"},
+        "build": {"--fast", "--no-update", "--variant", "--slot"},
         "update": set(),
         "clean": set(),
         "check": set(),
@@ -1026,7 +1029,7 @@ def main(argv: list[str] | None = None) -> None:
             skip_next = False
             continue
         if token in allowed:
-            skip_next = token in ("--variant", "--date")
+            skip_next = token in ("--variant", "--date", "--slot")
             continue
         parser.error(f"{option} 不认识参数: {token}（可用: {' '.join(sorted(allowed)) or '无'}）")
     class Args:
@@ -1048,10 +1051,19 @@ def main(argv: list[str] | None = None) -> None:
         if idx + 1 >= len(rest):
             parser.error("--date 需要参数 YYYY-MM-DD")
         release_date = rest[idx + 1]
+    slot = "a"
+    if "--slot" in rest:
+        idx = rest.index("--slot")
+        if idx + 1 >= len(rest):
+            parser.error("--slot 需要参数 a 或 b")
+        slot = rest[idx + 1]
+        if slot not in ("a", "b"):
+            parser.error(f"未知槽位: {slot!r}（可用 a / b）")
     if args.option == "build":
         build(
             skip_update=args.fast,
             variants=[variant] if variant else None,
+            slot=slot,
         )
     elif args.option == "update":
         generate.update()

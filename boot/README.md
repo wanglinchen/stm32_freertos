@@ -22,7 +22,34 @@ OTA 元数据（EEPROM 里，A/B 双份 + CRC16，格式与 `fml_cfg` 逐字节�
 | `imghash` | 6 | 4 | 镜像 CRC32（zlib 反射多项式、初值 `0xFFFFFFFF`、结果取反） |
 | `btry` | 7 | 1 | 已尝试启动次数，≥3 触发回滚 |
 
+## 升级接收端（YMODEM）
+
+上电后 **400 ms 内**在 shell 口收到一个 `Y` 就进升级模式，其余情况正常启动（不阻塞）。
+
+```powershell
+python scripts\ota\yota_send.py --reset --port COM5 --bin out\userdebug\objects\target\stm32f429_<ver>.bin
+```
+
+- `--reset` 用 CMSIS-DAP 复位，自己补 `Y` 触发；镜像必须是 **Slot B 变体**（`build.py build --slot b`），
+  否则链接地址还在 Slot A，跳到 B 会跑飞。
+- 协议：头包（文件名 + 字节数）→ ACK → 擦 S8–S11 → `C` → 1..N 个 1024 B 数据包 → EOT → 空包。
+  边收边算 CRC32，收完回读 flash 对账，一致才写 `slot=1/imglen/imghash/btry=0` 并直接跳 B。
+- 收字节是贴身轮询 RXNE，**收帧期间不许打印**（一帧 131 B 只 11 ms，DR 只有 1 B 深）；
+  进度行必须打在 ACK 之前，否则把下一包的包头吃掉。末包按头包 size 截断再按字补齐 `0xFF`。
+
+实测：167992 B 镜像 165 包 / 18.5 s，`verify ok` → `jump base=0x08080000`，app 起来 `uname`=V358、`slot=1`。
+
+## 构建 Slot B 镜像
+
+```powershell
+python scripts\build\build.py build --fast --slot b
+```
+
+`stm32f429igx_flash.ld` 的 ROM 用 `DEFINED(__slot_origin) ? ... : 0x08010000` 兜底，make 里
+`SLOT=b` 补两个 `--defsym`（`0x08080000` / `0x00080000`）。一份 ld 带两个槽，不复制第二份。
+
 ## 启动判定
+
 
 1. 读两份 cfg，取 seq 大的有效副本；`len == 0` 时只校验向量表（首次刷 app 的现场）。
 2. 向量表检查：初始 SP 落 SRAM/CCM、复位向量落槽内、`len ≤ 槽大小`。
@@ -52,7 +79,6 @@ python scripts\flash\flash.py flash out\user\objects\target\stm32f429_<ver>.elf 
 
 ## 还没做的（别当成已完成）
 
-- 升级接收端：UART YMODEM 或 SD 卡固件包，boot 目前只"选槽 + 校验 + 跳"。
-- Slot B 的独立镜像变体：app 含绝对地址，同一镜像不能跨槽直接跑。
-- 真正断电用例：现有掉电保持是用 DAP nRESET 代替（RAM 已清空，但供电未断）。
-- 坏镜像自愈：两槽都坏时只能重刷旧布局 V351（链接在 `0x08000000`、可独立运行）后 `cfg reset`，再重刷 boot + app。
+- 真断电用例：现有掉电保持是用 DAP nRESET 代替（RAM 已清空，但供电未断）。
+- A/B 搬运与自愈：两槽都坏时只能重刷旧布局 V351（链接在 `0x08000000`、可独立运行）后 `cfg reset`，再重刷 boot + app。
+- 升级通道只有 UART：SD 卡/USB 固件包导入、断点续传都没做。
