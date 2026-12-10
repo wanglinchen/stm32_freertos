@@ -1,5 +1,6 @@
 /* I2C 总线体检：fml_i2c.c
- * /dev/i2c/{state,scan}。只发地址探测，不读写任何寄存器（见 fml_i2c.h）。
+ * /dev/i2c/{state,scan,recover,hold}。前三个是体检，hold 是故障注入（造"总线被
+ * 拉死"的现场，配合 recover 验证恢复流程），只发地址/单比特，不读写寄存器数据。
  */
 
 #include "fml_i2c.h"
@@ -97,6 +98,36 @@ static int fml_i2c_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
                                  (fml_i2c_bus(self) != 0) ? "ready" : "absent");
     case 1: /* scan */
         return fml_i2c_scan(buf, cap);
+    case 2: /* recover：打一次 9 时钟恢复，顺带报累计次数 */
+    {
+        char text[24];
+        char num[8];
+        bsl_i2c_handle_t bus = fml_i2c_bus(self);
+        bsl_err_t rc;
+
+        if (bus == 0) {
+            return fml_vfs_util_text(buf, cap, "no bus");
+        }
+        rc = bsl_i2c_handle_recover(bus);
+        (void)fml_vfs_util_text(text, sizeof text,
+                                (rc == BSL_OK) ? "ok" : "stuck");
+        (void)fml_vfs_util_append(text, sizeof text, " n=");
+        (void)fml_vfs_util_u32(num, sizeof num,
+                               bsl_i2c_handle_recover_count(bus));
+        (void)fml_vfs_util_append(text, sizeof text, num);
+        return fml_vfs_util_text(buf, cap, text);
+    }
+    case 3: /* hold：读 0x68 的 WHO_AM_I(0x68, 最高位是 0)，只送 1 个位时钟就撒手 */
+    {
+        bsl_i2c_handle_t bus = fml_i2c_bus(self);
+
+        if (bus == 0) {
+            return fml_vfs_util_text(buf, cap, "no bus");
+        }
+        return fml_vfs_util_text(buf, cap,
+                                 (bsl_i2c_handle_hold(bus, 0x68U, 0x75U) == BSL_OK)
+                                     ? "held" : "not-held");
+    }
     default:
         return -1;
     }
@@ -107,6 +138,10 @@ static const fml_vfs_node_t s_fml_i2c_vfs_nodes[] = {
      fml_i2c_vfs_read, 0, &s_fml_i2c_dev, 0, 31},
     {"/dev/i2c/scan", "r", "0xNN ... | none",
      fml_i2c_vfs_read, 0, &s_fml_i2c_dev, 1, 32},
+    {"/dev/i2c/recover", "r", "ok n=N | stuck n=N（打 9 时钟恢复）",
+     fml_i2c_vfs_read, 0, &s_fml_i2c_dev, 2, 33},
+    {"/dev/i2c/hold", "r", "held | not-held（故障注入：让从机拉住 SDA）",
+     fml_i2c_vfs_read, 0, &s_fml_i2c_dev, 3, 34},
 };
 
 static void __attribute__((constructor)) fml_i2c_vfs_register_ctor(void)

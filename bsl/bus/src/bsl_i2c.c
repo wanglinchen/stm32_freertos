@@ -21,6 +21,8 @@
 #define I2C_NODE_COMPATIBLE "brd,i2c-gpio"
 #define I2C_DEFAULT_HZ 100000U
 #define I2C_IDLE_US 10U
+/* 从机卡在某个位上不放 SDA 时，主机补的时钟数：最多 8 位数据 + 1 个 ACK 位。 */
+#define I2C_RECOVER_CLOCKS 9U
 
 struct bsl_i2c_dev {
     GPIO_TypeDef *scl_port;
@@ -31,6 +33,7 @@ struct bsl_i2c_dev {
     uint8_t index; /* DTB 里第几个 "brd,i2c-gpio"，决定 init 时解析哪个节点 */
     uint8_t ready;
     uint8_t busy;
+    unsigned recover_count; /* 上电以来打过几次恢复时钟，给 /dev 体检用 */
 };
 
 static struct bsl_i2c_dev s_i2c_devs[BSL_I2C_MAX_BUSES];
@@ -71,6 +74,43 @@ static int i2c_sda_read(struct bsl_i2c_dev *d)
     return (HAL_GPIO_ReadPin(d->sda_port, d->sda_pin) == GPIO_PIN_SET) ? 1 : 0;
 }
 
+/* 总线恢复：从机读到半截被主机撒手（掉电、调试复位、时钟被打断）时，会一直
+ * 拉着 SDA 低不放，此时任何 START 都不成立。标准解法是主机释放 SDA、只补时钟，
+ * 让从机把剩下的位和 ACK 位走完，然后补一个 STOP 把它复位到空闲态。
+ *
+ * 9 个时钟的来源：从机最多还剩 8 个数据位 + 1 个 ACK 位没走完；补满之后它必然
+ * 释放 SDA。这只是"把从机内部状态推完"，不是协议的一部分，所以不产生仲裁问题。
+ * 结束后 SDA 仍为低只有两种可能：外设把线焊死/短路，或从机不支持这种复位——
+ * 这时候交给上层报 BSL_ERR_I2C_BUS，不再重试（重试也救不回来）。 */
+static void i2c_recover_internal(struct bsl_i2c_dev *d)
+{
+    unsigned i;
+
+    i2c_sda_write(d, 1);
+    bsl_i2c_delay_us(d->half_us);
+    i2c_scl_write(d, 1);
+    bsl_i2c_delay_us(d->half_us);
+
+    for (i = 0U; i < I2C_RECOVER_CLOCKS; i++) {
+        i2c_scl_write(d, 0);
+        bsl_i2c_delay_us(d->half_us);
+        i2c_scl_write(d, 1);
+        bsl_i2c_delay_us(d->half_us);
+    }
+
+    /* 补 STOP：SCL 低时先把 SDA 拉低，再把 SCL 抬起来、最后释放 SDA。 */
+    i2c_scl_write(d, 0);
+    bsl_i2c_delay_us(d->half_us);
+    i2c_sda_write(d, 0);
+    bsl_i2c_delay_us(d->half_us);
+    i2c_scl_write(d, 1);
+    bsl_i2c_delay_us(d->half_us);
+    i2c_sda_write(d, 1);
+    bsl_i2c_delay_us(d->half_us);
+
+    d->recover_count++;
+}
+
 /* 起始/重复起始共用：先释放 SDA，再把 SCL 拉高建立空闲态，然后在 SCL 高
  * 期间把 SDA 拉低。SCL 本来就高（首次起始）时多写一次高是安全的。 */
 static bsl_err_t i2c_start(struct bsl_i2c_dev *d)
@@ -81,7 +121,8 @@ static bsl_err_t i2c_start(struct bsl_i2c_dev *d)
     bsl_i2c_delay_us(d->half_us);
     if (i2c_sda_read(d) == 0) {
         /* 空闲时 SDA 还是低：从机把总线拉死了（掉电中途、时钟被复位等）。
-         * 这里不做 9 时钟恢复，直接报错让上层决定重试或放弃。 */
+         * 这里只报错，恢复由 i2c_start_retry() 或调用来做——原语本身不产生
+         * 额外时钟，免得在"NACK 后正常 STOP"这类路径上凭空多打 9 个脉冲。 */
         return BSL_ERR_I2C_BUS;
     }
     i2c_sda_write(d, 0);
@@ -89,6 +130,20 @@ static bsl_err_t i2c_start(struct bsl_i2c_dev *d)
     i2c_scl_write(d, 0);
     bsl_i2c_delay_us(d->half_us);
     return BSL_OK;
+}
+
+/* 起 START，遇到"从机拉着 SDA"就先打恢复时钟再重起一次。
+ * 只重试一次：补完 9 个时钟还是起不来，说明是硬故障（短路/从机不支持复位），
+ * 再循环只会把总线耗在这儿，不如把错误交给上层。 */
+static bsl_err_t i2c_start_retry(struct bsl_i2c_dev *d)
+{
+    bsl_err_t rc = i2c_start(d);
+
+    if (rc == BSL_OK) {
+        return rc;
+    }
+    i2c_recover_internal(d);
+    return i2c_start(d);
 }
 
 static void i2c_stop(struct bsl_i2c_dev *d)
@@ -230,6 +285,11 @@ static bsl_err_t bsl_i2c_dev_init(struct bsl_i2c_dev *d)
     i2c_sda_write(d, 1);
     i2c_scl_write(d, 1);
     bsl_i2c_delay_us(I2C_IDLE_US);
+    /* 上电/复位时从机可能还停在上一轮事务里（主机先掉了电，从机没收到 STOP）：
+     * 空闲态 SDA 仍为低就先打恢复时钟，别让第一次访问直接撞在 BUS 错误上。 */
+    if (i2c_sda_read(d) == 0) {
+        i2c_recover_internal(d);
+    }
 
     d->ready = 1U;
     return BSL_OK;
@@ -260,7 +320,7 @@ bsl_err_t bsl_i2c_handle_xfer(bsl_i2c_handle_t self, uint8_t addr,
     }
     d->busy = 1U;
 
-    rc = i2c_start(d);
+    rc = i2c_start_retry(d);
     if (rc != BSL_OK) {
         d->busy = 0U;
         return rc;
@@ -279,7 +339,7 @@ bsl_err_t bsl_i2c_handle_xfer(bsl_i2c_handle_t self, uint8_t addr,
     }
 
     if (rx_len != 0U) {
-        rc = i2c_start(d); /* 重复起始 + 方向位翻成读 */
+        rc = i2c_start_retry(d); /* 重复起始 + 方向位翻成读 */
         if (rc != BSL_OK) {
             i2c_stop(d);
             d->busy = 0U;
@@ -316,7 +376,7 @@ bsl_err_t bsl_i2c_handle_probe(bsl_i2c_handle_t self, uint8_t addr)
     }
     d->busy = 1U;
 
-    rc = i2c_start(d);
+    rc = i2c_start_retry(d);
     if (rc != BSL_OK) {
         d->busy = 0U;
         return rc;
@@ -325,6 +385,77 @@ bsl_err_t bsl_i2c_handle_probe(bsl_i2c_handle_t self, uint8_t addr)
     i2c_stop(d);
     d->busy = 0U;
     return rc;
+}
+
+/* 主动做一次总线恢复，给 /dev 体检用：进入时 SDA 高说明总线本来就干净，
+ * 打不打 9 个时钟都是无害的（从机空闲时会把它们当垃圾时钟忽略）。 */
+bsl_err_t bsl_i2c_handle_recover(bsl_i2c_handle_t self)
+{
+    struct bsl_i2c_dev *d = self;
+
+    if (d == NULL) {
+        return BSL_ERR_INVAL;
+    }
+    if (d->ready == 0U) {
+        return BSL_ERR_I2C_NOT_READY;
+    }
+    if (d->busy != 0U) {
+        return BSL_ERR_IO;
+    }
+    d->busy = 1U;
+    i2c_recover_internal(d);
+    /* 恢复后必须看到 SDA 回到高，否则就是硬故障（短路、从机焊死），再打时钟也没用。 */
+    d->busy = 0U;
+    return (i2c_sda_read(d) != 0) ? BSL_OK : BSL_ERR_I2C_BUS;
+}
+
+unsigned bsl_i2c_handle_recover_count(bsl_i2c_handle_t self)
+{
+    struct bsl_i2c_dev *d = self;
+
+    return (d == NULL) ? 0U : d->recover_count;
+}
+
+/* 故障注入：读 addr 的一个寄存器，只送 1 个数据位时钟就撒手，让从机把该位一直
+ * 驱住不放（SCL 停在高、SDA 由从机拉低），人为造出"总线被拉死"的现场。
+ * 只有 addr 该寄存器最低位为 0（如 MPU6050 的 WHO_AM_I = 0x68）才一定成立；
+ * 返回 BSL_OK 表示确实把 SDA 拉低了，可以接着验证恢复；返回 NACK 表示器件没
+ * 应答、没造出故障。仅供验证，别在产品路径调用。 */
+bsl_err_t bsl_i2c_handle_hold(bsl_i2c_handle_t self, uint8_t addr, uint8_t reg)
+{
+    struct bsl_i2c_dev *d = self;
+    bsl_err_t rc;
+
+    if (d == NULL) {
+        return BSL_ERR_INVAL;
+    }
+    if (d->ready == 0U) {
+        return BSL_ERR_I2C_NOT_READY;
+    }
+    if (d->busy != 0U) {
+        return BSL_ERR_IO;
+    }
+    d->busy = 1U;
+
+    rc = i2c_start(d);
+    if (rc == BSL_OK && i2c_write_byte(d, (uint8_t)(addr << 1)) != 0 &&
+        i2c_write_byte(d, reg) != 0) {
+        rc = i2c_start(d); /* 重复起始，方向换成读 */
+        if (rc == BSL_OK && i2c_write_byte(d, (uint8_t)((addr << 1) | 1U)) != 0) {
+            /* 只把这 1 个位读出来，然后停在 SCL 高、SDA 释放给从机：
+             * 从机还等着剩下的 7 位和 ACK 时钟，于是继续驱住当前位（0 = 低）。 */
+            i2c_sda_write(d, 1);
+            bsl_i2c_delay_us(d->half_us);
+            i2c_scl_write(d, 1);
+            bsl_i2c_delay_us(d->half_us);
+            d->busy = 0U;
+            return (i2c_sda_read(d) == 0) ? BSL_OK : BSL_ERR_I2C_BUS;
+        }
+    }
+    /* 没造出故障就把总线收回空闲，别留半截事务。 */
+    i2c_stop(d);
+    d->busy = 0U;
+    return (rc != BSL_OK) ? rc : BSL_ERR_I2C_NACK;
 }
 
 static bsl_node_t s_bsl_i2c_node = {
