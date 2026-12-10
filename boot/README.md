@@ -108,6 +108,23 @@ python scripts\flash\flash.py flash out\user\objects\target\stm32f429_<ver>.elf 
 物理断电再上电 3 次后读数：`cfg state` = `ok seq=140 copy=B boot=32`、`cfg list` = `loglevel=3 led=0 bootcnt=32 slot=1 imglen=167992 imghash=1046544997 btry=0`、`uname` = V358，DAP 直读 `0xE000ED08` = `0x08080000`。
 即：掉电后 EEPROM 里的双份元数据（含 CRC16）与 Slot B 镜像都完好，boot 校验 CRC 通过后跳 B，app 启动把 btry 清 0；bootcnt 由 29 涨到 32，正好对应这几次真实上下电。
 
+### 真断电的原始冷启日志（COM5 实录，拔电后重新上电）
+
+```
+[BOOT] f429 bootloader V1 (HSI 16 MHz)
+[BOOT] cfg copy=B seq=140 slot=1 len=167992 hash=0x3e610265 btry=0
+[BOOT] btry -> 1, jump slot B
+
+============================================
+shell mode
+[sn] 0048003C31335101
+[shell] USART3_SHELL 115200 8N1 ready
+```
+
+上电后 `bootcnt` 由 32 变 33、`btry` 回到 0，`cfg state` = `ok seq=142 copy=B boot=33`。
+抓取方法：`python out\tmp\powerup_capture.py` 开着串口监听，再物理断电重上电即可
+（脚本每行带相对时间戳，掉电到上电的间隔一眼可见）。
+
 ## 还没做的（别当成已完成）
 
 - A/B 搬运：双基址布局下不成立（见上），自愈改由恢复模式承担（已做完）。
