@@ -403,6 +403,12 @@
         bus-width = <4>;
         wifi-en-gpios = <&gpiob 13 0>;
         wifi-wake-gpios = <&gpioa 0 0>;
+        /* LPO 补钟（实验）：底板 Page5 上 U10 第 24 脚 LPO 悬空，而 datasheet
+         * 要求这里给 32.768 kHz（1.6–3.3 Vpp）。PA8 走 AF0 MCO1、MCO1 选 LSE，
+         * 于是 PA8 上就有 32.768 kHz 方波，飞一根线到 U10 pin24 即满足规格书。
+         * PA8 原用途是摄像头 CLKIN（J17 无插座、摄像头未贴），代价可接受。
+         * 不写这条属性就完全不配脚，不影响别的功能。 */
+        lpo-mco1-gpios = <&gpioa 8 0>;
         label = "AP6181_BCM43362";
     };
 

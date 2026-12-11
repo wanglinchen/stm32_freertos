@@ -93,6 +93,40 @@ static uint8_t wifi_wake_state(bsl_fdt_node_t node)
     return (uint8_t)(pd != 0U ? 2U : 3U);
 }
 
+/* LPO 的补钟：datasheet 给 LPO 的有效输入是 32.768 kHz、1.6–3.3 Vpp 的方波/正弦，
+ * 而底板原理图 Page5 上 U10 第 24 脚（LPO）是悬空的。板上现成的 32.768 kHz 就是
+ * LSE（日志里 lse 32768），F4 的 MCO1 可以直接把它送到一个引脚上：
+ * RCC_CFGR.MCO1 = 01(LSE)、MCO1PRE = /1，引脚走 AF0。拿到方波后飞一根线到 U10 pin24。
+ * PA8 是唯一同时具备 RCC_MCO_1 又在板上空着的脚（原用途是摄像头 CLKIN，无插座）。
+ * 只为这个用途存在：DTB 里没有 lpo-mco1-gpios 就完全不动，免得影响别处。 */
+static void wifi_lpo_clock(bsl_fdt_node_t node)
+{
+    uint32_t cells[3];
+    bsl_fdt_node_t port_node;
+    uint32_t base = 0U;
+    GPIO_TypeDef *port;
+    uint16_t pin;
+
+    if (bsl_fdt_prop_cells(node, "lpo-mco1-gpios", cells, 3U) != 3U) {
+        return;
+    }
+    port_node = bsl_fdt_by_phandle(cells[0]);
+    if (port_node == NULL || bsl_fdt_prop_u32(port_node, "reg", &base) == 0 ||
+        cells[1] > 15U) {
+        return;
+    }
+    port = bsl_gpio_port_from_base(base);
+    if (port == NULL) {
+        return;
+    }
+    pin = (uint16_t)(1U << cells[1]);
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    /* 先切 LSE、再出脚：MCO 选择位写 01 才是 LSE（00 是 HSI）。 */
+    RCC->CFGR = (RCC->CFGR & ~(RCC_CFGR_MCO1 | RCC_CFGR_MCO1PRE)) | RCC_CFGR_MCO1_0;
+    bsl_gpio_clock_enable(port);
+    bsl_gpio_alternate(port, pin, GPIO_AF0_MCO, GPIO_NOPULL, GPIO_SPEED_FREQ_HIGH);
+}
+
 static void put_str(char *dst, unsigned cap, unsigned *pos, const char *s)
 {
     unsigned i = 0U;
@@ -167,6 +201,7 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     if (sd == 0) {
         return (int)BSL_ERR_WIFI_BUS;
     }
+    wifi_lpo_clock(node); /* 先把 32.768 kHz 放到 PA8 上（DTB 开了才有） */
     wifi_set_en(node, 1);
     if (bsl_sd_handle_io_probe(sd, &io) != 0) {
         return (int)BSL_ERR_WIFI_BUS;
