@@ -38,6 +38,10 @@ typedef struct {
     uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的 CIS 指针 */
     uint16_t manf;        /* CIS 厂商号（Broadcom = 0x02D0） */
     uint16_t cardid;      /* CIS 产品号 */
+    uint8_t f1_ok;        /* backplane 窗口打通 */
+    uint16_t chip_id;     /* ChipCommon chip id（43362 = 0xA962） */
+    uint8_t alp;          /* ALP 时钟就绪 */
+    uint8_t clk;          /* CHIPCLKCSR 原样 */
 } bsl_wifi_info_t;
 
 /* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，

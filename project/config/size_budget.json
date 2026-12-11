@@ -54,12 +54,17 @@
     "  超时=线上没人应答；CRC 错=有人回了但校验不过（走线/上拉/时钟）。",
     "  在 io_probe 里读 SDIO_STA 的 CTIMEOUT/CCRCFAIL 分别上报，实测 +88 B text，",
     "  原来的 16 B 余量不够，抬 512 B；bss/dtb 不变。1 MB flash 上仍不到 18%。",
+    "第三十八轮（WiFi 背板窗口 + ALP 时钟请求）：text 177664/165376 → 178176/165888（+512 B）。",
+    " 在枚举之后把功能 1 打开、SB 三字节窗口设到 ChipCommon 基址 0x18000000、",
+    " 从 F1 偏移 0x8000 连读 4 字节取 chip id（实测 0xA962，与 CIS 器件号互证），",
+    " 再写 CHIPCLKCSR=0x08 请求 ALP 并轮询 0x40；这是固件下载的门槛，实测 +184 B。",
+    " 原来的 text 余量只剩 496 B，加上诊断字段后剩不足 300 B，抬 512 B。",
     "第三十七轮（EN 脚回读 + SDIO 外设时钟）：text 177152/164864 → 177664/165376（+512 B）。",
     "  io_probe 里补 __HAL_RCC_SDIO_CLK_ENABLE（原来寄存器全读 0、CMD 根本没发出去），",
     "  再加 PB13 输出后的 IDR 回读与 wake 探针字段，实测 +248 B。1 MB flash 上仍不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 177664, "data": 768, "bss": 16640 },
+    "userdebug": { "text": 178176, "data": 768, "bss": 16640 },
     "user": { "text": 165376, "data": 768, "bss": 16640 }
   },
   "dtb": 86016

@@ -268,6 +268,10 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     out->cis_ptr = io.cis_ptr;
     out->manf = io.manf;
     out->cardid = io.cardid;
+    out->f1_ok = io.f1_ok;
+    out->chip_id = io.chip_id;
+    out->alp = io.alp;
+    out->clk = io.clk;
     for (i = 0U; i < 8U; i++) {
         out->cc[i] = io.cc[i];
     }
@@ -324,4 +328,12 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     put_hex(dst, cap, &pos, info->manf, 4U);
     put_str(dst, cap, &pos, " dev=");
     put_hex(dst, cap, &pos, info->cardid, 4U);
+    put_str(dst, cap, &pos, " f1=");
+    put_hex(dst, cap, &pos, info->f1_ok, 1U);
+    put_str(dst, cap, &pos, " id=");
+    put_hex(dst, cap, &pos, info->chip_id, 4U);
+    put_str(dst, cap, &pos, " alp=");
+    put_hex(dst, cap, &pos, info->alp, 1U);
+    put_str(dst, cap, &pos, " clk=");
+    put_hex(dst, cap, &pos, info->clk, 2U);
 }

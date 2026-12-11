@@ -478,6 +478,20 @@ int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
  *   CMD52 逐字节读 CCCR 0x00..0x0B：版本号、功能使能、卡能力、CIS 指针。
  * 跑完再 CMD0 把总线交回 idle，SD 卡随后照常初始化。
  */
+/* SDIO 的 CMD52（功能 0/1 的字节寄存器读写），参数格式：
+ *   bit31 = 写标志，bit30:28 = 功能号，bit25:9 = 寄存器地址，bit7:0 = 数据。
+ * 读的时候数据在 R5 的 bit7:0；写的时候数据放在参数低字节。 */
+static int sd_io52(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr, int wr,
+                   uint8_t val, uint32_t *resp)
+{
+    uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | ((addr & 0x1FFFFU) << 9);
+
+    if (wr != 0) {
+        arg |= 0x80000000U | (uint32_t)val;
+    }
+    return (int)sd_cmd(d, 52U, arg, 1U, 1, resp);
+}
+
 int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
 {
     struct bsl_sd_dev *d = self;
@@ -502,6 +516,10 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
     out->cmd0 = 0U;
     out->manf = 0U;
     out->cardid = 0U;
+    out->f1_ok = 0U;
+    out->chip_id = 0U;
+    out->chip_rev = 0U;
+    out->alp = 0U;
     out->rca = 0U;
     out->ocr = 0U;
     out->cis_ptr = 0U;
@@ -626,6 +644,62 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                 out->manf = (uint16_t)(buf[n - 4U] | ((uint16_t)buf[n - 3U] << 8));
                 out->cardid = (uint16_t)(buf[n - 2U] | ((uint16_t)buf[n - 1U] << 8));
                 break;
+            }
+        }
+    }
+
+    /* === 再往前一步：打开 backplane 窗口，直接读芯片 ID ===
+     * 这是"固件下载"的门槛：BCM43362 的固件是要经功能 1 的窗口写进芯片 SRAM 的，
+     * 窗口都打不开就谈不上下载。做法和 Linux brcmfmac 一致（bcmsdh.c）：
+     *   1) CCCR IENABLE(0x02) bit1 = 1，使能功能 1；
+     *   2) 把 SB 三字节窗口寄存器 SBADDRLOW/MID/HIGH(0x1000A..0x1000C) 写成
+     *      (base >> 8)，base 取 ChipCommon 基址 0x18000000；
+     *   3) 从功能 1 的偏移 0x8000（bit15 = 32 位访问标志）连读 4 字节，
+     *      低 16 位即 chip id，BCM43362 应为 0xA962 —— 与 CIS 的器件号互相印证。
+     * 顺带读 CHIPCLKCSR(0x1000E) 的 ALP_AVAIL(bit7)：ALP 时钟不到位，下载固件也是空转。 */
+    {
+        uint32_t base = 0x18000000U;
+        uint32_t v = base >> 8;
+        uint32_t id = 0U;
+        unsigned k;
+
+        if (sd_io52(d, 0U, 0x02U, 1, (uint8_t)(out->cc[1] | 0x02U), resp) == 0 &&
+            sd_io52(d, 0U, 0x02U, 0, 0U, resp) == 0 &&
+            (resp[0] & 0x02U) != 0U) {
+            for (k = 0U; k < 3U; k++) {
+                if (sd_io52(d, 1U, 0x1000AU + k, 1, (uint8_t)((v >> (8U * k)) & 0xFFU),
+                            resp) != 0) {
+                    break;
+                }
+            }
+            for (k = 0U; k < 4U; k++) {
+                if (sd_io52(d, 1U, 0x8000U + k, 0, 0U, resp) != 0) {
+                    break;
+                }
+                id |= (uint32_t)(resp[0] & 0xFFU) << (8U * k);
+            }
+            if (k == 4U) {
+                out->f1_ok = 1U;
+                out->chip_id = (uint16_t)(id & 0xFFFFU);
+                out->chip_rev = (uint8_t)((id >> 16) & 0xFFU);
+            }
+            /* ALP 时钟：CHIPCLKCSR(0x1000E)。写 0x08 = 请求 ALP（把晶振点起来），
+             * 读到 0x40 = ALP_AVAIL（芯片说好了），0x80 = HT_AVAIL（PLL 也好了）。
+             * 只读不请求，读到的必然是 0 —— 没人点晶振，当然不 AVAIL。
+             * 固件下载全程吃 ALP，这一步必须自己主动点。 */
+            out->clk = 0U;
+            if (sd_io52(d, 1U, 0x1000EU, 1, 0x08U, resp) == 0) {
+                for (k = 0U; k < 50U; k++) {
+                    if (sd_io52(d, 1U, 0x1000EU, 0, 0U, resp) != 0) {
+                        break;
+                    }
+                    if ((resp[0] & 0x40U) != 0U) {
+                        out->alp = 1U;
+                        break;
+                    }
+                    bsl_i2c_delay_us(1000U);
+                }
+                out->clk = (uint8_t)(resp[0] & 0xFFU);
             }
         }
     }

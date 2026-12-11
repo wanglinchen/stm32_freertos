@@ -60,6 +60,11 @@ typedef struct {
     uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的卡信息结构指针（24 位） */
     uint16_t manf;        /* CIS 里 CISTPL_MANFID 的厂商号（Broadcom = 0x02D0） */
     uint16_t cardid;      /* 同上的产品号 */
+    uint8_t f1_ok;        /* backplane 窗口是否打开（功能 1 使能 + 窗口写通） */
+    uint16_t chip_id;     /* ChipCommon 0x18000000 低 16 位（BCM43362 = 0xA962） */
+    uint8_t chip_rev;     /* 同寄存器里的版本号 */
+    uint8_t alp;          /* ALP_AVAIL 是否等到（固件下载要吃 ALP 时钟） */
+    uint8_t clk;          /* CHIPCLKCSR 原样回读，看是哪一位没起来 */
 } bsl_sd_io_info_t;
 
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），
