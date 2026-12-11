@@ -402,6 +402,7 @@
         status = "disabled";
         bus-width = <4>;
         wifi-en-gpios = <&gpiob 13 0>;
+        wifi-wake-gpios = <&gpioa 0 0>;
         label = "AP6181_BCM43362";
     };
 

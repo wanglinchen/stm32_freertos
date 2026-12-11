@@ -48,6 +48,51 @@ static void wifi_set_en(bsl_fdt_node_t node, int level)
     bsl_i2c_delay_us(20000U); /* BCM43362 上电到 SDIO 能应答 ≈ 十几 ms */
 }
 
+/* WL_HOST_WAKE 的无表探针：模组上电后这根脚由 BCM43362 的输出级驱动
+ * （datasheet 5.2 表里 pin13 类型就是 O，推挽输出），要么高要么低；
+ * 模组没电/没贴时这根线只剩板上的高阻节点，读数完全跟着 MCU 的上下拉走。
+ * 判据只用"改上下拉有没有变化"：
+ *   下拉读一次、上拉读一次：
+ *   两次不同 → 线上没有驱动源，跟着我们拉（高阻），记 1；
+ *   两次都是高 → 被外部拉高，记 2；两次都是低 → 被外部拉低，记 3。
+ * 注意别把这两件事写反：高阻一定"跟着拉变"，被驱动一定"拉不动"。 */
+static uint8_t wifi_wake_state(bsl_fdt_node_t node)
+{
+    uint32_t cells[3];
+    bsl_fdt_node_t port_node;
+    uint32_t base = 0U;
+    GPIO_TypeDef *port;
+    uint16_t pin;
+    uint32_t pd;
+    uint32_t pu;
+
+    if (bsl_fdt_prop_cells(node, "wifi-wake-gpios", cells, 3U) != 3U) {
+        return 0U;
+    }
+    port_node = bsl_fdt_by_phandle(cells[0]);
+    if (port_node == NULL || bsl_fdt_prop_u32(port_node, "reg", &base) == 0 ||
+        cells[1] > 15U) {
+        return 0U;
+    }
+    port = bsl_gpio_port_from_base(base);
+    if (port == NULL) {
+        return 0U;
+    }
+    pin = (uint16_t)(1U << cells[1]);
+    bsl_gpio_clock_enable(port);
+    bsl_gpio_input(port, pin, GPIO_PULLDOWN);
+    bsl_i2c_delay_us(50U); /* 上下拉是 30–50 kΩ，几十 us 才稳 */
+    pd = (port->IDR & pin) ? 1U : 0U;
+    bsl_gpio_input(port, pin, GPIO_PULLUP);
+    bsl_i2c_delay_us(50U);
+    pu = (port->IDR & pin) ? 1U : 0U;
+    bsl_gpio_input(port, pin, GPIO_NOPULL);
+    if (pd != pu) {
+        return 1U; /* 高阻：拉得动，没人驱动 */
+    }
+    return (uint8_t)(pd != 0U ? 2U : 3U);
+}
+
 static void put_str(char *dst, unsigned cap, unsigned *pos, const char *s)
 {
     unsigned i = 0U;
@@ -93,6 +138,7 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     out->node_ok = 0U;
     out->node_disabled = 0U;
     out->present = 0U;
+    out->wake = 0U;
     out->rca = 0U;
     out->ocr = 0U;
     out->cis_ptr = 0U;
@@ -125,6 +171,7 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     if (bsl_sd_handle_io_probe(sd, &io) != 0) {
         return (int)BSL_ERR_WIFI_BUS;
     }
+    out->wake = wifi_wake_state(node); /* EN=高时模组应该有电，此时读唤醒脚最有意义 */
     if (io.present != 0U) {
         out->en_level = 1U;
     } else {
@@ -137,6 +184,9 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
         } else {
             out->en_level = 0xFFU; /* 两种极性都试过，仍无器件 */
             wifi_set_en(node, 1);
+            if (out->wake == 1U) { /* 高阻再确认一次，排除单次读数凑巧 */
+                out->wake = wifi_wake_state(node);
+            }
         }
     }
     out->present = io.present;
@@ -168,6 +218,11 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
         put_str(dst, cap, &pos,
                 (info->en_level == 0xFFU) ? "wifi: no sdio device (en H/L both tried)"
                                           : "wifi: no sdio device");
+        /* 唤醒脚结论：hz=没人驱动（没贴/没电），hi/lo=模组在驱动这根线（ROM 活了） */
+        put_str(dst, cap, &pos,
+                (info->wake == 1U) ? " wake=hz"
+                                   : (info->wake == 2U ? " wake=hi"
+                                                       : (info->wake == 3U ? " wake=lo" : "")));
         return;
     }
     put_str(dst, cap, &pos, "wifi: io rca=");    put_hex(dst, cap, &pos, info->rca, 4U);

@@ -24,6 +24,7 @@ typedef struct {
     uint8_t node_disabled;/* 1 = 节点 status 是 disabled（工程决定，不是硬件结论） */
     uint8_t present;      /* 1 = 线上有 SDIO 器件应答 CMD5 */
     uint8_t en_level;     /* 探测成功时的 WIFI_EN 电平：1 高 / 0 低 / 0xFF 两极性都无 */
+    uint8_t wake;         /* WL_HOST_WAKE(PA0) 无表探针：0 未知 / 1 高阻 / 2 被拉高 / 3 被拉低 */
     uint8_t cc[8];        /* CCCR 0x00..0x07 原样 */
     uint16_t rca;         /* CMD3 拿到的相对地址 */
     uint32_t ocr;         /* CMD5 的 OCR（bit31 = 上电就绪） */

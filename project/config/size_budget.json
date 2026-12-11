@@ -43,11 +43,17 @@
     "第三十四轮（WiFi AP6181 的 SDIO 枚举 + 以太网之后的小修）：text 175104/162816 →",
     " 176128/163840（+1 KB）。新增 bsl_wifi.c（DTB 节点 + 结果文本）与 bsl_sd.c 的",
     " io_probe（CMD0/5/3/7 + CMD52 读 CCCR/CIS 指针 + 页尾归还总线），实测 +1232 B；",
-    " bss 不变（结果结构落在 fml_core_init 的栈上）。1 MB flash 上不到 18%。"
+    " bss 不变（结果结构落在 fml_core_init 的栈上）。1 MB flash 上不到 18%。",
+    "第三十五轮（WiFi 唤醒脚无表探针）：text 176128/163840 → 176640/164352（+512 B）。",
+    " WL_HOST_WAKE 与 key1 共用 PA0，模组有没有电、有没有贴，软件侧只有这根线可问：",
+    " 下拉读一次、上拉读一次，读数变了说明线上有驱动源（模组 ROM 活了），",
+    " 读数不变说明没人驱动（没贴/没电）。实测 text +300 B（wifi_wake_state + 文本后缀），",
+    " 原来的 48 B 余量不够，抬 512 B；bss/dtb 不变。1 MB flash 上仍不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 176128, "data": 768, "bss": 16640 },
-    "user": { "text": 163840, "data": 768, "bss": 16640 }
+    "userdebug": { "text": 176640, "data": 768, "bss": 16640 },
+    "user": { "text": 164352, "data": 768, "bss": 16640 }
   },
   "dtb": 86016
 }
+
