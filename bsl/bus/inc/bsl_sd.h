@@ -65,6 +65,11 @@ typedef struct {
     uint8_t chip_rev;     /* 同寄存器里的版本号 */
     uint8_t alp;          /* ALP_AVAIL 是否等到（固件下载要吃 ALP 时钟） */
     uint8_t clk;          /* CHIPCLKCSR 原样回读，看是哪一位没起来 */
+    uint8_t blk;          /* CMD53 块读 64 B 读回的 chip id 对上了 */
+    uint8_t bsz;          /* 功能 1 块长写进去了 */
+    int8_t brc;           /* 块读返回码（负数 = 失败点） */
+    uint16_t w0;          /* 块读回来的头两个字节 */
+    uint8_t ht;           /* HT（PLL）时钟起来了，块传才有数 */
 } bsl_sd_io_info_t;
 
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），
@@ -73,5 +78,9 @@ typedef struct {
  * 内存卡在位时它照样能跑：SD 记忆卡本来就不应答 CMD5。
  * 返回 0 = 探测完成（out->present 说明有没有器件）；负值 = 总线/超时故障。 */
 int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out);
+/* SDIO 功能 n 的块模式数据读写（CMD53），bytes 只支持 64 与 512。 */
+int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
+                              void *buf, uint32_t blocks, uint32_t bytes);
+
 
 #endif /* BSL_SD_H */

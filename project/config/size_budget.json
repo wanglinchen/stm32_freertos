@@ -54,6 +54,10 @@
     "  超时=线上没人应答；CRC 错=有人回了但校验不过（走线/上拉/时钟）。",
     "  在 io_probe 里读 SDIO_STA 的 CTIMEOUT/CCRCFAIL 分别上报，实测 +88 B text，",
     "  原来的 16 B 余量不够，抬 512 B；bss/dtb 不变。1 MB flash 上仍不到 18%。",
+    "第三十九轮（WiFi CMD53 块传 + HT 时钟请求）：text 178176/165888 → 179200/166912（+1 KB）。",
+    " 新增 CMD53 块读/块写原语（F1 块长走 CCCR 0x110/0x111，DCTRL 用 DBLOCKSIZE 指数），",
+    " 再加 HT(PLL) 请求与 CHIPCLKCSR 轮询、块读验证与 brc/w0/bsz 诊断字段，实测 +696 B。",
+    " 诊断字段是为了把“读回 0”拆成“没发出去 / 发了没数据 / 数据不对”，不下诊断就得猜。",
     "第三十八轮（WiFi 背板窗口 + ALP 时钟请求）：text 177664/165376 → 178176/165888（+512 B）。",
     " 在枚举之后把功能 1 打开、SB 三字节窗口设到 ChipCommon 基址 0x18000000、",
     " 从 F1 偏移 0x8000 连读 4 字节取 chip id（实测 0xA962，与 CIS 器件号互证），",
@@ -64,7 +68,7 @@
     "  再加 PB13 输出后的 IDR 回读与 wake 探针字段，实测 +248 B。1 MB flash 上仍不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 178176, "data": 768, "bss": 16640 },
+    "userdebug": { "text": 179200, "data": 768, "bss": 16640 },
     "user": { "text": 165376, "data": 768, "bss": 16640 }
   },
   "dtb": 86016

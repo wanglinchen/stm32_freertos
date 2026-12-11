@@ -42,6 +42,11 @@ typedef struct {
     uint16_t chip_id;     /* ChipCommon chip id（43362 = 0xA962） */
     uint8_t alp;          /* ALP 时钟就绪 */
     uint8_t clk;          /* CHIPCLKCSR 原样 */
+    uint8_t blk;          /* CMD53 块读验证通过 */
+    uint8_t bsz;          /* 功能 1 块长已写入 */
+    int8_t brc;           /* 块读返回码 */
+    uint16_t w0;          /* 块读回的头两字节 */
+    uint8_t ht;           /* HT 时钟就绪 */
 } bsl_wifi_info_t;
 
 /* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，

@@ -492,6 +492,87 @@ static int sd_io52(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr, int wr,
     return (int)sd_cmd(d, 52U, arg, 1U, 1, resp);
 }
 
+/* 给功能 1/2 设块长。CCCR 里每个功能的 FBR 都在 0x100 段：
+ * 功能 1 的块长寄存器在 0x110/0x111，功能 2 在 0x210/0x211（低字节先写）。 */
+static int sd_io_blk_size(struct bsl_sd_dev *d, uint8_t fn, uint8_t bytes,
+                          uint32_t *resp)
+{
+    uint32_t base = (fn == 1U) ? 0x110U : 0x210U;
+
+    if (sd_io52(d, 0U, base, 1, bytes, resp) != 0) {
+        return -1;
+    }
+    return sd_io52(d, 0U, base + 1U, 1, 0U, resp);
+}
+
+/* CMD53：多字节/块模式的数据读写，固件下载就走这条路。
+ * 参数：bit31 写标志，bit30:28 功能号，bit27 块模式，bit26 地址递增，
+ *       bit25:9 起始地址，bit8:0 块数（块模式）。
+ * DCTRL 的 DBLOCKSIZE（bit13:4）按 SDIO 规范写"字节数的二进制位数"：
+ * 64 B = 6、512 B = 9 —— 和 SD 卡那条路径上写 9 是同一个字段。
+ * dir_wr=1 写（主机→卡），0 读（卡→主机）。 */
+static int sd_cmd53_start(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr,
+                          int dir_wr, uint32_t blocks, uint32_t bytes)
+{
+    uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | (1U << 27) | (1U << 26) |
+                   ((addr & 0x1FFFFU) << 9) | (blocks & 0x1FFU);
+    uint32_t dctrl;
+
+    if (dir_wr != 0) {
+        arg |= 0x80000000U;
+    }
+    d->regs->DTIMER = 0xFFFFFFFFU;
+    d->regs->DLEN = blocks * bytes;
+    dctrl = (bytes == 64U) ? (6U << 4) : (9U << 4);
+    if (dir_wr == 0) {
+        dctrl |= SDIO_DCTRL_DTDIR;
+    }
+    d->regs->DCTRL = dctrl | SDIO_DCTRL_DTEN;
+    return (int)sd_cmd(d, 53U, arg, 1U, 1, NULL);
+}
+
+int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
+                              void *buf, uint32_t blocks, uint32_t bytes)
+{
+    struct bsl_sd_dev *d = self;
+    uint32_t *out = (uint32_t *)buf;
+    uint32_t words, got = 0U;
+    bsl_err_t rc;
+
+    if (d == 0 || buf == 0 || blocks == 0U || (bytes != 64U && bytes != 512U)) {
+        return (int)BSL_ERR_INVAL;
+    }
+    rc = (bsl_err_t)sd_cmd53_start(d, fn, addr, 0, blocks, bytes);
+    if (rc != BSL_OK) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+        g_bsl_last_error = rc;
+        return (int)rc;
+    }
+    words = (blocks * bytes) / 4U;
+    while (got < words) {
+        if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
+                             SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U) {
+            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+            g_bsl_last_error = BSL_ERR_SD_DATA;
+            return (int)BSL_ERR_SD_DATA;
+        }
+        if ((d->regs->STA & SDIO_STA_RXDAVL) != 0U) {
+            out[got] = d->regs->FIFO;
+            got++;
+        }
+    }
+    if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+        g_bsl_last_error = BSL_ERR_SD_DATA;
+        return (int)BSL_ERR_SD_DATA;
+    }
+    if (blocks > 1U) {
+        (void)sd_cmd(d, 12U, 0U, 0U, 0, NULL);
+    }
+    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+    return (int)BSL_OK;
+}
+
 int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
 {
     struct bsl_sd_dev *d = self;
@@ -520,6 +601,12 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
     out->chip_id = 0U;
     out->chip_rev = 0U;
     out->alp = 0U;
+    out->clk = 0U;
+    out->blk = 0U;
+    out->bsz = 0U;
+    out->brc = 0;
+    out->w0 = 0U;
+    out->ht = 0U;
     out->rca = 0U;
     out->ocr = 0U;
     out->cis_ptr = 0U;
@@ -700,6 +787,48 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                     bsl_i2c_delay_us(1000U);
                 }
                 out->clk = (uint8_t)(resp[0] & 0xFFU);
+
+            /* CMD53 块读验证：功能 1 块长设 64 B，从窗口 0x8000 读回 64 B，
+             * 前两字节应是 chip id 的低字节（0xA962 → 62 a9，小端）。
+             * 这条通了才算"块传数据通路"可用 —— 固件就是按块写进去的。 */
+            /* 块传要 HT 时钟：CMD52 的单字节访问在 ALP 下就够，但 F1 的 FIFO/DMA
+             * 通路是 SDIO 核自己的时序，必须等 PLL（HT）起来。所以先请求 0x10，
+             * 等 CHIPCLKCSR 的 0x80 置位，再谈块读写 —— 这一步在 Linux 里就是
+             * brcmf_sdio_htclk()，固件下载前必做。 */
+            if (sd_io52(d, 1U, 0x1000EU, 1,
+                         (uint8_t)((out->clk | 0x20U | 0x10U) & 0xFFU), resp) == 0) {
+                for (k = 0U; k < 300U; k++) {
+                    if (sd_io52(d, 1U, 0x1000EU, 0, 0U, resp) != 0) {
+                        break;
+                    }
+                    if ((resp[0] & 0x80U) != 0U) {
+                        out->ht = 1U;
+                        break;
+                    }
+                    bsl_i2c_delay_us(1000U);
+                }
+                out->clk = (uint8_t)(resp[0] & 0xFFU);
+            }
+
+            if (sd_io_blk_size(d, 1U, 64U, resp) == 0) {
+                uint32_t blk[16];
+                unsigned b;
+                int brc;
+
+                out->bsz = 1U;
+                for (b = 0U; b < 16U; b++) {
+                    blk[b] = 0U;
+                }
+                brc = bsl_sd_handle_io_blk_read(self, 1U, 0x8000U, blk, 1U, 64U);
+                out->brc = (int8_t)brc;
+                out->w0 = (uint16_t)(blk[0] & 0xFFFFU);
+                if (brc == 0 &&
+                    (uint8_t)(blk[0] & 0xFFU) == (uint8_t)(out->chip_id & 0xFFU) &&
+                    (uint8_t)((blk[0] >> 8) & 0xFFU) ==
+                        (uint8_t)((out->chip_id >> 8) & 0xFFU)) {
+                    out->blk = 1U;
+                }
+            }
             }
         }
     }
