@@ -59,6 +59,8 @@ struct bsl_eth_dev {
     uint16_t id1;
     uint16_t id2;
     uint32_t mdio_errors;
+    int8_t lp_rc;         /* MAC 环回结果：0 = 过，负值见 ETH_LP_ERR_* */
+    uint16_t lp_rx_len;   /* 环回收到的帧长 */
 };
 
 static struct bsl_eth_dev s_dev;
@@ -302,6 +304,21 @@ static void put_str(char *dst, unsigned cap, unsigned *pos, const char *s)
     dst[*pos] = '\0';
 }
 
+static void put_u32(char *dst, unsigned cap, unsigned *pos, uint32_t v)
+{
+    char tmp[12];
+    unsigned n = 0U;
+
+    do {
+        tmp[n++] = (char)('0' + (v % 10U));
+        v /= 10U;
+    } while (v != 0U && n < sizeof(tmp));
+    while (n > 0U && *pos + 1U < cap) {
+        dst[(*pos)++] = tmp[--n];
+    }
+    dst[*pos] = '\0';
+}
+
 void bsl_eth_handle_id_text(bsl_eth_handle_t self, char *dst, unsigned cap)
 {
     unsigned pos = 0U;
@@ -391,4 +408,181 @@ uint32_t bsl_eth_mdio_errors(bsl_eth_handle_t self)
         return 0U;
     }
     return self->mdio_errors;
+}
+
+/* ---- MAC 内部环回（ETH_MACCR.LM）：不用网线、不用 PHY 应答 ----
+ *
+ * 原理：LM=1 时 MAC 把 TX 数据直接转进自己的 RX（不经过 RMII 引脚），
+ * 帧仍然走真正的 DMA 描述符环、真正的帧装配/CRC/过滤。所以它能证明
+ * "ETHMAC 时钟在跑、描述符与 DMA 能收能发、帧长与内容逐字节对得上"，
+ * 唯一证不到的是板外那一段（RMII 走线 + PHY + 变压器 + RJ45）。
+ *
+ * 前提：RMII 的 50 MHz REFCLK 必须已从 PHY 的 REFCLKO 进到 PA1，
+ * MAC 的 TX/RX 时钟域全靠它。板上有 REFCLK（V267 实测），所以这里能跑；
+ * 若 REFCLK 没来，DMASR 的 TS/RS 永远不置位，函数返回 -1，这本身就是结论。
+ *
+ * 描述符与缓冲放 .bss（4 B 对齐）：F4 的 DMA 要求 4 B 对齐，不需要 cache 维护。
+ */
+
+typedef struct {
+    volatile uint32_t status;
+    uint32_t ctrl;
+    uint32_t addr;
+    uint32_t next;
+} eth_desc_t;
+
+static eth_desc_t s_lp_tx_desc __attribute__((aligned(4)));
+static eth_desc_t s_lp_rx_desc __attribute__((aligned(4)));
+static uint8_t s_lp_tx[64] __attribute__((aligned(4)));
+static uint8_t s_lp_rx[80] __attribute__((aligned(4)));
+
+#define ETH_LP_LEN 64U
+#define ETH_DESC_OWN 0x80000000UL
+#define ETH_TDES0_FS_LS 0x30000000UL
+#define ETH_LP_DMASR_TS 0x00000001UL
+#define ETH_LP_DMASR_RS 0x00000040UL
+#define ETH_RDES0_ES 0x00008000UL
+#define ETH_DMAOMR_START 0x00002002UL /* ST | SR */
+
+#define ETH_LP_ERR_CLOCK (-1)
+#define ETH_LP_ERR_RX (-2)
+#define ETH_LP_ERR_LEN (-3)
+#define ETH_LP_ERR_DATA (-4)
+#define ETH_LP_ERR_DMA (-5)
+
+int bsl_eth_handle_mac_loopback(bsl_eth_handle_t self)
+{
+    uint32_t guard;
+    uint32_t i;
+    uint32_t st;
+    uint32_t fl;
+    int rc = 0;
+
+    if (self == 0 || s_mac == 0) {
+        return (int)BSL_ERR_ETH_NOT_READY;
+    }
+    self->lp_rc = 0;
+    self->lp_rx_len = 0U;
+
+    /* DMA 软复位：上一次跑固件如果留着半截描述符，必须先清干净。
+     * 注意：这颗片子的 DMABMR.SR 在没有 RMII 时钟/未选 RMII 时可能一直不清，
+     * 所以复位超时只记 -5、不中断——后面看 TS/RS 有没有推进才是真结论。 */
+    s_mac->DMABMR |= 1U;
+    guard = 20000U;
+    while ((s_mac->DMABMR & 1U) != 0U) {
+        if (guard-- == 0U) {
+            break;
+        }
+    }
+    s_mac->DMAOMR = 0U;
+    s_mac->DMASR = 0xFFFFFFFFU;
+
+    /* RMII 选择：SYSCFG_PMC bit23 = 1。不选的话 MAC 走 MII 时钟域（TX/RX 时钟
+     * 来自 MII 引脚而不是 PA1 的 50 MHz REFCLK），DMA 一步都不会动。 */
+    SYSCFG->PMC |= 0x00800000UL;
+
+    /* MAC：接收/发送开、全双工、100M（RMII 下 FES 无实际意义，写 1 与 HAL 一致）、
+     * LM = 内部环回；FFR 的 RA = 收全部帧，免得被测帧的 MAC 地址不匹配。 */
+    s_mac->MACCR = (1U << 2) | (1U << 3) | (1U << 11) | (1U << 12) | (1U << 14);
+    s_mac->MACFFR = 0x80000000UL;
+
+    for (i = 0U; i < ETH_LP_LEN; i++) {
+        /* 前 6 B 是目的 MAC，后面是递增图案：内容若被 DMA 写坏，逐字节比对能抓。 */
+        s_lp_tx[i] = (uint8_t)((i < 6U) ? (0xA0U + i) : (uint8_t)i);
+        s_lp_rx[i] = 0U;
+    }
+    s_lp_rx[64] = 0x5AU; /* 越界哨兵：帧长若被写成 >64，这个字节会被覆盖 */
+    s_lp_rx[79] = 0x5AU;
+
+    s_lp_tx_desc.ctrl = 0U;
+    s_lp_tx_desc.addr = (uint32_t)(uintptr_t)s_lp_tx;
+    s_lp_tx_desc.next = 0U;
+    s_lp_tx_desc.status = ETH_DESC_OWN | ETH_TDES0_FS_LS | ETH_LP_LEN;
+
+    s_lp_rx_desc.ctrl = sizeof(s_lp_rx); /* RBS1 = 缓冲长度 */
+    s_lp_rx_desc.addr = (uint32_t)(uintptr_t)s_lp_rx;
+    s_lp_rx_desc.next = 0U;
+    s_lp_rx_desc.status = ETH_DESC_OWN;
+
+    s_mac->DMATDLAR = (uint32_t)(uintptr_t)&s_lp_tx_desc;
+    s_mac->DMARDLAR = (uint32_t)(uintptr_t)&s_lp_rx_desc;
+    s_mac->DMAOMR = ETH_DMAOMR_START;
+
+    guard = 200000U;
+    while (((s_mac->DMASR & ETH_LP_DMASR_TS) == 0U) ||
+           ((s_mac->DMASR & ETH_LP_DMASR_RS) == 0U)) {
+        if (guard-- == 0U) {
+            break;
+        }
+    }
+    st = s_mac->DMASR;
+
+    s_mac->DMAOMR = 0U;
+    s_mac->DMASR = 0xFFFFFFFFU;
+    s_mac->MACCR = 0U;
+    s_mac->MACFFR = 0U;
+
+    if ((st & ETH_LP_DMASR_TS) == 0U) {
+        rc = ETH_LP_ERR_CLOCK; /* DMA 一动没动：REFCLK 没来或 MAC 没起来 */
+    } else if ((s_lp_rx_desc.status & ETH_DESC_OWN) != 0U) {
+        rc = ETH_LP_ERR_RX; /* 发了但没收到 */
+    } else if ((s_lp_rx_desc.status & ETH_RDES0_ES) != 0U) {
+        rc = ETH_LP_ERR_DATA; /* 帧有错（CRC/长度/溢出），ES 汇总位 */
+    } else {
+        fl = (s_lp_rx_desc.status >> 16) & 0x3FFFU;
+        self->lp_rx_len = fl;
+        if (fl != ETH_LP_LEN) {
+            rc = ETH_LP_ERR_LEN;
+        } else {
+            for (i = 0U; i < ETH_LP_LEN; i++) {
+                if (s_lp_rx[i] != s_lp_tx[i]) {
+                    rc = ETH_LP_ERR_DATA;
+                    break;
+                }
+            }
+            if (s_lp_rx[64] != 0x5AU) {
+                rc = ETH_LP_ERR_LEN; /* 写穿缓冲 */
+            }
+        }
+    }
+    s_lp_rx_desc.status = 0U;
+    self->lp_rc = rc;
+    return rc;
+}
+
+void bsl_eth_loopback_text(bsl_eth_handle_t self, char *dst, unsigned cap)
+{
+    unsigned pos = 0U;
+
+    if (dst == 0 || cap == 0U) {
+        return;
+    }
+    dst[0] = '\0';
+    if (self == 0) {
+        return;
+    }
+    if (self->lp_rc == 0) {
+        put_str(dst, cap, &pos, "pass(");
+        put_u32(dst, cap, &pos, self->lp_rx_len);
+        put_str(dst, cap, &pos, "B)");
+        return;
+    }
+    put_str(dst, cap, &pos, "fail:");
+    switch (self->lp_rc) {
+    case ETH_LP_ERR_CLOCK:
+        put_str(dst, cap, &pos, "no-dma-clock");
+        break;
+    case ETH_LP_ERR_RX:
+        put_str(dst, cap, &pos, "rx-none");
+        break;
+    case ETH_LP_ERR_LEN:
+        put_str(dst, cap, &pos, "len");
+        break;
+    case ETH_LP_ERR_DATA:
+        put_str(dst, cap, &pos, "data");
+        break;
+    default:
+        put_str(dst, cap, &pos, "dma");
+        break;
+    }
 }

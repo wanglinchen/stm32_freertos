@@ -131,12 +131,20 @@ static int fml_eth_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
     case 4: /* selftest：每次读都重判一次 ID（PHY 掉电会变回 0） */
         return fml_vfs_util_u32(buf, cap, (uint32_t)fml_eth_selftest());
 
-    case 5: /* stats：SMI 超时/无应答累计 */
-        rc = fml_eth_dev_init(self);
-        if (rc != (int)BSL_OK) {
-            return fml_vfs_util_text(buf, cap, "absent");
-        }
-        return fml_vfs_util_u32(buf, cap, bsl_eth_mdio_errors(self->bsl));
+    case 5: { /* stats：SMI 超时/无应答累计 + MAC 内部环回结论
+               * 即使 PHY 不在也照样跑环回：这是"没有网线能不能验到东西"的答案。 */
+        char lp[24];
+        char num[12];
+
+        (void)fml_eth_dev_init(self);
+        (void)bsl_eth_handle_mac_loopback(self->bsl);
+        bsl_eth_loopback_text(self->bsl, lp, sizeof(lp));
+        (void)fml_vfs_util_text(buf, cap, "mdio_errors=");
+        (void)fml_vfs_util_u32(num, sizeof(num), bsl_eth_mdio_errors(self->bsl));
+        (void)fml_vfs_util_append(buf, cap, num);
+        (void)fml_vfs_util_append(buf, cap, " lp=");
+        return fml_vfs_util_append(buf, cap, lp);
+    }
 
     case 6: /* label：DTB 给的名字，证明找对了节点 */
         rc = fml_eth_dev_init(self);
@@ -220,8 +228,17 @@ int fml_eth_selftest(void)
 
     rc = fml_eth_dev_init(self);
     if (rc != (int)BSL_OK) {
+        int lp;
+
         fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, eth_err_text(rc));
-        /* PHY 不在板是硬件事实（没贴件 / 供电 / strap 地址），不记成启动故障。 */
+        /* PHY 不在板是硬件事实（没贴件 / 供电 / strap 地址），不记成启动故障。
+         * 但 MAC 侧仍可自证：内部环回把帧从 TX 折回 RX，不需要网线也不需要 PHY。
+         * 具体失败原因（无 DMA 时钟 / 收不到 / 长度 / 内容）读 /dev/eth/stats。 */
+        lp = bsl_eth_handle_mac_loopback(self->bsl);
+        fml_log_mod_puts((lp == 0) ? FML_LOG_LEVEL_INFO : FML_LOG_LEVEL_ERROR,
+                         FML_LOG_SUB_COMM,
+                         (lp == 0) ? "mac loopback pass, 64B tx->rx ok"
+                                   : "mac loopback fail, see /dev/eth/stats");
         g_bsl_last_error = BSL_OK;
         return 0;
     }

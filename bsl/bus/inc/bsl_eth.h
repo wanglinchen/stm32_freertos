@@ -48,4 +48,17 @@ int bsl_eth_handle_self_test(bsl_eth_handle_t self);
 /* SMI 读写失败的累计次数（超时/无应答），给 /dev/eth/stats 用。 */
 uint32_t bsl_eth_mdio_errors(bsl_eth_handle_t self);
 
+/* MAC 内部环回自检（ETH_MACCR.LM = 1）：帧走真实 DMA 描述符 + 真实帧装配，
+ * 但在 MAC 内部把 TX 直接折回 RX，不经过 RMII 引脚。因此它不需要网线、
+ * 不需要 PHY 应答，用来证明「ETHMAC 时钟在跑、描述符环能发能收、帧长与内容
+ * 逐字节对得上」。板外那一段（RMII 走线 + PHY + 变压器 + RJ45）它证不到。
+ * 返回 0 = 通过；-1 = DMASR.TS 没置位（REFCLK 没来 / MAC 没起来）；
+ * -2 = 发了没收到；-3 = 帧长不符或写穿缓冲；-4 = 帧有错或内容不符；
+ * -5 = DMA 软复位超时。不依赖 PHY 是否在，可在 init 失败后再调。 */
+int bsl_eth_handle_mac_loopback(bsl_eth_handle_t self);
+
+/* 上一次环回结果文本："pass(64B)" / "fail:no-dma-clock" / "fail:rx-none" /
+ * "fail:len" / "fail:data" / "fail:dma"。 */
+void bsl_eth_loopback_text(bsl_eth_handle_t self, char *dst, unsigned cap);
+
 #endif /* BSL_ETH_H */

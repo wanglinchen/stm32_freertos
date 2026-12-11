@@ -34,11 +34,16 @@
     " 引脚组解析 + 坏块标记）实测 1540 B text，加 geometry 结构 32 B bss；",
     " 先前两处余量（text 32 B、bss 8 B）都不够，硬凑只能砍字符串。",
     " 这颗片子与 SDRAM 共用整条 FMC 总线，本板不会跑起来（status 一直 disabled），",
-    " 代码是为换板/改跳线后留的实现，代价是常驻 1.5 KB；换板真启用时先删 SDRAM 节点再谈。"
+    " 代码是为换板/改跳线后留的实现，代价是常驻 1.5 KB；换板真启用时先删 SDRAM 节点再谈。",
+    "第三十三轮（以太网 MAC 内部环回自检）：text 174080/161792 → 175104/162816（+1 KB）。",
+    " 板上没有 RJ45/网线口，PHY 的 MDIO 又全 0xFFFF，唯一能自证的是 MAC+DMA 通路：",
+    " ETH_MACCR.LM=1 把 TX 折回 RX，仍走真实描述符环与帧装配，实测 text +936 B",
+    " （bsl 环回 + fml 一条启动日志 + /dev/eth/stats 扩成 mdio_errors + lp），bss +176 B",
+    " （两个描述符 + 64 B 发送缓冲 + 80 B 接收缓冲）。1 MB flash 上仍不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 174080, "data": 768, "bss": 16640 },
-    "user": { "text": 161792, "data": 768, "bss": 16640 }
+    "userdebug": { "text": 175104, "data": 768, "bss": 16640 },
+    "user": { "text": 162816, "data": 768, "bss": 16640 }
   },
   "dtb": 86016
 }
