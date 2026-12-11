@@ -366,9 +366,14 @@
      * PD4/PD5 = NAND 的 ALE/CLE 又占着 USART2 的 TX/RX，PB13 R/B 与 WIFI_EN 同脚）。
      * 【互斥选择：SDRAM 胜】板载 32 MB 运行内存是本工程 CCM 不够用时的唯一扩内存路径，
      * 而 NAND 只当"第二个大容量存储"，SD 卡（8 GB，已验证）已经覆盖这个用途。
-     * 恢复办法：把上面 sdram 节点改 status = "disabled"，本节点改 "okay"，
-     * 并补 bsl_nand.c（FMC 时序 PMEM/PATT + ECC + 坏块表）——驱动尚未落地，
-     * 所以本节点即便改 okay 也只会返回 absent。 */
+     * 【驱动现状】bsl_nand.c 已落地（FMC Bank3 PCR3/SR3/PMEM3/PATT3 时序、命令/地址/
+     * 数据三窗口、读页 + 硬件 ECC 回读、写页、擦块、出厂坏块标记、读 ID），但本节点
+     * 一直 disabled，所以 bsl_nand_probe() 只读 DTB 就返回 BSL_ERR_NAND_NODE，绝不碰
+     * FMC 寄存器——与 SDRAM 共用总线，乱配会当场打断运行内存。
+     * 真要启用（换板或改跳线后）：① sdram 节点改 "disabled"；② 本节点改 "okay"；
+     * ③ 补 data-gpios(8)/cle/ale/ce/re/we 共 6 组 <&port pin flags>，缺一组就返回
+     * BSL_ERR_NAND_PINS（宁可拒绝，不猜引脚）；④ 主区 2 KB 页缓冲要外部给
+     * （bsl_nand_selftest 的 page_buf），别落 .bss。 */
     nand: nand@80000000 {
         compatible = "micron,w29n01";
         status = "disabled";

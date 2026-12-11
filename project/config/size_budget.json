@@ -28,11 +28,17 @@
     " 加上 fml_node_t 与背光引脚遮蔽，实测 652 B，抬到 768 才够下一颗驱动。",
     "第三十一轮（删 LCD 驱动）：屏调不出来，按用户要求把 LTDC 驱动与 /dev/lcd 整块删掉，",
     " text 与 dtb 都回落（实测读数见 build.py status）。上限**不回收**：还留着给",
-    " DCMI/触摸这类同样 4-6 KB 的大件，回收再抬等于每颗驱动改一次闸门。"
+    " DCMI/触摸这类同样 4-6 KB 的大件，回收再抬等于每颗驱动改一次闸门。",
+    "第三十二轮（NAND 驱动落地，DTS 仍 disabled）：text 172032/159744 → 174080/161792（+2 KB），",
+    " bss 16384 → 16640。bsl_nand.c（FMC PCR3/SR3/PMEM3/PATT3 + 命令/地址/数据窗口 +",
+    " 引脚组解析 + 坏块标记）实测 1540 B text，加 geometry 结构 32 B bss；",
+    " 先前两处余量（text 32 B、bss 8 B）都不够，硬凑只能砍字符串。",
+    " 这颗片子与 SDRAM 共用整条 FMC 总线，本板不会跑起来（status 一直 disabled），",
+    " 代码是为换板/改跳线后留的实现，代价是常驻 1.5 KB；换板真启用时先删 SDRAM 节点再谈。"
   ],
   "variants": {
-    "userdebug": { "text": 172032, "data": 768, "bss": 16384 },
-    "user": { "text": 159744, "data": 768, "bss": 16384 }
+    "userdebug": { "text": 174080, "data": 768, "bss": 16640 },
+    "user": { "text": 161792, "data": 768, "bss": 16640 }
   },
   "dtb": 86016
 }

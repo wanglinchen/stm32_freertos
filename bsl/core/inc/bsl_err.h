@@ -110,6 +110,15 @@ typedef enum {
      * 免得以后翻日志时旧记录里的 -89..-94 撞上新含义。 */
 
     BSL_ERR_RS232_DISABLED = -95, /* DTS status="disabled"：PC7 让给液晶 G6 */
+
+    /* NAND（W29N01，FMC Bank3）。本板 dts 里 status="disabled"（与 SDRAM
+     * 共用整条 FMC 数据/地址总线），驱动只做到"节点 okay 才碰 FMC"。 */
+    BSL_ERR_NAND_NODE = -96,      /* nand 节点缺失，或 status 非 okay */
+    BSL_ERR_NAND_PINS = -97,      /* DTB 没给全 data/cle/ale/ce/re/we 引脚组 */
+    BSL_ERR_NAND_ID = -98,        /* Read ID 厂商码不是 0x2C：片子没接上或 ALE/CLE 反 */
+    BSL_ERR_NAND_TIMEOUT = -99,   /* 状态字 bit6 一直不就绪：R/B 没回来 */
+    BSL_ERR_NAND_PROGRAM = -100,  /* 擦/写结束状态 bit0=1：该块已坏或页未擦除 */
+    BSL_ERR_NAND_NOT_READY = -101,/* 未 init 就读写 */
 } bsl_err_t;
 
 #endif

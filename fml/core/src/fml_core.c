@@ -12,6 +12,7 @@
 #include "bsl_core.h"
 #include "bsl_clock.h"
 #include "bsl_dts.h"
+#include "bsl_nand.h"
 
 #include "fml_vfs_util.h"
 
@@ -154,6 +155,10 @@ int fml_core_init(void)
         fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE,
                          "reserved(disabled): nand wifi lcd camera mag");
     }
+    /* NAND：节点 disabled 时 probe 只读 DTB 立刻返回，不碰 FMC（碰了会打断
+     * SDRAM 的同一组 DQ）。这里留一次调用是为了驱动符号不被 gc 掉，将来改
+     * 成 okay 才真正走寄存器路径。 */
+    (void)bsl_nand_selftest(0, 0);
     /* 所有 /dev 节点都在构造函数里注册，走到这里已经注册完。注册失败意味着
      * 有设备不会出现在 ls /dev 里；把这件事抬到 g_boot_stage=6，别让它只表现
      * 为“少一行输出”。 */
