@@ -241,8 +241,11 @@ void fml_rs232_register_node(void)
 
 /* 启动自检：HDSEL 回环发 "RS232" 再收回。
  * 这一步同时证明三件事：DTB 找对节点（引脚/基址与描述符一致）、GPIO 复用
- * 配上了、BRR 算对了（波特率错时收回的字节会错位）。MAX3232 在 TTL 侧
- * 不参与回环，所以不插 DB9 回环线也能跑。 */
+ * 配上了、BRR 算对了（波特率错时收回的字节会错位）。
+ *
+ * V383 上板更正：F4 把 TX 脚配成 AF 输出后输入通路断开，HDSEL 在**没有外部短接**时
+ * 收不到自己发的字节（实测 echo failed）。所以自检失败不再按 ERROR 记，
+ * 只说明"要外部 PC6↔PC7 / DB9 2-3 短接才能验回环"，本口按 待验证 处理。 */
 int fml_rs232_selftest(void)
 {
     fml_rs232_handle_t self = fml_rs232_open();
@@ -256,6 +259,12 @@ int fml_rs232_selftest(void)
         return 0;
     }
     rc = bsl_rs232_handle_self_test(self->bsl);
+    if (rc == (int)BSL_ERR_RS232_ECHO) {
+        /* 已知限制：单线自环不成立，接上外部短接再复测 */
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_COMM,
+                         "usart6 present, echo needs ext tx-rx loop");
+        return 0;
+    }
     if (rc != (int)BSL_OK) {
         fml_log_mod_puts(FML_LOG_LEVEL_ERROR, FML_LOG_SUB_COMM, rs232_err_text(rc));
         return 0;

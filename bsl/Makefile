@@ -171,6 +171,15 @@ endif
 ifeq ($(CONFIG_BSL),y)
 ifeq ($(CONFIG_BSL_CORE),y)
 ifeq ($(CONFIG_BSL_CORE_SRC),y)
+ifeq ($(CONFIG_BSL_CORE_SRC_BSL_DTS),y)
+ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_dts.o
+endif
+endif
+endif
+endif
+ifeq ($(CONFIG_BSL),y)
+ifeq ($(CONFIG_BSL_CORE),y)
+ifeq ($(CONFIG_BSL_CORE_SRC),y)
 ifeq ($(CONFIG_BSL_CORE_SRC_BSL_FDT),y)
 ARCHIVE_OBJS += $(BUILD_DIR)/bsl/core/src/bsl_fdt.o
 endif

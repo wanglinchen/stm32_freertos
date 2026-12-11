@@ -120,6 +120,16 @@
             bus-index = <0>;
         };
 
+        /* 三轴磁力计 HMC5883L：地址与上面的 AP3216C 撞在同一个 0x1E
+         * （HMC5883L 的 I2C 地址固定 0x1E，不可改），一条 I2C1 上只能挂一颗。
+         * 板上实测 /dev/i2c/scan 命中的 0x1E 是 AP3216C（0x0A..0x0C 拼不出 "H43"），
+         * 所以本板按 AP3216C 在场，HMC5883L 以独立节点按 status = "disabled" 挂档
+         * （不放在 i2c 之下：i2c 子节点必须带 reg，而 0x1E 已被 ap3216c 占用，
+         * 再写 reg = <0x1E> dtc 会报 duplicate unit-address）。
+         * bsl_hmc5883l / fml_mag 保留可用，换贴 HMC 的板子时把两个节点的 status 对调，
+         * 并把本节点移回 i2c 下、补 reg = <0x1E>。
+         * 备注：本轮复核把它从「待修复」改判「未实现（本板未贴件）」——ID 拼不出来
+         * 不是驱动缺陷，是器件不在。 */
         /* 音频编解码 WM8978：同一条 I2C1，从机 0x1A。
          * 这颗 2-wire 控制口**只写不可读**（datasheet：can be written to only and cannot
          * be read back），驱动靠"定死地址 0x1A + 写事务被 ACK"判在位；
@@ -135,6 +145,22 @@
         compatible = "brd,gpio-beep";
         gpios = <&gpioi 11 0>;
         label = "BEEP_PI11";
+    };
+
+    /* 三轴磁力计 HMC5883L 占位（根节点下的独立节点，不放进 i2c 之下：
+     * i2c 子节点必须带 reg，而它固定的 0x1E 已被 ap3216c@1e 占用，
+     * 重复单元地址 dtc 会报 duplicate unit-address）。
+     * 板上实测 /dev/i2c/scan 命中的 0x1E 是 AP3216C（0x0A..0x0C 拼不出 "H43"），
+     * 所以本板 HMC5883L status = "disabled"：bsl_hmc5883l / fml_mag 代码保留，
+     * 换贴 HMC 的板子时把本节点移回 i2c 下、补 reg = <0x1E>，并把 ap3216c 改 disabled。
+     * 备注：本轮复核从「待修复」改判「未实现（本板未贴件）」——ID 拼不出来不是
+     * 驱动缺陷，是器件不在。 */
+    mag: hmc5883l {
+        compatible = "honeywell,hmc5883l";
+        status = "disabled";
+        i2c-bus = "i2c1";
+        i2c-addr = <0x1E>;
+        label = "HMC5883L";
     };
 
     /* SPI_FLASH 走 SPI5 的单线四根：PF6=CS / PF7=SCK / PF8=SO_IO1(MISO) /
@@ -313,12 +339,15 @@
 
     /* RS-232（MAX3232，底板 Page 7）：T1IN/R1OUT 经跳帽 J59/J70 接到
      * UART6_TX = PC6 / UART6_RX = PC7（AF8）。
-     * **现在按 disabled 挂着**：当初是因为 PC7 与液晶 G6 冲突才让位；LCD 驱动已于
-     * 2026-12-09 整体删除，PC7 现在空着。要不要恢复 RS-232 另行拍板，先不动代码
-     * 行为：把 status 改回 okay 即可启用。 */
+     * 2026-12-11 起恢复 status = "okay"：当初让位给 LCD 的 PC7 已随 LCD 驱动删除而空出，
+     * 本口与 RS-485（USART2）、CAN（PB8/PB9）都不重脚。
+     * 自检限制（V383 上板实测）：HDSEL 单线模式在本板**不自环**——F4 把脚配成 AF 输出后
+     * 输入通路断开，收不到自己发的字节（实测 hdsel echo failed）。要真验回环，得在
+     * J59/J70 跳帽装上后用 DB9 公头把 2/3 脚短接，或直接短接 PC6↔PC7。
+     * 本轮只做到 present + 参数正确，全链路收发留 待验证。 */
     rs232_serial: rs232_serial@40011400 {
         compatible = "brd,usart-rs232";
-        status = "disabled";
+        status = "okay";
         reg = <0x40011400 0x400>;
         baud = <115200>;
         tx-port = "C";
@@ -327,3 +356,68 @@
         rx-pin = <7>;
         label = "USART6_RS232";
     };
+
+    /* ---- 以下四类：本板按"互斥取最优"拍板不启用，节点留档 + status = "disabled"
+     *      作用：把"为什么不做/和谁冲突/换板怎么恢复"写进 DTB 而不是散在文档里。
+     *      任何驱动看到 status 非 okay 就不得碰对应脚；这些节点当前没有消费驱动。 ---- */
+
+    /* NAND Flash（W29N01HVSINA，1 Gb，FMC NAND Bank3 窗口 0x80000000）：
+     * 与 SDRAM 共用整条 FMC 数据/地址总线（DQ0–DQ7 = PD14/PD15/PD0/PD1/PE7–PE15，
+     * PD4/PD5 = NAND 的 ALE/CLE 又占着 USART2 的 TX/RX，PB13 R/B 与 WIFI_EN 同脚）。
+     * 【互斥选择：SDRAM 胜】板载 32 MB 运行内存是本工程 CCM 不够用时的唯一扩内存路径，
+     * 而 NAND 只当"第二个大容量存储"，SD 卡（8 GB，已验证）已经覆盖这个用途。
+     * 恢复办法：把上面 sdram 节点改 status = "disabled"，本节点改 "okay"，
+     * 并补 bsl_nand.c（FMC 时序 PMEM/PATT + ECC + 坏块表）——驱动尚未落地，
+     * 所以本节点即便改 okay 也只会返回 absent。 */
+    nand: nand@80000000 {
+        compatible = "micron,w29n01";
+        status = "disabled";
+        reg = <0x80000000 0x10000>;
+        size = <0x8000000>;
+        page-size = <2048>;
+        block-size = <0x20000>;
+        label = "NAND_W29N01";
+    };
+
+    /* WiFi 模组 AP6181（BCM43362，SDIO 接口）：与 SD 卡槽共用整组 SDIO 脚
+     * （CMD=PD2、CK=PC12、D1–D3=PC9/PC10/PC11），而 PC10/PC11 又是 shell 的 USART3。
+     * 【互斥选择：SD 卡 + shell 胜】SD 卡已上板验证（块读 + FAT32），shell 是日常主入口；
+     * WiFi 还额外需要 BCM43362 的固件 blob（约 300 KB）与 SDIO 中断/唤醒脚，
+     * 工程里既没有固件也没有配套固件加载器 —— 驱动缺失，按"不能实现"落 disabled。
+     * 恢复办法：改 status = "okay"，让 SD 卡退回 1 位并把 shell 让到别的口，
+     * 再落 bsl_sdio_wifi + 固件分区（工作量以周计，本轮不做）。 */
+    wifi: wifi {
+        compatible = "brcm,bcm43362";
+        status = "disabled";
+        bus-width = <4>;
+        label = "AP6181_BCM43362";
+    };
+
+    /* LCD（RGB 屏，LTDC 0x40016800）：底板 J31 屏座的 R7–R3 / G7–G2 / B7–B3 +
+     * HSYNC=PI10、VSYNC=PI9、DE=PF10、CLK=PG7。
+     * 【互斥选择：先保 RS-232 / RS-485 / CAN】PC7=LCD_G6 与 USART6_RX 同脚、
+     * PB8=LCD_B6 与 RS-485 DE 同脚、PB9=LCD_B7 与 CAN_TX 同脚。
+     * 且底板屏座没有丝印型号、datasheet 目录里没有面板规格书 —— 时序（HSW/HBP/HFP/
+     * VSW/VBP/VFP 与像素时钟）无从确定；原 bsl_ltdc/fml_lcd 已于 2026-12-09 删除。
+     * 按"不能实现"落 disabled：不是引脚不让，是面板参数未知，乱配只会得到花屏。
+     * 恢复办法：拿到面板 datasheet 后重建 ltdc 节点 + 时序参数，并把上面三只脚让出来。 */
+    lcd: lcd@40016800 {
+        compatible = "brd,ltdc-rgb";
+        status = "disabled";
+        reg = <0x40016800 0x400>;
+        label = "LTDC_RGB";
+    };
+
+    /* 摄像头（DCMI，OV2640/OV5640 模组，外接 J?）：D0–D7 = PH8–PH11/PH14/PH6、
+     * PCLK = PA6、VSYNC = PA4、HSYNC = PI6/PI7。
+     * 【互斥选择：保 RGB 指示灯】DCMI 的 PH10/PH11/PH12 就是 LED_R/G/B（已验证在跑
+     * PWM 呼吸/状态灯），且板载没有摄像头插座，模组是选配件（买了才插）。
+     * 按"不能实现（无模组 + 引脚冲突）"落 disabled。
+     * 恢复办法：拔掉 RGB 灯改用别的口 + 插上模组，再落 bsl_dcmi（DMA 双缓冲 + SCCB 配置）。 */
+    camera: dcmi@50050000 {
+        compatible = "brd,dcmi";
+        status = "disabled";
+        reg = <0x50050000 0x400>;
+        label = "DCMI_CAMERA";
+    };
+

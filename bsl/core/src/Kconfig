@@ -9,6 +9,10 @@ config BSL_CORE_SRC_BSL_CORE
 	bool "bsl_core.c"
 	default y
 
+config BSL_CORE_SRC_BSL_DTS
+	bool "bsl_dts.c"
+	default y
+
 config BSL_CORE_SRC_BSL_FDT
 	bool "bsl_fdt.c"
 	default y

@@ -174,3 +174,4 @@ bsl_err_t bsl_core_peripheral_init(void)
 {
     return bsl_core_handle_peripheral_init(bsl_core_open());
 }
+

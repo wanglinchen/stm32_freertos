@@ -7,9 +7,11 @@
 
 #include "fml_core.h"
 #include "fml_vfs.h"
+#include "fml_log.h"
 
 #include "bsl_core.h"
 #include "bsl_clock.h"
+#include "bsl_dts.h"
 
 #include "fml_vfs_util.h"
 
@@ -145,6 +147,13 @@ int fml_core_init(void)
     /* 其余节点按注册顺序自初始化：main 不再点名任何具体模块，
      * 关掉一个模块（.c 不编）就只剩"它没来登记"这一个后果。 */
     (void)fml_core_init_nodes();
+    /* 板级预留节点点名放在这里（所有驱动都打过日志之后）：DTS 里按拍板挂着
+     * status="disabled" 的器件（nand/wifi/lcd/camera/mag）最后统一报一行，
+     * 保证 logcat 环形缓冲里它还活着。纯读 DTB，不影响启动成败。 */
+    if (bsl_dts_reserved_check() != 0U) {
+        fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE,
+                         "reserved(disabled): nand wifi lcd camera mag");
+    }
     /* 所有 /dev 节点都在构造函数里注册，走到这里已经注册完。注册失败意味着
      * 有设备不会出现在 ls /dev 里；把这件事抬到 g_boot_stage=6，别让它只表现
      * 为“少一行输出”。 */
