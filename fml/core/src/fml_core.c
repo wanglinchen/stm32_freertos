@@ -151,10 +151,12 @@ int fml_core_init(void)
      * /dev/sd 立刻断。节点 disabled 是工程决定，探测只读命令，结论进 logcat。 */
     {
         bsl_wifi_info_t wi;
-        char wt[160];
+        char wt[168];
 
         if (bsl_wifi_probe(&wi) == 0) {
             bsl_wifi_text(&wi, wt, sizeof(wt));
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
+            bsl_wifi_text_cc(&wi, wt, sizeof(wt));
             fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
         }
     }

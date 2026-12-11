@@ -492,6 +492,32 @@ static int sd_io52(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr, int wr,
     return (int)sd_cmd(d, 52U, arg, 1U, 1, resp);
 }
 
+/* 背板 32 位读：SB 窗口对齐到 32 KB 边界，偏移走 F1 的 (off & 0x7FFF)|0x8000
+ * （bit15 = 32 位访问），再按字节 CMD52 读满 4 字节。Linux 的 sdio_readl 就是这么干的。 */
+static int sd_bp_read32(struct bsl_sd_dev *d, uint32_t addr, uint32_t *val,
+                        uint32_t *resp)
+{
+    uint32_t bar = addr & 0xFFFF8000U;
+    uint32_t v = bar >> 8;
+    uint32_t out = 0U;
+    unsigned k;
+
+    for (k = 0U; k < 3U; k++) {
+        if (sd_io52(d, 1U, 0x1000AU + k, 1, (uint8_t)((v >> (8U * k)) & 0xFFU),
+                    resp) != 0) {
+            return -1;
+        }
+    }
+    for (k = 0U; k < 4U; k++) {
+        if (sd_io52(d, 1U, ((addr & 0x7FFFU) | 0x8000U) + k, 0, 0U, resp) != 0) {
+            return -1;
+        }
+        out |= (uint32_t)(resp[0] & 0xFFU) << (8U * k);
+    }
+    *val = out;
+    return 0;
+}
+
 /* 给功能 1/2 设块长。CCCR 里每个功能的 FBR 都在 0x100 段：
  * 功能 1 的块长寄存器在 0x110/0x111，功能 2 在 0x210/0x211（低字节先写）。 */
 static int sd_io_blk_size(struct bsl_sd_dev *d, uint8_t fn, uint8_t bytes,
@@ -607,6 +633,20 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
     out->brc = 0;
     out->w0 = 0U;
     out->ht = 0U;
+    out->cap = 0U;
+    out->ccp = 0U;
+    out->cst = 0U;
+    out->erom = 0U;
+    out->kso = 0U;
+    out->sl = 0xFFU;
+    out->pmu = 0U;
+    out->pmus = 0U;
+    out->cap2 = 0U;
+    out->xtal = 0U;
+    out->xtc = 0xFFU;
+    out->w1 = 0U;
+    out->dsta = 0U;
+    out->dcnt = 0U;
     out->rca = 0U;
     out->ocr = 0U;
     out->cis_ptr = 0U;
@@ -795,19 +835,109 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
              * 通路是 SDIO 核自己的时序，必须等 PLL（HT）起来。所以先请求 0x10，
              * 等 CHIPCLKCSR 的 0x80 置位，再谈块读写 —— 这一步在 Linux 里就是
              * brcmf_sdio_htclk()，固件下载前必做。 */
-            if (sd_io52(d, 1U, 0x1000EU, 1,
-                         (uint8_t)((out->clk | 0x20U | 0x10U) & 0xFFU), resp) == 0) {
-                for (k = 0U; k < 300U; k++) {
-                    if (sd_io52(d, 1U, 0x1000EU, 0, 0U, resp) != 0) {
+            /* PMU（这颗芯片的 PMU 是挂在 ChipCommon 0x600 段的，不是独立核）：
+             *   pmucontrol 0x600 / pmucapabilities 0x604 / pmustatus 0x608。
+             * 两条关键位：
+             *   bit0 LPO_SEL —— 1 = 用外部 LPO。原理图上 pin24 LPO 打红叉（NC），
+             *     所以这里必须清 0，改走芯片内部 32.768 kHz，否则 PMU 一直在等
+             *     一个永远不来的外部时钟，PLL 自然点不亮；
+             *   bit7 ALP_REQ_EN / bit8 HT_REQ_EN —— 背板时钟请求的"总闸"。
+             *     这两位置 1，CHIPCLKCSR 的 HT_REQ 才会真正被 PMU 处理。
+             * 这是本工程与官方 demo 唯一的硬件差异（省了 LPO），靠改寄存器补齐。 */
+            {
+                uint32_t v;
+
+                /* 只读不改：上一版（V422）用 sd_bp_write32 清 LPO_SEL，结果
+                 * 背板全部读回 0x18181818 —— PMU 正靠 ILP 时钟活着，动它等于
+                 * 把芯片自己的节拍掐了。这轮退回纯读，把 PMU 的原始状态捞全。 */
+                if (sd_bp_read32(d, 0x18000600U, &v, resp) == 0) {
+                    out->pmu = v;
+                }
+                if (sd_bp_read32(d, 0x18000604U, &v, resp) == 0) {
+                    out->cap2 = v;
+                }
+                if (sd_bp_read32(d, 0x1800066CU, &v, resp) == 0) {
+                    out->xtal = v;
+                }
+            }
+
+            /* 唤醒 SDIO 睡眠：SLEEPCSR(0x1001F)。KSO=bit0、DEVON=bit1，
+             * 写完 0x01 反复回读直到两位都置位（PMU 32 kHz 同步，一次写可能丢）。
+             * 芯片若在 KSO 睡眠里，CHIPCLKCSR 的 HT 请求会被直接忽略 ——
+             * 这是 Linux 里 brcmf_sdio_bus_sleep() 每次开背板时钟前必做的一步。 */
+            for (k = 0U; k < 40U; k++) {
+                if (sd_io52(d, 1U, 0x1001FU, 1, 0x01U, resp) != 0) {
+                    break;
+                }
+                bsl_i2c_delay_us(2000U);
+                if (sd_io52(d, 1U, 0x1001FU, 0, 0U, resp) != 0) {
+                    break;
+                }
+                out->sl = (uint8_t)(resp[0] & 0xFFU);
+                if ((resp[0] & 0x03U) == 0x03U) {
+                    out->kso = 1U;
+                    break;
+                }
+                bsl_i2c_delay_us(3000U);
+            }
+            /* 关掉 SDIO 额外的上拉（SBSDIO_FUNC1_SDIOPULLUP 0x1000F），
+             * 跟 Linux buscoreprep 的最后一步对齐。 */
+            (void)sd_io52(d, 1U, 0x1000FU, 1, 0x00U, resp);
+
+            /* HT 两种写法各试一次（这是 Linux 里唯一有分歧的地方）：
+             *   甲：0x18 = ALP_REQ|HT_REQ，清掉 FORCE_HW_CLKREQ_OFF；
+             *   乙：0x10 = 只留 HT_REQ。
+             * 谁把 0x80（HT_AVAIL）等出来，就说明 PLL 认哪种时序。 */
+            {
+                uint8_t tries[2];
+                unsigned t;
+
+                tries[0] = 0x18U;
+                tries[1] = 0x10U;
+                for (t = 0U; t < 2U && out->ht == 0U; t++) {
+                    if (sd_io52(d, 1U, 0x1000EU, 1, tries[t], resp) != 0) {
                         break;
                     }
-                    if ((resp[0] & 0x80U) != 0U) {
-                        out->ht = 1U;
-                        break;
+                    for (k = 0U; k < 150U; k++) {
+                        if (sd_io52(d, 1U, 0x1000EU, 0, 0U, resp) != 0) {
+                            break;
+                        }
+                        if ((resp[0] & 0x80U) != 0U) {
+                            out->ht = (uint8_t)(t + 1U);
+                            break;
+                        }
+                        bsl_i2c_delay_us(1000U);
                     }
-                    bsl_i2c_delay_us(1000U);
                 }
                 out->clk = (uint8_t)(resp[0] & 0xFFU);
+            }
+
+            /* ChipCommon 的几颗"状态/指针"寄存器：PLL 起不来时，先看芯片自己
+             * 怎么说（capabilities / chipcontrol / chipstatus / eromptr）。
+             * eromptr 是 AXI 芯片的核表指针 —— 后面枚举核就靠它。 */
+            {
+                uint32_t v;
+
+                if (sd_bp_read32(d, 0x18000004U, &v, resp) == 0) {
+                    out->cap = v;
+                }
+                if (sd_bp_read32(d, 0x18000028U, &v, resp) == 0) {
+                    out->ccp = v;
+                }
+                if (sd_bp_read32(d, 0x1800002CU, &v, resp) == 0) {
+                    out->cst = v;
+                }
+                if (sd_bp_read32(d, 0x180000FCU, &v, resp) == 0) {
+                    out->erom = v;
+                }
+            }
+
+            {
+                uint32_t v;
+
+                if (sd_bp_read32(d, 0x18000608U, &v, resp) == 0) {
+                    out->pmus = v;
+                }
             }
 
             if (sd_io_blk_size(d, 1U, 64U, resp) == 0) {
@@ -822,6 +952,20 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                 brc = bsl_sd_handle_io_blk_read(self, 1U, 0x8000U, blk, 1U, 64U);
                 out->brc = (int8_t)brc;
                 out->w0 = (uint16_t)(blk[0] & 0xFFFFU);
+                /* 对照点：0x8004 是 capabilities（CMD52 读回 0x10780009）。
+                 * 若块读在这一格也回 0，说明块模式根本没把数据搬回来，
+                 * 而不是"某个地址恰好是 0"。 */
+                for (b = 0U; b < 16U; b++) {
+                    blk[b] = 0U;
+                }
+                if (bsl_sd_handle_io_blk_read(self, 1U, 0x8004U, blk, 1U, 64U) == 0) {
+                    out->w1 = (uint16_t)(blk[0] & 0xFFFFU);
+                }
+                /* 块读到底是"卡回了 0"还是"压根没搬"：把 SDIO 外设的
+                 * STA（含 DTIMEOUT/DCRCFAIL/RXOVERRUN 等）和剩余计数 DCOUNT
+                 * 抓下来。STA 干净 + DCOUNT=0 而数据为 0，才是卡真的给了 0。 */
+                out->dsta = SDIO->STA;
+                out->dcnt = SDIO->DCOUNT;
                 if (brc == 0 &&
                     (uint8_t)(blk[0] & 0xFFU) == (uint8_t)(out->chip_id & 0xFFU) &&
                     (uint8_t)((blk[0] >> 8) & 0xFFU) ==

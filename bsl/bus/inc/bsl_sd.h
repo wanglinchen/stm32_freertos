@@ -69,7 +69,21 @@ typedef struct {
     uint8_t bsz;          /* 功能 1 块长写进去了 */
     int8_t brc;           /* 块读返回码（负数 = 失败点） */
     uint16_t w0;          /* 块读回来的头两个字节 */
-    uint8_t ht;           /* HT（PLL）时钟起来了，块传才有数 */
+    uint8_t ht;           /* HT(PLL)：1=用 0x18 等到，2=用 0x10 等到，0=都没等到 */
+    uint32_t cap;         /* ChipCommon capabilities（0x18000004） */
+    uint32_t ccp;         /* ChipCommon chipcontrol（0x18000028） */
+    uint32_t cst;         /* ChipCommon chipstatus（0x1800002c） */
+    uint32_t erom;        /* EROM 指针（0x180000fc），AXI 核表入口 */
+    uint8_t kso;          /* SDIO 睡眠已唤醒（SLEEPCSR bit0|bit1） */
+    uint8_t sl;           /* SLEEPCSR 最后一次回读的原始值 */
+    uint32_t pmu;         /* pmucontrol 原值（0x18000600） */
+    uint32_t pmus;        /* pmustatus（0x18000608） */
+    uint32_t cap2;        /* pmucapabilities（0x18000604） */
+    uint32_t xtal;        /* pmu_xtalfreq（0x1800066c） */
+    uint8_t xtc;          /* （占位）XTALFREQ 扫描结果 */
+    uint16_t w1;          /* 块读 0x8004（capabilities）头两字节 */
+    uint32_t dsta;        /* 块读后 SDIO->STA */
+    uint32_t dcnt;        /* 块读后 SDIO->DCOUNT */
 } bsl_sd_io_info_t;
 
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），

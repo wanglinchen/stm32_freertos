@@ -259,7 +259,7 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     }
     out->present = io.present;
     out->cmd5 = io.cmd5;
-    out->sta = io.sta;
+    out->dsta = io.dsta;
     out->r4 = io.r4;
     out->clkcr = io.clkcr;
     out->cmd0 = io.cmd0;
@@ -277,6 +277,20 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     out->brc = io.brc;
     out->w0 = io.w0;
     out->ht = io.ht;
+    out->cap = io.cap;
+    out->ccp = io.ccp;
+    out->cst = io.cst;
+    out->erom = io.erom;
+    out->kso = io.kso;
+    out->sl = io.sl;
+    out->pmu = io.pmu;
+    out->pmus = io.pmus;
+    out->cap2 = io.cap2;
+    out->xtal = io.xtal;
+    out->xtc = io.xtc;
+    out->w1 = io.w1;
+    out->dsta = io.dsta;
+    out->dcnt = io.dcnt;
     for (i = 0U; i < 8U; i++) {
         out->cc[i] = io.cc[i];
     }
@@ -351,4 +365,43 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     put_hex(dst, cap, &pos, info->w0, 4U);
     put_str(dst, cap, &pos, " ht=");
     put_hex(dst, cap, &pos, info->ht, 1U);
+
+}
+
+/* 第二行：ChipCommon 的芯片自述。日志行只有一百六十来字节，一行塞不下，
+ * 拆成 "wifi: cc ..." 单独一行打。 */
+void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap)
+{
+    unsigned pos = 0U;
+
+    if (dst == 0 || cap == 0U) {
+        return;
+    }
+    put_str(dst, cap, &pos, "wifi: cc cap=");
+    put_hex(dst, cap, &pos, info->cap, 8U);
+    put_str(dst, cap, &pos, " ccp=");
+    put_hex(dst, cap, &pos, info->ccp, 8U);
+    put_str(dst, cap, &pos, " cst=");
+    put_hex(dst, cap, &pos, info->cst, 8U);
+    put_str(dst, cap, &pos, " erom=");
+    put_hex(dst, cap, &pos, info->erom, 8U);
+    put_str(dst, cap, &pos, " kso=");
+    put_hex(dst, cap, &pos, info->kso, 1U);
+    put_str(dst, cap, &pos, " sl=");
+    put_hex(dst, cap, &pos, info->sl, 2U);
+    put_str(dst, cap, &pos, " pmu=");
+    put_hex(dst, cap, &pos, info->pmu, 8U);
+    put_str(dst, cap, &pos, " st=");
+    put_hex(dst, cap, &pos, info->pmus, 8U);
+    put_str(dst, cap, &pos, " x=");
+    put_hex(dst, cap, &pos, info->xtal, 4U);
+    put_str(dst, cap, &pos, " pc=");
+    put_hex(dst, cap, &pos, info->cap2, 8U);
+    put_str(dst, cap, &pos, " w1=");
+    put_hex(dst, cap, &pos, info->w1, 4U);
+    put_str(dst, cap, &pos, " sf=");
+    put_hex(dst, cap, &pos, info->dsta, 4U);
+    put_str(dst, cap, &pos, " dc=");
+    put_hex(dst, cap, &pos, info->dcnt, 4U);
+    dst[pos] = '\0';
 }

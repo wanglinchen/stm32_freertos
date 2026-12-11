@@ -54,6 +54,12 @@
     "  超时=线上没人应答；CRC 错=有人回了但校验不过（走线/上拉/时钟）。",
     "  在 io_probe 里读 SDIO_STA 的 CTIMEOUT/CCRCFAIL 分别上报，实测 +88 B text，",
     "  原来的 16 B 余量不够，抬 512 B；bss/dtb 不变。1 MB flash 上仍不到 18%。",
+    "第四十轮（WiFi ChipCommon/PMU 状态观测 + 块读对照点）：text 179200/166912 → 180224/166912（+1 KB）。",
+    " 背板 32 位读扩成通用 sd_bp_read32，把 capabilities(0x04)/chipcontrol(0x28)/chipstatus(0x2c)/",
+    " eromptr(0xfc)/pmucontrol(0x600)/pmucapabilities(0x604)/pmustatus(0x608)/pmu_xtalfreq(0x66c) 全捞出来，",
+    " 再加第二组块读对照点（0x8004）与 SDIO->STA/DCOUNT 诊断；实测 +876 B（字符串占大头），抬 1 KB。",
+    " 结论：pmucontrol=0x01770181（LPO_SEL=1、ALP/HT_REQ_EN 均已置位），pmustatus 的 SBCLKST=ALP、无 HT；",
+    " 块读两个地址都回 0 且 STA 无 DCRCFAIL/DTIMEOUT（sf=0x0500），说明块模式通路在 ALP 下不返数据。",
     "第三十九轮（WiFi CMD53 块传 + HT 时钟请求）：text 178176/165888 → 179200/166912（+1 KB）。",
     " 新增 CMD53 块读/块写原语（F1 块长走 CCCR 0x110/0x111，DCTRL 用 DBLOCKSIZE 指数），",
     " 再加 HT(PLL) 请求与 CHIPCLKCSR 轮询、块读验证与 brc/w0/bsz 诊断字段，实测 +696 B。",
@@ -68,7 +74,7 @@
     "  再加 PB13 输出后的 IDR 回读与 wake 探针字段，实测 +248 B。1 MB flash 上仍不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 179200, "data": 768, "bss": 16640 },
+    "userdebug": { "text": 180224, "data": 768, "bss": 16640 },
     "user": { "text": 165376, "data": 768, "bss": 16640 }
   },
   "dtb": 86016

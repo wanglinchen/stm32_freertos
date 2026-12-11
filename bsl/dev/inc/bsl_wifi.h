@@ -46,7 +46,21 @@ typedef struct {
     uint8_t bsz;          /* 功能 1 块长已写入 */
     int8_t brc;           /* 块读返回码 */
     uint16_t w0;          /* 块读回的头两字节 */
-    uint8_t ht;           /* HT 时钟就绪 */
+    uint8_t ht;           /* HT 等到的是哪种写法（0=没等到） */
+    uint32_t cap;
+    uint32_t ccp;
+    uint32_t cst;
+    uint32_t erom;
+    uint8_t kso;
+    uint8_t sl;
+    uint32_t pmu;
+    uint32_t pmus;
+    uint32_t cap2;
+    uint32_t xtal;
+    uint8_t xtc;
+    uint16_t w1;
+    uint32_t dsta;
+    uint32_t dcnt;
 } bsl_wifi_info_t;
 
 /* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，
@@ -56,6 +70,7 @@ typedef struct {
 int bsl_wifi_probe(bsl_wifi_info_t *out);
 
 /* 结果文本（一行）："no sdio device" / "io rca=N cc=xx.. cis=xxxxxx"。 */
+void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap);
 void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap);
 
 #endif /* BSL_WIFI_H */
