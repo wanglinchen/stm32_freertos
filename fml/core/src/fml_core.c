@@ -151,7 +151,7 @@ int fml_core_init(void)
      * /dev/sd 立刻断。节点 disabled 是工程决定，探测只读命令，结论进 logcat。 */
     {
         bsl_wifi_info_t wi;
-        char wt[56];
+        char wt[72];
 
         if (bsl_wifi_probe(&wi) == 0) {
             bsl_wifi_text(&wi, wt, sizeof(wt));
@@ -217,4 +217,5 @@ static void __attribute__((constructor)) fml_core_vfs_register_ctor(void)
 {
     (void)fml_vfs_register(&s_fml_core_vfs_board_node);
 }
+
 

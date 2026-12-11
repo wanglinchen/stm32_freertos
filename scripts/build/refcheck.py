@@ -642,6 +642,15 @@ _SOURCE_ONLY_OK: dict[str, str] = {}
 # 的理由。机器只能保证"每个超阈值文件都被判过一次"，判得对不对写在理由里。
 _BIG_FILE_LINES = 600
 _BIG_FILE_OK = {
+    "bsl/bus/src/bsl_sd.c": (
+        "SD 记忆卡与 SDIO 功能卡（AP6181）共用同一个 SDIO 外设、同一套寄存器与同一条"
+        "命令引擎：sd_cmd / sd_wait_flag / sd_parse_gpio 是两者唯一的底座，"
+        "卡的识别流程（CMD0/CMD5/CMD3/CMD7）也要在同一份状态机上跑，"
+        "中间还有「CMD0 归还总线」的时序约定（探测必须跑在 sd 卡初始化之前）。"
+        "拆成 bsl_sd.c + bsl_sd_io.c 就要把这三段静态底层连同板级常量一起外置，"
+        "再把「谁先谁后」写成注释之外的约定，属于拿可读性换行数。"
+        "若将来真接上 BCM43362 的固件下载与 F2 数据通路，再按「命令引擎 / 存储卡 / IO 卡」三段拆。"
+    ),
     "fml/comm/src/fml_shell.c": (
         "shell 是缩微 /dev 控制台：IO 底座 → 路径底座 → Tab 补全 → logcat → "
         "命令集 → REPL 六段单向依赖，合起来约 1.3 k 行、一个人一次能读完。"

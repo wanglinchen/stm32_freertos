@@ -20,7 +20,10 @@
  * 这根脚原属 NAND R/B 与 USB VBUS 感知，两者都已让路（NAND disabled、
  * USB 写 NOVBUSSENS=1），所以这里可以独占它。
  * 不拉高就发 CMD5 是错的：模组没电不会应答，"探测不到"变成假结论。 */
-static void wifi_set_en(bsl_fdt_node_t node, int level)
+static GPIO_TypeDef *s_en_port;
+static uint16_t s_en_pin;
+
+static int wifi_set_en(bsl_fdt_node_t node, int level)
 {
     uint32_t cells[3];
     bsl_fdt_node_t port_node;
@@ -29,23 +32,26 @@ static void wifi_set_en(bsl_fdt_node_t node, int level)
     uint16_t pin;
 
     if (bsl_fdt_prop_cells(node, "wifi-en-gpios", cells, 3U) != 3U) {
-        return;
+        return 0;
     }
     port_node = bsl_fdt_by_phandle(cells[0]);
     if (port_node == NULL || bsl_fdt_prop_u32(port_node, "reg", &base) == 0 ||
         cells[1] > 15U) {
-        return;
+        return 0;
     }
     port = bsl_gpio_port_from_base(base);
     if (port == NULL) {
-        return;
+        return 0;
     }
+    s_en_port = port;
+    s_en_pin = (uint16_t)(1U << cells[1]);
     pin = (uint16_t)(1U << cells[1]);
     bsl_gpio_clock_enable(port);
     bsl_gpio_output(port, pin, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL);
     /* BSRR 一个寄存器写两个位：高 16 位清、低 16 位置，不会读改写打架。 */
     port->BSRR = (level != 0) ? pin : ((uint32_t)pin << 16);
     bsl_i2c_delay_us(20000U); /* BCM43362 上电到 SDIO 能应答 ≈ 十几 ms */
+    return 1;
 }
 
 /* WL_HOST_WAKE 的无表探针：模组上电后这根脚由 BCM43362 的输出级驱动
@@ -172,6 +178,13 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     out->node_ok = 0U;
     out->node_disabled = 0U;
     out->present = 0U;
+    out->cmd5 = 0U;
+    out->sta = 0U;
+    out->r4 = 0U;
+    out->clkcr = 0U;
+    out->cmd0 = 0U;
+    out->en_drive = 0U;
+    out->en_rb = 2U;
     out->wake = 0U;
     out->rca = 0U;
     out->ocr = 0U;
@@ -195,14 +208,23 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
 
     /* 节点 disabled 是"本工程不启用它"的决定，不等于总线上没东西；
      * 探测只发只读命令（CMD0/5/3/7/52）并最后 CMD0 归还总线，可以照跑。
-     * WIFI_EN 极性没写死在原理图上（EN 一般高有效，但经过负载开关后可能反相），
-     * 所以高/低各试一次：只看 CMD5 有没有 R4，谁能应答就以谁为准。 */
+     *
+     * 关键时序：WL_REG_ON 现在被板上 R72(10K) 上拉到 3V3_WIFI，也就是"一上电就是高"。
+     * 直接拉高不会再产生上升沿，模组可能停在旧状态；datasheet 要求这根脚
+     * "必须被驱动高或低、不能悬空"，且上电复位是靠 低→高 这个边沿。
+     * 所以按"先拉低 20 ms（打复位）→ 再拉高 20 ms（等内部稳压器爬坡）→ CMD5"来做，
+     * 失败再整轮复位重试一次。 */
     sd = bsl_sd_open(0U);
     if (sd == 0) {
         return (int)BSL_ERR_WIFI_BUS;
     }
     wifi_lpo_clock(node); /* 先把 32.768 kHz 放到 PA8 上（DTB 开了才有） */
-    wifi_set_en(node, 1);
+    out->en_drive = (uint8_t)wifi_set_en(node, 0); /* 先压住 REG_ON 打一次复位 */
+    out->en_drive = (uint8_t)wifi_set_en(node, 1);
+    if (out->en_drive != 0U && s_en_port != NULL) {
+        /* 输出后 IDR 仍能读到引脚真实电平：读到 0 说明有东西把这根脚拽住 */
+        out->en_rb = (uint8_t)((s_en_port->IDR & s_en_pin) != 0U ? 1U : 0U);
+    }
     if (bsl_sd_handle_io_probe(sd, &io) != 0) {
         return (int)BSL_ERR_WIFI_BUS;
     }
@@ -210,24 +232,42 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     if (io.present != 0U) {
         out->en_level = 1U;
     } else {
+        /* 第二轮：再走一遍 低→高，给内部 ROM 更长的启动时间。
+         * 极性反相的可能也在这里一并试：把 EN 压到低再探一次。 */
         wifi_set_en(node, 0);
+        wifi_set_en(node, 1);
         if (bsl_sd_handle_io_probe(sd, &io) != 0) {
             return (int)BSL_ERR_WIFI_BUS;
         }
         if (io.present != 0U) {
-            out->en_level = 0U;
+            out->en_level = 1U;
         } else {
-            out->en_level = 0xFFU; /* 两种极性都试过，仍无器件 */
-            wifi_set_en(node, 1);
-            if (out->wake == 1U) { /* 高阻再确认一次，排除单次读数凑巧 */
-                out->wake = wifi_wake_state(node);
+            wifi_set_en(node, 0);
+            if (bsl_sd_handle_io_probe(sd, &io) != 0) {
+                return (int)BSL_ERR_WIFI_BUS;
+            }
+            if (io.present != 0U) {
+                out->en_level = 0U;
+            } else {
+                out->en_level = 0xFFU; /* 两种极性都试过，仍无器件 */
+                wifi_set_en(node, 1);
+                if (out->wake == 1U) { /* 高阻再确认一次，排除单次读数凑巧 */
+                    out->wake = wifi_wake_state(node);
+                }
             }
         }
     }
     out->present = io.present;
+    out->cmd5 = io.cmd5;
+    out->sta = io.sta;
+    out->r4 = io.r4;
+    out->clkcr = io.clkcr;
+    out->cmd0 = io.cmd0;
     out->rca = io.rca;
     out->ocr = io.ocr;
     out->cis_ptr = io.cis_ptr;
+    out->manf = io.manf;
+    out->cardid = io.cardid;
     for (i = 0U; i < 8U; i++) {
         out->cc[i] = io.cc[i];
     }
@@ -250,10 +290,25 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
         return;
     }
     if (info->present == 0U) {
-        put_str(dst, cap, &pos,
-                (info->en_level == 0xFFU) ? "wifi: no sdio device (en H/L both tried)"
-                                          : "wifi: no sdio device");
-        /* 唤醒脚结论：hz=没人驱动（没贴/没电），hi/lo=模组在驱动这根线（ROM 活了） */
+        put_str(dst, cap, &pos, "wifi: none cmd5=");
+        put_str(dst, cap, &pos, (info->cmd5 == 1U) ? "to"
+                                   : (info->cmd5 == 2U ? "crc" : (info->cmd5 == 3U ? "r4" : "no")));
+        put_str(dst, cap, &pos, (info->en_level == 0xFFU) ? " en=HL" : " en=H");
+        put_str(dst, cap, &pos, " ed=");
+        put_hex(dst, cap, &pos, info->en_drive, 1U);
+        put_str(dst, cap, &pos, " er=");
+        put_hex(dst, cap, &pos, info->en_rb, 1U);
+        put_str(dst, cap, &pos, " c0=");
+        put_hex(dst, cap, &pos, info->cmd0, 1U);
+        put_str(dst, cap, &pos, " cr=");
+        put_hex(dst, cap, &pos, info->clkcr, 4U);
+        put_str(dst, cap, &pos, " st=");
+        put_hex(dst, cap, &pos, info->sta, 8U);
+        if (info->cmd5 == 3U) {
+            put_str(dst, cap, &pos, " r4=");
+            put_hex(dst, cap, &pos, info->r4, 8U);
+        }
+        /* 唤醒脚结论：hz=拉得动（没人驱动），hi/lo=被外部顶住 */
         put_str(dst, cap, &pos,
                 (info->wake == 1U) ? " wake=hz"
                                    : (info->wake == 2U ? " wake=hi"
@@ -265,6 +320,8 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     put_hex(dst, cap, &pos, info->cc[0], 2U);
     put_hex(dst, cap, &pos, info->cc[1], 2U);
     put_hex(dst, cap, &pos, info->cc[2], 2U);
-    put_str(dst, cap, &pos, " cis=");
-    put_hex(dst, cap, &pos, info->cis_ptr, 6U);
+    put_str(dst, cap, &pos, " manf=");
+    put_hex(dst, cap, &pos, info->manf, 4U);
+    put_str(dst, cap, &pos, " dev=");
+    put_hex(dst, cap, &pos, info->cardid, 4U);
 }

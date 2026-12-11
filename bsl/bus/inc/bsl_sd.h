@@ -49,10 +49,17 @@ int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
  * 全部字段都是量出来的，没有"猜"的成分：present=1 只代表 CMD5 收到了 R4。 */
 typedef struct {
     uint8_t present;      /* 1 = 线上有 SDIO 器件应答 CMD5 */
+    uint8_t cmd5;         /* 最后一次 CMD5 的失败性质：0 无/成功，1 超时，2 有应答但 CRC 错 */
+    uint32_t sta;         /* 最后一次 CMD5 失败瞬间的 SDIO_STA 原样（诊断用） */
+    uint32_t r4;          /* 原样保留的 CMD5 响应 R4（哪怕 ocr/ready 都是 0 也留证据） */
+    uint32_t clkcr;       /* CLKCR 回读（确认寄存器真的写进去了） */
+    uint8_t cmd0;         /* CMD0 有没有被硬件接受（CMDSENT） */
     uint8_t cc[8];        /* CCCR 0x00..0x07 原样（rev/功能使能/总线宽度） */
     uint16_t rca;         /* CMD3 拿到的相对地址 */
     uint32_t ocr;         /* CMD5 的 R4 电压位图（bit31 = 上电就绪） */
     uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的卡信息结构指针（24 位） */
+    uint16_t manf;        /* CIS 里 CISTPL_MANFID 的厂商号（Broadcom = 0x02D0） */
+    uint16_t cardid;      /* 同上的产品号 */
 } bsl_sd_io_info_t;
 
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），

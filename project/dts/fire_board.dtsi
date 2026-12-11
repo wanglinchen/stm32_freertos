@@ -395,8 +395,16 @@
      * wifi-en-gpios = PB13：模组的 WIFI_EN（高有效）。这根脚同时是 NAND 的 R/B
      * 与 USB 的 VBUS 感知脚 —— 后两者都已让路（NAND 整颗 disabled，USB 侧写了
      * GUSBCFG.NOVBUSSENS=1 不读 VBUS），所以驱动可以把它拉高给模组上电。
-     * 枚举层（bsl_wifi.c）先拉高再发 CMD5，否则模组没电，CMD5 必然超时，
-     * 那种"探测不到"是假的。 */
+     * 枚举层（bsl_wifi.c）的实测结论（2026-12-12，V409）：
+     *   SDIO 枚举已通 —— rca=0001 / CCCR=32 02 00 / CIS manf=02D0(Broadcom) /
+     *   device=0xA962(BCM43362)，也就是说这颗模组在板上、能应答。
+     * 两个坑都是时序/时钟，不是模组本身：
+     *   ① 本探测跑在节点自初始化之前，SDIO 外设时钟要自己 __HAL_RCC_SDIO_CLK_ENABLE，
+     *      否则寄存器全读 0、CMD 根本没发出去，结论会被误写成"线上没有器件"；
+     *   ② WL_REG_ON 被板上 R72(10K) 上拉到 3V3_WIFI，"一上电就是高"，
+     *      直接拉高不产生上升沿，模组不会重新启动 —— 必须先拉低 20 ms 打复位再拉高。
+     * 真正不能用的原因在软件侧：BCM43362 的固件 blob（约 300 KB，CMD53 下载）、
+     * F2 数据通路、SDIO 中断与 802.11/WPA 协议栈工程里都没有，DTS 仍保持 disabled。 */
     wifi: wifi {
         compatible = "brcm,bcm43362";
         status = "disabled";

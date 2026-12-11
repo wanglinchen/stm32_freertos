@@ -495,6 +495,13 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
         return (int)BSL_ERR_INVAL;
     }
     out->present = 0U;
+    out->cmd5 = 0U;
+    out->sta = 0U;
+    out->r4 = 0U;
+    out->clkcr = 0U;
+    out->cmd0 = 0U;
+    out->manf = 0U;
+    out->cardid = 0U;
     out->rca = 0U;
     out->ocr = 0U;
     out->cis_ptr = 0U;
@@ -523,10 +530,16 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
     bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_PULLUP,
                        GPIO_SPEED_FREQ_VERY_HIGH);
     d->regs->POWER = SDIO_POWER_PWRCTRL;
+    /* 外设时钟必须在这里自己开：本探测跑在 fml_core_init_nodes 之前，
+     * sd 节点的 dev_init（唯一一处 __HAL_RCC_SDIO_CLK_ENABLE）还没跑。
+     * 不开的后果不是"报错"，而是寄存器全部读回 0、CMD 根本没发出去，
+     * 然后被写成"线上没有器件"——一个彻底的假结论。 */
+    __HAL_RCC_SDIO_CLK_ENABLE();
     d->regs->CLKCR = (SD_INIT_DIV & 0xFFU) | SDIO_CLKCR_CLKEN;
     bsl_i2c_delay_us(3000U);
+    out->clkcr = d->regs->CLKCR; /* 回读：写不进去就说明寄存器基址不对/外设没开时钟 */
 
-    (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+    out->cmd0 = (sd_cmd(d, 0U, 0U, 0U, 0, NULL) == BSL_OK) ? 1U : 0U;
     d->regs->ICR = SD_ICR_CLEAR;
 
     /* CMD5：不强求一次就绪，最多 6 次（上电爬坡）。不应答 = 线上没有 SDIO 器件。
@@ -535,9 +548,22 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
     for (tries = 0U; tries < 6U; tries++) {
         d->regs->ICR = SD_ICR_CLEAR;
         if (sd_cmd(d, 5U, 0x00300000U, 1U, 0, resp) == BSL_OK) {
+            out->cmd5 = 3U;
+            out->r4 = resp[0];
             out->ocr = resp[0] & 0x00FFFFFFU;
             ready = ((resp[0] & 0x80000000U) != 0U) ? 1U : 0U;
             break;
+        }
+        /* 失败要分清性质：CTIMEOUT = 线上真的没人应答；CCRCFAIL = 有人回了但校验挂，
+         * 那是走线/上拉/时钟问题（结论完全不同，不能都报"没有器件"）。 */
+        {
+            uint32_t sta = d->regs->STA;
+            out->sta = sta;
+            if ((sta & SDIO_STA_CCRCFAIL) != 0U) {
+                out->cmd5 = 2U;
+            } else if ((sta & SDIO_STA_CTIMEOUT) != 0U) {
+                out->cmd5 = 1U;
+            }
         }
         bsl_i2c_delay_us(2000U);
     }
@@ -576,6 +602,32 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
             break;
         }
         out->cis_ptr |= (uint32_t)(resp[0] & 0xFFU) << ((uint32_t)(addr - 9U) * 8U);
+    }
+
+    /* CIS 里读 CISTPL_MANFID（tuple 0x20）：头两个字节是厂商号、后两个是产品号。
+     * BCM43362 的厂商号是 0x02D0（Broadcom），认出来才算"真是这颗模组"，
+     * 而不是"总线上有个 SDIO 器件"。CIS 在公共 I/O 区，用 CMD52 按字节顺序读。 */
+    if (out->cis_ptr != 0U && out->cis_ptr < 0x10000U) {
+        uint8_t buf[24];
+        unsigned n = 0U;
+
+        for (i = 0U; i < 24U; i++) {
+            d->regs->ICR = SD_ICR_CLEAR;
+            if (sd_cmd(d, 52U, (out->cis_ptr + i) << 9, 1U, 1, resp) != BSL_OK) {
+                break;
+            }
+            buf[n++] = (uint8_t)(resp[0] & 0xFFU);
+            /* 只要 manfid 这一条，读到就停，省掉后面的 CMD52 往返 */
+            if (n >= 4U && buf[n - 4U] == 0x20U) {
+                out->manf = (uint16_t)(buf[n - 2U] | ((uint16_t)buf[n - 1U] << 8));
+                out->cardid = 0U;
+            }
+            if (n >= 6U && buf[n - 6U] == 0x20U) {
+                out->manf = (uint16_t)(buf[n - 4U] | ((uint16_t)buf[n - 3U] << 8));
+                out->cardid = (uint16_t)(buf[n - 2U] | ((uint16_t)buf[n - 1U] << 8));
+                break;
+            }
+        }
     }
 
     (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);

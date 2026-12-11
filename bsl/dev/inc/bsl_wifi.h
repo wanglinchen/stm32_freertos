@@ -23,12 +23,21 @@ typedef struct {
     uint8_t node_ok;      /* 1 = DTB 里有节点 */
     uint8_t node_disabled;/* 1 = 节点 status 是 disabled（工程决定，不是硬件结论） */
     uint8_t present;      /* 1 = 线上有 SDIO 器件应答 CMD5 */
+    uint8_t cmd5;         /* CMD5 失败性质：0 无/成功，1 超时（没人应答），2 CRC 错（有人回了） */
+    uint32_t sta;         /* CMD5 失败瞬间的 SDIO_STA 原样 */
+    uint32_t r4;          /* CMD5 的原始响应（有应答就留证，哪怕 ocr/ready 全 0） */
+    uint32_t clkcr;       /* CLKCR 回读 */
+    uint8_t en_drive;     /* EN 脚有没有真的被配成输出（1 有/0 属性没解析到） */
+    uint8_t en_rb;        /* 拉高后回读 PB13 的电平（1 高/0 低/2 没读） */
+    uint8_t cmd0;         /* CMD0 被硬件接受了吗 */
     uint8_t en_level;     /* 探测成功时的 WIFI_EN 电平：1 高 / 0 低 / 0xFF 两极性都无 */
     uint8_t wake;         /* WL_HOST_WAKE(PA0) 无表探针：0 未知 / 1 高阻 / 2 被拉高 / 3 被拉低 */
     uint8_t cc[8];        /* CCCR 0x00..0x07 原样 */
     uint16_t rca;         /* CMD3 拿到的相对地址 */
     uint32_t ocr;         /* CMD5 的 OCR（bit31 = 上电就绪） */
     uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的 CIS 指针 */
+    uint16_t manf;        /* CIS 厂商号（Broadcom = 0x02D0） */
+    uint16_t cardid;      /* CIS 产品号 */
 } bsl_wifi_info_t;
 
 /* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，
