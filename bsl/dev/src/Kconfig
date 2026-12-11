@@ -48,6 +48,10 @@ config BSL_DEV_SRC_BSL_TPAD
 	default y
 	depends on TPAD
 
+config BSL_DEV_SRC_BSL_WIFI
+	bool "bsl_wifi.c"
+	default y
+
 config BSL_DEV_SRC_BSL_WM8978
 	bool
 	default y

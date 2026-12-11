@@ -1,0 +1,41 @@
+/* WiFi 模组 AP6181（BCM43362，SDIO）枚举层：bsl_wifi.h
+ *
+ * 这块模组是 SDIO 卡（IO-only），与 SD 卡槽共用 CLK=PC12 / CMD=PD2。
+ * 本层只做"在总线上把它认出来"这一段：CMD0 → CMD5 → CMD3 → CMD7 → CMD52。
+ * 认出来了不代表能用：真正的 WLAN 还要 ①BCM43362 固件 blob（约 300 KB，经
+ * CMD53 写进模组）②F2/F3 数据通路 ③SDIO 中断 + WL_HOST_WAKE ④802.11 与
+ * WPA/WPA2 协议栈。工程里这三样都没有，DTS 里 wifi 节点保持 disabled。
+ *
+ * 所以本层的价值是"硬件事实"：这块板到底有没有这颗模组、SDIO 能不能应答、
+ * CCCR/CIS 是什么。没有这一层，讨论"能不能做 WiFi"就只是猜。
+ *
+ * 本层不 include fml / osl。
+ */
+
+#ifndef BSL_WIFI_H
+#define BSL_WIFI_H
+
+#include <stdint.h>
+
+#define BSL_WIFI_COMPATIBLE "brcm,bcm43362"
+
+typedef struct {
+    uint8_t node_ok;      /* 1 = DTB 里有节点 */
+    uint8_t node_disabled;/* 1 = 节点 status 是 disabled（工程决定，不是硬件结论） */
+    uint8_t present;      /* 1 = 线上有 SDIO 器件应答 CMD5 */
+    uint8_t cc[8];        /* CCCR 0x00..0x07 原样 */
+    uint16_t rca;         /* CMD3 拿到的相对地址 */
+    uint32_t ocr;         /* CMD5 的 OCR（bit31 = 上电就绪） */
+    uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的 CIS 指针 */
+} bsl_wifi_info_t;
+
+/* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，
+ * 所以必须在 SD 记忆卡初始化之前调用（fml_core_init 阶段正好如此）。
+ * 返回 0 = 探测跑完（info->present 说明有没有器件）；
+ * 负值 = DTB 无节点 / 总线错误。 */
+int bsl_wifi_probe(bsl_wifi_info_t *out);
+
+/* 结果文本（一行）："no sdio device" / "io rca=N cc=xx.. cis=xxxxxx"。 */
+void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap);
+
+#endif /* BSL_WIFI_H */

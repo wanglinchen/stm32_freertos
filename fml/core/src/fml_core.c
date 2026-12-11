@@ -13,6 +13,7 @@
 #include "bsl_clock.h"
 #include "bsl_dts.h"
 #include "bsl_nand.h"
+#include "bsl_wifi.h"
 
 #include "fml_vfs_util.h"
 
@@ -144,6 +145,18 @@ int fml_core_init(void)
     rc = fml_core_dev_init((struct fml_core_dev *)node->data);
     if (rc != 0) {
         return rc;
+    }
+    /* WiFi（AP6181/BCM43362，SDIO）的枚举必须排在节点自初始化之前：
+     * 它最后会 CMD0 把总线还给 idle，跑在 SD 卡之后会把已经选中的卡弹回 idle，
+     * /dev/sd 立刻断。节点 disabled 是工程决定，探测只读命令，结论进 logcat。 */
+    {
+        bsl_wifi_info_t wi;
+        char wt[48];
+
+        if (bsl_wifi_probe(&wi) == 0) {
+            bsl_wifi_text(&wi, wt, sizeof(wt));
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
+        }
     }
     /* 其余节点按注册顺序自初始化：main 不再点名任何具体模块，
      * 关掉一个模块（.c 不编）就只剩"它没来登记"这一个后果。 */

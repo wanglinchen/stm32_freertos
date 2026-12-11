@@ -119,6 +119,8 @@ typedef enum {
     BSL_ERR_NAND_TIMEOUT = -99,   /* 状态字 bit6 一直不就绪：R/B 没回来 */
     BSL_ERR_NAND_PROGRAM = -100,  /* 擦/写结束状态 bit0=1：该块已坏或页未擦除 */
     BSL_ERR_NAND_NOT_READY = -101,/* 未 init 就读写 */
+BSL_ERR_WIFI_NODE = -102,     /* DTS 里没有 brcm,bcm43362 节点 */
+BSL_ERR_WIFI_BUS = -103,      /* SDIO 总线/枚举过程出错 */
 } bsl_err_t;
 
 #endif

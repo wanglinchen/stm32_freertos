@@ -465,3 +465,120 @@ int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
     d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
     return (int)BSL_OK;
 }
+
+/* ---- SDIO 功能器件枚举（WiFi 模组这一类的 IO-only 卡）----
+ *
+ * 与 SD 记忆卡共用同一条 CMD/CLK（PC12/PD2）。只用这两根线的好处：
+ * D2/D3 是 shell 的 USART3（PC10/PC11），不碰它们就不会打断 shell。
+ *
+ * 判据链条（每一环都是线上真发生的事）：
+ *   CMD0  让总线上所有卡进 idle（SD 记忆卡本来就不应答 CMD5，不会被误判）；
+ *   CMD5  = IO_SEND_OP_COND，R4 回来 = 线上有 SDIO 器件，R4 的 bit31 = 上电就绪；
+ *   CMD3  取 RCA，CMD7 选中，否则 CMD52 无法访问 CCCR；
+ *   CMD52 逐字节读 CCCR 0x00..0x0B：版本号、功能使能、卡能力、CIS 指针。
+ * 跑完再 CMD0 把总线交回 idle，SD 卡随后照常初始化。
+ */
+int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
+{
+    struct bsl_sd_dev *d = self;
+    bsl_fdt_node_t node;
+    uint32_t base = 0U;
+    GPIO_TypeDef *port;
+    uint16_t pin;
+    uint32_t resp[4];
+    uint32_t ready = 0U;
+    unsigned i;
+    unsigned tries;
+    uint8_t addr;
+
+    if (d == NULL || out == NULL) {
+        return (int)BSL_ERR_INVAL;
+    }
+    out->present = 0U;
+    out->rca = 0U;
+    out->ocr = 0U;
+    out->cis_ptr = 0U;
+    for (i = 0U; i < 8U; i++) {
+        out->cc[i] = 0U;
+    }
+
+    if ((bsl_err_t)bsl_fdt_init() != BSL_OK) {
+        return (int)BSL_ERR_SD_NODE;
+    }
+    node = bsl_fdt_find(SD_NODE_COMPATIBLE, (unsigned)d->index);
+    if (node == NULL || bsl_fdt_prop_u32(node, "reg", &base) == 0) {
+        return (int)BSL_ERR_SD_NODE;
+    }
+    d->regs = (SDIO_TypeDef *)base;
+
+    /* 与 sd_dev_init 同一套板级常量：三根脚 + 上电 + 203 kHz 识别时钟。 */
+    if (sd_parse_gpio(node, "clk-gpios", &port, &pin) != BSL_OK) {
+        return (int)g_bsl_last_error;
+    }
+    bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_NOPULL,
+                       GPIO_SPEED_FREQ_VERY_HIGH);
+    if (sd_parse_gpio(node, "cmd-gpios", &port, &pin) != BSL_OK) {
+        return (int)g_bsl_last_error;
+    }
+    bsl_gpio_alternate(port, pin, GPIO_AF12_SDIO, GPIO_PULLUP,
+                       GPIO_SPEED_FREQ_VERY_HIGH);
+    d->regs->POWER = SDIO_POWER_PWRCTRL;
+    d->regs->CLKCR = (SD_INIT_DIV & 0xFFU) | SDIO_CLKCR_CLKEN;
+    bsl_i2c_delay_us(3000U);
+
+    (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+    d->regs->ICR = SD_ICR_CLEAR;
+
+    /* CMD5：不强求一次就绪，最多 6 次（上电爬坡）。不应答 = 线上没有 SDIO 器件。
+     * 参数给 3.2–3.4 V 的电压窗口（bit20|bit21）：给 0 等于"我不供电"，
+     * 有的模组会照规则回一个不带 ready 的 R4，有的干脆不回，容易误判成不在。 */
+    for (tries = 0U; tries < 6U; tries++) {
+        d->regs->ICR = SD_ICR_CLEAR;
+        if (sd_cmd(d, 5U, 0x00300000U, 1U, 0, resp) == BSL_OK) {
+            out->ocr = resp[0] & 0x00FFFFFFU;
+            ready = ((resp[0] & 0x80000000U) != 0U) ? 1U : 0U;
+            break;
+        }
+        bsl_i2c_delay_us(2000U);
+    }
+    if (ready == 0U && out->ocr == 0U) {
+        (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+        return (int)BSL_OK; /* present = 0：线上没有 SDIO 器件 */
+    }
+    out->present = 1U;
+
+    /* CMD3 取 RCA；不应答也只说明枚举到此为止，present 已经是事实。 */
+    d->regs->ICR = SD_ICR_CLEAR;
+    if (sd_cmd(d, 3U, 0U, 1U, 1, resp) != BSL_OK) {
+        (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+        return (int)BSL_OK;
+    }
+    out->rca = (uint16_t)((resp[0] >> 16) & 0xFFFFU);
+    if (out->rca == 0U) {
+        (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+        return (int)BSL_OK;
+    }
+    d->regs->ICR = SD_ICR_CLEAR;
+    (void)sd_cmd(d, 7U, (uint32_t)out->rca << 16, 1U, 1, resp);
+
+    /* CMD52 读 CCCR 0x00..0x07（版本/能力/总线宽度）与 0x09..0x0B（CIS 指针）。
+     * CMD52 的参数：功能号 bit30:28 = 0（CCCR 在功能 0），地址 bit25:9。 */
+    for (i = 0U; i < 8U; i++) {
+        d->regs->ICR = SD_ICR_CLEAR;
+        if (sd_cmd(d, 52U, (uint32_t)(i << 9), 1U, 1, resp) != BSL_OK) {
+            break;
+        }
+        out->cc[i] = (uint8_t)(resp[0] & 0xFFU);
+    }
+    for (addr = 9U; addr <= 11U; addr++) {
+        d->regs->ICR = SD_ICR_CLEAR;
+        if (sd_cmd(d, 52U, (uint32_t)addr << 9, 1U, 1, resp) != BSL_OK) {
+            break;
+        }
+        out->cis_ptr |= (uint32_t)(resp[0] & 0xFFU) << ((uint32_t)(addr - 9U) * 8U);
+    }
+
+    (void)sd_cmd(d, 0U, 0U, 0U, 0, NULL);
+    d->regs->ICR = SD_ICR_CLEAR;
+    return (int)BSL_OK;
+}

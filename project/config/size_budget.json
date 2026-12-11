@@ -39,11 +39,15 @@
     " 板上没有 RJ45/网线口，PHY 的 MDIO 又全 0xFFFF，唯一能自证的是 MAC+DMA 通路：",
     " ETH_MACCR.LM=1 把 TX 折回 RX，仍走真实描述符环与帧装配，实测 text +936 B",
     " （bsl 环回 + fml 一条启动日志 + /dev/eth/stats 扩成 mdio_errors + lp），bss +176 B",
-    " （两个描述符 + 64 B 发送缓冲 + 80 B 接收缓冲）。1 MB flash 上仍不到 18%。"
+    " （两个描述符 + 64 B 发送缓冲 + 80 B 接收缓冲）。1 MB flash 上仍不到 18%。",
+    "第三十四轮（WiFi AP6181 的 SDIO 枚举 + 以太网之后的小修）：text 175104/162816 →",
+    " 176128/163840（+1 KB）。新增 bsl_wifi.c（DTB 节点 + 结果文本）与 bsl_sd.c 的",
+    " io_probe（CMD0/5/3/7 + CMD52 读 CCCR/CIS 指针 + 页尾归还总线），实测 +1232 B；",
+    " bss 不变（结果结构落在 fml_core_init 的栈上）。1 MB flash 上不到 18%。"
   ],
   "variants": {
-    "userdebug": { "text": 175104, "data": 768, "bss": 16640 },
-    "user": { "text": 162816, "data": 768, "bss": 16640 }
+    "userdebug": { "text": 176128, "data": 768, "bss": 16640 },
+    "user": { "text": 163840, "data": 768, "bss": 16640 }
   },
   "dtb": 86016
 }

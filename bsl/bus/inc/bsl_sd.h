@@ -45,4 +45,21 @@ int bsl_sd_handle_read_block(bsl_sd_handle_t self, uint32_t lba,
 int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
                               uint32_t blocks);
 
+/* SDIO 功能器件（IO-only 卡，例如 AP6181/BCM43362 这类 WiFi 模组）的枚举结果。
+ * 全部字段都是量出来的，没有"猜"的成分：present=1 只代表 CMD5 收到了 R4。 */
+typedef struct {
+    uint8_t present;      /* 1 = 线上有 SDIO 器件应答 CMD5 */
+    uint8_t cc[8];        /* CCCR 0x00..0x07 原样（rev/功能使能/总线宽度） */
+    uint16_t rca;         /* CMD3 拿到的相对地址 */
+    uint32_t ocr;         /* CMD5 的 R4 电压位图（bit31 = 上电就绪） */
+    uint32_t cis_ptr;     /* CCCR 0x09..0x0B 的卡信息结构指针（24 位） */
+} bsl_sd_io_info_t;
+
+/* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），
+ * 全程只用 CLK/CMD 两根线，不碰 D0–D3，所以不会打断 shell 的 USART3（PC10/PC11）。
+ * 必须在 sd 卡初始化之前调用（跑完会 CMD0 把总线还给 SD 记忆卡）；
+ * 内存卡在位时它照样能跑：SD 记忆卡本来就不应答 CMD5。
+ * 返回 0 = 探测完成（out->present 说明有没有器件）；负值 = 总线/超时故障。 */
+int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out);
+
 #endif /* BSL_SD_H */
