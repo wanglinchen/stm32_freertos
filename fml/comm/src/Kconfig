@@ -31,6 +31,10 @@ config FML_COMM_SRC_FML_SD
 	default y
 	depends on SD
 
+config FML_COMM_SRC_FML_SD_FAT
+	bool "fml_sd_fat.c"
+	default y
+
 config FML_COMM_SRC_FML_SHELL
 	bool
 	default y

@@ -36,6 +36,7 @@ LOCAL_OBJS :=
 -include $(BUILD_DIR)/fml/comm/src/fml_rs232.d
 -include $(BUILD_DIR)/fml/comm/src/fml_rs485.d
 -include $(BUILD_DIR)/fml/comm/src/fml_sd.d
+-include $(BUILD_DIR)/fml/comm/src/fml_sd_fat.d
 -include $(BUILD_DIR)/fml/comm/src/fml_shell.d
 -include $(BUILD_DIR)/fml/comm/src/fml_usb.d
 
@@ -124,6 +125,21 @@ $(BUILD_DIR)/fml/comm/src/fml_sd.o: $(PROJECT_ROOT)/fml/comm/src/fml_sd.c $(FLAG
 	@echo "CC $<"
 	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_sd.d -c $< -o $@
 	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_sd.d
+endif
+endif
+endif
+endif
+
+ifeq ($(CONFIG_FML),y)
+ifeq ($(CONFIG_FML_COMM),y)
+ifeq ($(CONFIG_FML_COMM_SRC),y)
+ifeq ($(CONFIG_FML_COMM_SRC_FML_SD_FAT),y)
+LOCAL_OBJS += $(BUILD_DIR)/fml/comm/src/fml_sd_fat.o
+$(BUILD_DIR)/fml/comm/src/fml_sd_fat.o: $(PROJECT_ROOT)/fml/comm/src/fml_sd_fat.c $(FLAG_DEPS)
+	@mkdir -p $(dir $@)
+	@echo "CC $<"
+	$(CC) $(CFLAGS) -MMD -MP -MF $(BUILD_DIR)/fml/comm/src/fml_sd_fat.d -c $< -o $@
+	@"$(PYTHON)" -c 'import os,sys,time; t=time.time(); [os.utime(p,(t,t)) for p in sys.argv[1:]]' $@ $(BUILD_DIR)/fml/comm/src/fml_sd_fat.d
 endif
 endif
 endif

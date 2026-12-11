@@ -15,7 +15,7 @@
  * 进表时第三次撞满：实测 s_fml_vfs_count 停在 72、register_err=4，g_boot_stage=6。
  * 抬到 96：当前实登记 76，摄像头（4）/原生 USB / 以太网等后续模块各留余量，
  * 再加一整组也不至于静默少节点。 */
-#define FML_VFS_MAX_NODES 104U
+#define FML_VFS_MAX_NODES 110U /* SD 加 lba/block 与四个 FAT 节点后实测 109，留 1 空位；bss 只剩 8 B，再添节点必须先腾地方 */
 
 static const fml_vfs_node_t *s_fml_vfs_nodes[FML_VFS_MAX_NODES];
 static unsigned s_fml_vfs_count;

@@ -24,6 +24,7 @@
 
 #define SD_NODE_COMPATIBLE "brd,sdio"
 #define SD_BLOCK_BYTES 512U
+#define SD_MULTI_BYTES_MAX 4096U /* 多块读上限：8 块 */
 #define SD_CMD_TIMEOUT_US 20000U
 #define SD_DATA_TIMEOUT_US 400000U
 #define SD_INIT_DIV 118U   /* SDIOCLK=48 MHz（PLL48CK），48/(2*118) ≈ 203 kHz，认卡必须 ≤ 400 kHz */
@@ -401,6 +402,66 @@ int bsl_sd_handle_read_block(bsl_sd_handle_t self, uint32_t lba,
         g_bsl_last_error = BSL_ERR_SD_DATA;
         return (int)BSL_ERR_SD_DATA;
     }
+    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+    return (int)BSL_OK;
+}
+
+/* 多块读（CMD18，一次连续读 blocks 个 512 B 块）。
+ * 单块读走 CMD17 每块一次命令；FAT 里顺着簇链读大文件时，一条 CMD18 能把
+ * 一整段连续块一次搬回来，少发一半命令。
+ * 约束：buf 必须 4 字节对齐（按字读 FIFO），len = blocks * 512。 */
+int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
+                              uint32_t blocks)
+{
+    struct bsl_sd_dev *d = self;
+    uint32_t *out = (uint32_t *)buf;
+    uint32_t words;
+    uint32_t arg;
+    uint32_t got = 0U;
+    bsl_err_t rc;
+
+    if (d == 0 || buf == 0 || blocks == 0U) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if ((blocks * SD_BLOCK_BYTES) > SD_MULTI_BYTES_MAX) {
+        return (int)BSL_ERR_INVAL;
+    }
+    if (d->present == 0U) {
+        return (int)BSL_ERR_SD_NO_CARD;
+    }
+
+    arg = (d->type == 2U) ? lba : (lba * SD_BLOCK_BYTES);
+    d->regs->DTIMER = 0xFFFFFFFFU;
+    d->regs->DLEN = blocks * SD_BLOCK_BYTES;
+    d->regs->DCTRL = (9U << 4) | SDIO_DCTRL_DTDIR | SDIO_DCTRL_DTEN;
+
+    rc = sd_cmd(d, 18U, arg, 1U, 1, NULL);
+    if (rc != BSL_OK) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+        g_bsl_last_error = rc;
+        return (int)rc;
+    }
+
+    words = (blocks * SD_BLOCK_BYTES) / 4U;
+    while (got < words) {
+        if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
+                            SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U) {
+            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+            g_bsl_last_error = BSL_ERR_SD_DATA;
+            return (int)BSL_ERR_SD_DATA;
+        }
+        if ((d->regs->STA & SDIO_STA_RXDAVL) != 0U) {
+            out[got] = d->regs->FIFO;
+            got++;
+        }
+    }
+    if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
+        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+        g_bsl_last_error = BSL_ERR_SD_DATA;
+        return (int)BSL_ERR_SD_DATA;
+    }
+    /* 多块读完要补 CMD12 停传输，否则卡停在"还在发数据"，下一条数据命令会错。 */
+    (void)sd_cmd(d, 12U, 0U, 0U, 0, NULL);
     d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
     return (int)BSL_OK;
 }

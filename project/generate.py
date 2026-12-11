@@ -663,7 +663,18 @@ def write_toolchain(info: dict) -> None:
         ),
         "API_KEEP_MODULES = $(foreach sym,$(MODULE_LINK_ROOTS),-Wl,-u,$(sym))",
         "API_KEEP = " + " ".join(f"-Wl,-u,{name}" for name in API_KEEP_SYMBOLS) + " $(API_KEEP_MODULES)",
-        "LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET_DIR)/$(PRODUCT_NAME).map "
+        "# --slot b：把 app 链到 Slot B（0x08080000 / 512K）。链接脚本用 DEFINED() 读这两个",
+        "# 符号，缺省就是 Slot A；只保留同一个 ld 文件，不复制第二份，避免两处漂移。",
+        "# 这段必须写在本生成器里：toolchain.make 是自动生成的，只改生成物会在下次",
+        "# build.py update 时被冲掉（Slot B 镜像就会悄悄退回 Slot A 链接地址）。",
+        "SLOT ?= a",
+        "# 逗号在 make 函数参数里是分隔符，直接写 -Wl,--defsym 会被 $(if) 从逗号处截断，",
+        "# 所以先存成变量 comma。",
+        "comma := ,",
+        "SLOT_DEFS = $(if $(filter b,$(SLOT)),-Wl$(comma)--defsym=__slot_origin=0x08080000 "
+        "-Wl$(comma)--defsym=__slot_len=0x00080000,)",
+        "LDFLAGS = $(CPU_FLAGS) -T$(LDSCRIPT) $(SLOT_DEFS) -nostartfiles -Wl,--gc-sections "
+        "-Wl,-Map=$(TARGET_DIR)/$(PRODUCT_NAME).map "
         "-Wl,-u,_sbrk -Wl,-u,__malloc_lock -Wl,-u,_write $(API_KEEP) --specs=nano.specs --specs=nosys.specs",
         "LDLIBS := -lc -lm -lgcc",
         "",
@@ -845,6 +856,9 @@ _MODULE_EXTRA_LINK_ROOTS: dict[str, tuple[str, ...]] = {
     # 参数分区的节点表拆在 fml_cfg_node.c：它的构造函数只在被引用时才会进
     # 镜像，而 EEPROM 的默认链接根是 fml_eeprom_register_node，拉不出这个成员。
     "EEPROM": ("fml_cfg_nodes_register",),
+    # FAT32 只读层拆在 fml_sd_fat.c：节点在它自己的构造函数里登记，SD 的默认
+    # 链接根是 fml_sd_register_node，拉不出这个成员（节点会静默消失）。
+    "SD": ("fml_sd_fat_register_node",),
 }
 
 

@@ -20,10 +20,11 @@ struct fml_sd_dev {
     uint8_t probed;
     uint8_t present;
     uint8_t last_rc;
+    uint32_t cur_lba; /* /dev/sd/lba 设置的"当前块"，供 /dev/sd/block 读 */
 };
 
 static struct fml_sd_dev s_fml_sd_dev = {
-    0, 0U, 0U, 0,
+    0, 0U, 0U, 0, 0U,
 };
 
 /* 512 B 两头都不能放：
@@ -148,9 +149,59 @@ static int fml_sd_vfs_read(void *ctx, int arg, char *buf, unsigned cap)
              * 打日志要走 log 子系统的格式化与锁，栈上与时机上都不合适） */
         return fml_vfs_util_u32(buf, cap, (uint32_t)sd_check_aa55(0));
 
+    case 6: /* lba：当前块号（写它来选块，任意块都能读） */
+        return fml_vfs_util_u32(buf, cap, self->cur_lba);
+
+    case 7: { /* block：当前块的 16 字节前导，hex */
+        uint8_t *block = s_sd_block;
+        char hexbuf[2 * 16 + 1];
+        static const char hex[] = "0123456789abcdef";
+        unsigned i;
+
+        if (self->present == 0U) {
+            return fml_vfs_util_text(buf, cap, "absent");
+        }
+        if (self->cur_lba >= bsl_sd_handle_blocks(self->bsl)) {
+            return fml_vfs_util_text(buf, cap, "eof");
+        }
+        if (bsl_sd_handle_read_block(self->bsl, self->cur_lba, block,
+                                     SD_BLOCK_BUF_BYTES) != (int)BSL_OK) {
+            return fml_vfs_util_text(buf, cap, "error");
+        }
+        for (i = 0U; i < 16U; i++) {
+            hexbuf[i * 2U] = hex[(block[i] >> 4) & 0xFU];
+            hexbuf[i * 2U + 1U] = hex[block[i] & 0xFU];
+        }
+        hexbuf[sizeof(hexbuf) - 1U] = '\0';
+        return fml_vfs_util_text(buf, cap, hexbuf);
+    }
+
     default:
         return -1;
     }
+}
+
+/* 写路径只有一处：echo 1 < /dev/sd/lba，把"当前块"挪到任意 LBA。
+ * 这是"任意块读"的入口——没有它，卡上只有第 0 块能看。 */
+static int fml_sd_vfs_write(void *ctx, int arg, const char *value)
+{
+    fml_sd_handle_t self = (fml_sd_handle_t)ctx;
+    uint32_t lba = 0U;
+
+    if (self == 0 || value == 0 || arg != 6) {
+        return -1;
+    }
+    if (fml_sd_dev_probe(self) != (int)BSL_OK) {
+        return -1;
+    }
+    if (fml_vfs_util_parse_u32(value, &lba) != 0) {
+        return -1;
+    }
+    if (lba >= bsl_sd_handle_blocks(self->bsl)) {
+        return -1;
+    }
+    self->cur_lba = lba;
+    return 0;
 }
 
 static const fml_vfs_node_t s_fml_sd_vfs_nodes[] = {
@@ -166,6 +217,10 @@ static const fml_vfs_node_t s_fml_sd_vfs_nodes[] = {
      fml_sd_vfs_read, 0, &s_fml_sd_dev, 4, 72},
     {"/dev/sd/selftest", "r", "1 = block0 read ok and 0xAA55 at 510",
      fml_sd_vfs_read, 0, &s_fml_sd_dev, 5, 73},
+    {"/dev/sd/lba", "rw", "current block (write to seek)",
+     fml_sd_vfs_read, fml_sd_vfs_write, &s_fml_sd_dev, 6, 73},
+    {"/dev/sd/block", "r", "first 16 bytes of current block, hex",
+     fml_sd_vfs_read, 0, &s_fml_sd_dev, 7, 74},
 };
 
 static void __attribute__((constructor)) fml_sd_vfs_register_ctor(void)

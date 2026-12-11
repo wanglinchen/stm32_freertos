@@ -9,12 +9,20 @@ config BOOT_SRC_BOOT_CRC32
 	bool "boot_crc32.c"
 	default y
 
+config BOOT_SRC_BOOT_FLASH
+	bool "boot_flash.c"
+	default y
+
 config BOOT_SRC_BOOT_I2C
 	bool "boot_i2c.c"
 	default y
 
 config BOOT_SRC_BOOT_MAIN
 	bool "boot_main.c"
+	default y
+
+config BOOT_SRC_BOOT_OTA
+	bool "boot_ota.c"
 	default y
 
 config BOOT_SRC_BOOT_UART

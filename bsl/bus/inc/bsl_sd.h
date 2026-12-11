@@ -40,4 +40,9 @@ uint32_t bsl_sd_handle_rca(bsl_sd_handle_t self);
 int bsl_sd_handle_read_block(bsl_sd_handle_t self, uint32_t lba,
                              void *buf, uint32_t len);
 
+/* 多块读（CMD18）：一次读 blocks 个连续 512 B 块，buf 需 4 字节对齐。
+ * 一次最多 8 块（4096 B）；超了返回 BSL_ERR_INVAL。 */
+int bsl_sd_handle_read_blocks(bsl_sd_handle_t self, uint32_t lba, void *buf,
+                              uint32_t blocks);
+
 #endif /* BSL_SD_H */
