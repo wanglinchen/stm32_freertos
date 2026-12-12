@@ -43,6 +43,9 @@ struct bsl_sd_dev {
 
 static struct bsl_sd_dev s_sd_devs[1];
 
+/* 见 sd_io52 里的护栏：d/d->regs/返回地址三个现场字，断点读它即可。 */
+volatile uint32_t g_sd_guard[6];
+
 static bsl_err_t sd_parse_gpio(bsl_fdt_node_t node, const char *prop,
                                GPIO_TypeDef **port, uint16_t *pin)
 {
@@ -487,6 +490,21 @@ static int sd_io52(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr, int wr,
     uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | ((addr & 0x1FFFFU) << 9);
     unsigned t;
 
+    /* 调试护栏：d->regs 必须是 SDIO 自己的寄存器块。曾经在块传路径上遇到过
+     * d 被传错的调用（d->regs = 0x20030000，写到 RAM 外的 0x20030038），
+     * CPU 直接 IMPRECISERR/PRECISERR 进 panic。这里先记下现场再自旋，
+     * 比让写操作落到非法地址后再猜要省事。 */
+    if ((d == 0) || ((uintptr_t)d->regs < 0x40000000U) ||
+        ((uintptr_t)d->regs > 0x50000000U)) {
+        g_sd_guard[0] = (uint32_t)(uintptr_t)d;
+        g_sd_guard[1] = (uint32_t)(uintptr_t)((d != 0) ? d->regs : 0);
+        g_sd_guard[2] = (uint32_t)(uintptr_t)__builtin_return_address(0);
+        g_sd_guard[3] = (uint32_t)(uintptr_t)__builtin_frame_address(0);
+        g_sd_guard[4] = 0U;
+        g_sd_guard[5] = 0x5D5D5D5DU;
+        return -1;
+    }
+
     if (wr != 0) {
         arg |= 0x80000000U | (uint32_t)val;
     }
@@ -657,7 +675,7 @@ int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
     struct bsl_sd_dev *d = self;
     uint32_t *out = (uint32_t *)buf;
     uint32_t words, got = 0U;
-    uint32_t resp = 0U;
+    uint32_t resp[4];
     uint32_t off;
     bsl_err_t rc;
 
@@ -667,7 +685,7 @@ int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
     /* addr 是背板绝对地址：先把它（32 KB 对齐）写进 SB 三字节窗口，
      * 再用 (addr & 0x7FFF) | bit15 当 F1 偏移发 CMD53。没设窗口就写，
      * 会照着上一个窗口地址乱写 —— V433 那几轮把 ChipCommon 打坏的根因。 */
-    if (sd_bp_window(d, addr, &resp) != 0) {
+    if (sd_bp_window(d, addr, resp) != 0) {
         return (int)BSL_ERR_SD_CMD;
     }
     off = (addr & 0x7FFFU) | 0x8000U;
@@ -711,14 +729,14 @@ int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
     struct bsl_sd_dev *d = self;
     const uint32_t *in = (const uint32_t *)buf;
     uint32_t words, put = 0U, spin = 0U;
-    uint32_t resp = 0U;
+    uint32_t resp[4];
     uint32_t off;
     bsl_err_t rc;
 
     if (d == 0 || buf == 0 || blocks == 0U || (bytes != 64U && bytes != 512U)) {
         return (int)BSL_ERR_INVAL;
     }
-    if (sd_bp_window(d, addr, &resp) != 0) {
+    if (sd_bp_window(d, addr, resp) != 0) {
         return (int)BSL_ERR_SD_CMD;
     }
     off = (addr & 0x7FFFU) | 0x8000U;
@@ -1190,6 +1208,9 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                     out->bwr = (int8_t)bsl_sd_handle_io_blk_write(
                         self, 1U, out->ram + 0x800U,
                         pat, 1U, 64U);
+                    /* 调试：块写返回后 d/self 是否还指向同一个设备。 */
+                    g_sd_guard[0] = (uint32_t)(uintptr_t)d;
+                    g_sd_guard[1] = (uint32_t)(uintptr_t)self;
                     if (sd_bp_read32(d, out->ram + 0x800U, &v, resp) == 0) {
                         out->wpat = v;
                     }
