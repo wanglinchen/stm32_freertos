@@ -291,6 +291,20 @@ int bsl_wifi_probe(bsl_wifi_info_t *out)
     out->w1 = io.w1;
     out->dsta = io.dsta;
     out->dcnt = io.dcnt;
+    out->arm = io.arm;
+    out->ram = io.ram;
+    out->d11 = io.d11;
+    out->wpat = io.wpat;
+    out->e[0] = io.e[0];
+    out->e[1] = io.e[1];
+    out->e[2] = io.e[2];
+    out->e[3] = io.e[3];
+    out->edn = io.edn;
+    for (unsigned k = 0U; k < 32U; k++) {
+        out->ed[k] = io.ed[k];
+    }
+    out->nc = io.nc;
+    out->bwr = io.bwr;
     for (i = 0U; i < 8U; i++) {
         out->cc[i] = io.cc[i];
     }
@@ -377,31 +391,57 @@ void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     if (dst == 0 || cap == 0U) {
         return;
     }
-    put_str(dst, cap, &pos, "wifi: cc cap=");
-    put_hex(dst, cap, &pos, info->cap, 8U);
-    put_str(dst, cap, &pos, " ccp=");
-    put_hex(dst, cap, &pos, info->ccp, 8U);
-    put_str(dst, cap, &pos, " cst=");
-    put_hex(dst, cap, &pos, info->cst, 8U);
-    put_str(dst, cap, &pos, " erom=");
-    put_hex(dst, cap, &pos, info->erom, 8U);
-    put_str(dst, cap, &pos, " kso=");
-    put_hex(dst, cap, &pos, info->kso, 1U);
-    put_str(dst, cap, &pos, " sl=");
-    put_hex(dst, cap, &pos, info->sl, 2U);
+    put_str(dst, cap, &pos, "wifi: cc nc=");
+    put_hex(dst, cap, &pos, info->nc, 2U);
+    put_str(dst, cap, &pos, " arm=");
+    put_hex(dst, cap, &pos, info->arm, 8U);
+    put_str(dst, cap, &pos, " ram=");
+    put_hex(dst, cap, &pos, info->ram, 8U);
+    put_str(dst, cap, &pos, " pat=");
+    put_hex(dst, cap, &pos, info->wpat, 8U);
+    if (info->nc == 0U) {
+        unsigned q;
+
+        put_str(dst, cap, &pos, " e=");
+        for (q = 0U; q < 4U; q++) {
+            put_hex(dst, cap, &pos, info->e[q], 8U);
+        }
+    }
     put_str(dst, cap, &pos, " pmu=");
     put_hex(dst, cap, &pos, info->pmu, 8U);
     put_str(dst, cap, &pos, " st=");
     put_hex(dst, cap, &pos, info->pmus, 8U);
-    put_str(dst, cap, &pos, " x=");
-    put_hex(dst, cap, &pos, info->xtal, 4U);
-    put_str(dst, cap, &pos, " pc=");
-    put_hex(dst, cap, &pos, info->cap2, 8U);
-    put_str(dst, cap, &pos, " w1=");
-    put_hex(dst, cap, &pos, info->w1, 4U);
-    put_str(dst, cap, &pos, " sf=");
-    put_hex(dst, cap, &pos, info->dsta, 4U);
-    put_str(dst, cap, &pos, " dc=");
-    put_hex(dst, cap, &pos, info->dcnt, 4U);
+    dst[pos] = '\0';
+}
+
+void bsl_wifi_text_erom(const bsl_wifi_info_t *info, char *dst, unsigned cap)
+{
+    unsigned pos = 0U;
+    unsigned i;
+
+    if (dst == 0 || cap == 0U) {
+        return;
+    }
+    put_str(dst, cap, &pos, "wifi: wrap ai=");
+    for (i = 0U; i < info->edn && i < 16U; i++) {
+        put_str(dst, cap, &pos, " ");
+        put_hex(dst, cap, &pos, info->ed[i], 8U);
+    }
+    dst[pos] = '\0';
+}
+
+void bsl_wifi_text_erom2(const bsl_wifi_info_t *info, char *dst, unsigned cap)
+{
+    unsigned pos = 0U;
+    unsigned i;
+
+    if (dst == 0 || cap == 0U) {
+        return;
+    }
+    put_str(dst, cap, &pos, "wifi: erom+");
+    for (i = 16U; i < info->edn && i < 32U; i++) {
+        put_str(dst, cap, &pos, " ");
+        put_hex(dst, cap, &pos, info->ed[i], 8U);
+    }
     dst[pos] = '\0';
 }

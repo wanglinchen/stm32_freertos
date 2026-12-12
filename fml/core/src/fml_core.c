@@ -158,6 +158,10 @@ int fml_core_init(void)
             fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
             bsl_wifi_text_cc(&wi, wt, sizeof(wt));
             fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
+            bsl_wifi_text_erom(&wi, wt, sizeof(wt));
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
+            bsl_wifi_text_erom2(&wi, wt, sizeof(wt));
+            fml_log_mod_puts(FML_LOG_LEVEL_INFO, FML_LOG_SUB_CORE, wt);
         }
     }
     /* 其余节点按注册顺序自初始化：main 不再点名任何具体模块，

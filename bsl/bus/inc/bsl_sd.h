@@ -84,6 +84,16 @@ typedef struct {
     uint16_t w1;          /* 块读 0x8004（capabilities）头两字节 */
     uint32_t dsta;        /* 块读后 SDIO->STA */
     uint32_t dcnt;        /* 块读后 SDIO->DCOUNT */
+    uint32_t arm;         /* EROM 里 ARM CM3 的寄存器基址 */
+    uint32_t ram;         /* EROM 里 SOCRAM 基址（固件落点） */
+    uint32_t d11;         /* EROM 里 802.11 核基址 */
+    uint8_t nc;           /* EROM 扫到的核数量 */
+    uint8_t bszw;         /* 块写自检跑过 */
+    int8_t bwr;           /* 块写自检返回码 */
+    uint32_t wpat;        /* 块写图案读回值（应为 0x5A5A0000） */
+    uint32_t e[4];        /* 核表扫不到时，EROM 前四个原字 */
+    uint32_t ed[32];      /* 核表前 32 个原字，用来核对端口/基址 */
+    uint8_t edn;          /* ed[] 实际读到的字数 */
 } bsl_sd_io_info_t;
 
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），
@@ -93,6 +103,9 @@ typedef struct {
  * 返回 0 = 探测完成（out->present 说明有没有器件）；负值 = 总线/超时故障。 */
 int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out);
 /* SDIO 功能 n 的块模式数据读写（CMD53），bytes 只支持 64 与 512。 */
+int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn,
+                              uint32_t addr, const void *buf,
+                              uint32_t blocks, uint32_t bytes);
 int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
                               void *buf, uint32_t blocks, uint32_t bytes);
 

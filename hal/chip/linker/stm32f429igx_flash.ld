@@ -243,22 +243,12 @@ SECTIONS
     . = ALIGN(8);
   } >RAM
 
-  /*
-   * 只丢段，不丢库。
+  /* CCMRAM（0x10000000，64 KB）本工程不使用。
    *
-   * 这里曾写 libc.a ( * ) / libm.a ( * ) / libgcc.a ( * )，本意是整包丢弃三个编译器
-   * 运行库。但 GNU ld 13.3.1 只认段名通配，"按归档名 + 成员通配"的表达式静默无效：
-   * 把 libc.a 换成真库名 libc_nano.a 之后链接照样成功、text 一字未减（实测 10520 →
-   * 10520，data / bss 同样不变）。那三行什么也没挡住，只留下"已挡住"的假印象。
-   *
-   * 这类意图只能放到产物侧人工核对：从 map 取每家库实际被提取的成员逐一过一遍
-   * （原判据 collect_lib_member_errors() 已随 2026-11-22 门禁删除）—— 出现 printf
-   * 家族、浮点除法的软件实现、动态分配这类成员，就是体积在悄悄涨。
-   *
-   * 下面两条对段名有效（ld 支持段名通配）：CCMRAM 的拷贝/清零循环从未实现，所以任何
-   * 落进 .ccmram 的变量都必须在这里被丢掉，否则链接报
-   * "defined in discarded section '.ccmram'"。
-   */
+   * startup_stm32f429xx.s 只搬 .data、只清 .bss，没有 .ccmram 的拷贝/清零循
+   * 环；链接脚本也不给它输出段。因此任何 __attribute__((section(".ccmram")))
+   * 的变量都必须在这里丢掉，否则链接报 "defined in discarded section"。
+   * 这一条不是省体积，是把"有人以为能用 CCM"提前变成链接期失败。 */
   /DISCARD/ :
   {
     *(.ccmram)

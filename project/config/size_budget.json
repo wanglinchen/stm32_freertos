@@ -71,10 +71,14 @@
     " 原来的 text 余量只剩 496 B，加上诊断字段后剩不足 300 B，抬 512 B。",
     "第三十七轮（EN 脚回读 + SDIO 外设时钟）：text 177152/164864 → 177664/165376（+512 B）。",
     "  io_probe 里补 __HAL_RCC_SDIO_CLK_ENABLE（原来寄存器全读 0、CMD 根本没发出去），",
-    "  再加 PB13 输出后的 IDR 回读与 wake 探针字段，实测 +248 B。1 MB flash 上仍不到 18%。"
+    "  再加 PB13 输出后的 IDR 回读与 wake 探针字段，实测 +248 B。1 MB flash 上仍不到 18%。",
+    "第四十一轮（WiFi 背板窗口修复 + EROM 老 AXI 核表解析）：text 180224 → 181504（+1 KB）。",
+    " 根因是块读/块写从不设背板窗口，64 B 图案打到 ChipCommon 域；修成 sd_bp_window() 统一设窗口、",
+    " 块传改收绝对地址，再加 sd_io52 的 3 次重试与 EROM 核表/诊断串，实测 text 181252（超 1028 B）。",
+    " 抬 1 KB 后余 252 B；1 MB flash 上仍不到 18%。CCM 不参与（已按用户要求保持未启用）。"
   ],
   "variants": {
-    "userdebug": { "text": 180224, "data": 768, "bss": 16640 },
+    "userdebug": { "text": 181504, "data": 768, "bss": 16640 },
     "user": { "text": 165376, "data": 768, "bss": 16640 }
   },
   "dtb": 86016

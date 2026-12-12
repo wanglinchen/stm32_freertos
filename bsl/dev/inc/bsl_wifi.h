@@ -61,6 +61,15 @@ typedef struct {
     uint16_t w1;
     uint32_t dsta;
     uint32_t dcnt;
+    uint32_t arm;
+    uint32_t ram;
+    uint32_t d11;
+    uint32_t wpat;
+    uint32_t e[4];
+    uint32_t ed[32];
+    uint8_t edn;
+    uint8_t nc;
+    int8_t bwr;
 } bsl_wifi_info_t;
 
 /* 探测一次。只读枚举，不改模组状态；跑完 CMD0 把总线还回 idle，
@@ -71,6 +80,8 @@ int bsl_wifi_probe(bsl_wifi_info_t *out);
 
 /* 结果文本（一行）："no sdio device" / "io rca=N cc=xx.. cis=xxxxxx"。 */
 void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap);
+void bsl_wifi_text_erom(const bsl_wifi_info_t *info, char *dst, unsigned cap);
+void bsl_wifi_text_erom2(const bsl_wifi_info_t *info, char *dst, unsigned cap);
 void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap);
 
 #endif /* BSL_WIFI_H */
