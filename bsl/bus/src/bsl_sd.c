@@ -555,6 +555,24 @@ static int sd_bp_read32(struct bsl_sd_dev *d, uint32_t addr, uint32_t *val,
     return 0;
 }
 
+/* 背板 32 位写：和读对称，4 个字节 CMD52 拼一个字。 */
+static int sd_bp_write32(struct bsl_sd_dev *d, uint32_t addr, uint32_t val,
+                         uint32_t *resp)
+{
+    unsigned k;
+
+    if (sd_bp_window(d, addr, resp) != 0) {
+        return -1;
+    }
+    for (k = 0U; k < 4U; k++) {
+        if (sd_io52(d, 1U, ((addr & 0x7FFFU) | 0x8000U) + k, 1,
+                    (uint8_t)((val >> (8U * k)) & 0xFFU), resp) != 0) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
 /* 43362 是老式 AXI 芯片，核表（EROM）用 aiutils.c 的 ER_* 格式：
  *   字低 4 位是 tag（0=CompIdent / 2=MasterPort / 4=AddrDesc / 6=SizeDesc / 0xE=结束），
  *   位 0 是有效位；CompIdent 占连续两个字，头字位[31:20]=厂商号、位[19:8]=核号，
@@ -643,136 +661,113 @@ static int sd_io_blk_size(struct bsl_sd_dev *d, uint8_t fn, uint8_t bytes,
     return sd_io52(d, 0U, base + 1U, 1, 0U, resp);
 }
 
-/* CMD53：多字节/块模式的数据读写，固件下载就走这条路。
- * 参数：bit31 写标志，bit30:28 功能号，bit27 块模式，bit26 地址递增，
- *       bit25:9 起始地址，bit8:0 块数（块模式）。
- * DCTRL 的 DBLOCKSIZE（bit13:4）按 SDIO 规范写"字节数的二进制位数"：
- * 64 B = 6、512 B = 9 —— 和 SD 卡那条路径上写 9 是同一个字段。
- * dir_wr=1 写（主机→卡），0 读（卡→主机）。 */
-static int sd_cmd53_start(struct bsl_sd_dev *d, uint8_t fn, uint32_t addr,
-                          int dir_wr, uint32_t blocks, uint32_t bytes)
+/* CMD53 字节模式：功能 1 的背板内存访问走这条，和 Linux brcmfmac 的
+ * brcmf_sdiod_ramrw -> sdio_memcpy_fromio/toio 同一条路：
+ *   不开 bit27（那是块模式），长度进 arg[8:0]，DCTRL 的块长填 1 字节、
+ *   DLEN 填总长，DPSM 按字节流连续搬。
+ * 地址 bit15=1 表示按 32 位访问（要求 addr/len 都是 4 的倍数）。
+ * 每次最多 256 B：9 位计数字段放不下 512，且 1 位总线上一包太大不好重试。 */
+#define SD_BYTE_CHUNK 256U
+
+static int sd_cmd53_byte(struct bsl_sd_dev *d, uint8_t fn, uint32_t off,
+                         int dir_wr, void *buf, uint32_t len)
 {
-    uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | (1U << 27) | (1U << 26) |
-                   ((addr & 0x1FFFFU) << 9) | (blocks & 0x1FFU);
-    uint32_t dctrl;
+    uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | (1U << 26) |
+                   ((off & 0x1FFFFU) << 9) | (len & 0x1FFU);
+    uint32_t *p = (uint32_t *)buf;
+    uint32_t nw, i, spin;
+    bsl_err_t rc;
 
     if (dir_wr != 0) {
         arg |= 0x80000000U;
     }
+    nw = len / 4U;
     d->regs->DTIMER = 0xFFFFFFFFU;
-    d->regs->DLEN = blocks * bytes;
-    dctrl = (bytes == 64U) ? (6U << 4) : (9U << 4);
-    if (dir_wr == 0) {
-        dctrl |= SDIO_DCTRL_DTDIR;
-    }
-    d->regs->DCTRL = dctrl | SDIO_DCTRL_DTEN;
-    return (int)sd_cmd(d, 53U, arg, 1U, 1, NULL);
-}
-
-int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
-                              void *buf, uint32_t blocks, uint32_t bytes)
-{
-    struct bsl_sd_dev *d = self;
-    uint32_t *out = (uint32_t *)buf;
-    uint32_t words, got = 0U;
-    uint32_t resp[4];
-    uint32_t off;
-    bsl_err_t rc;
-
-    if (d == 0 || buf == 0 || blocks == 0U || (bytes != 64U && bytes != 512U)) {
-        return (int)BSL_ERR_INVAL;
-    }
-    /* addr 是背板绝对地址：先把它（32 KB 对齐）写进 SB 三字节窗口，
-     * 再用 (addr & 0x7FFF) | bit15 当 F1 偏移发 CMD53。没设窗口就写，
-     * 会照着上一个窗口地址乱写 —— V433 那几轮把 ChipCommon 打坏的根因。 */
-    if (sd_bp_window(d, addr, resp) != 0) {
-        return (int)BSL_ERR_SD_CMD;
-    }
-    off = (addr & 0x7FFFU) | 0x8000U;
-    rc = (bsl_err_t)sd_cmd53_start(d, fn, off, 0, blocks, bytes);
+    d->regs->DLEN = len;
+    rc = sd_cmd(d, 53U, arg, 1U, 1, NULL);
     if (rc != BSL_OK) {
-        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
         g_bsl_last_error = rc;
         return (int)rc;
     }
-    words = (blocks * bytes) / 4U;
-    while (got < words) {
-        if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
-                             SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U) {
-            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
-            g_bsl_last_error = BSL_ERR_SD_DATA;
-            return (int)BSL_ERR_SD_DATA;
-        }
-        if ((d->regs->STA & SDIO_STA_RXDAVL) != 0U) {
-            out[got] = d->regs->FIFO;
-            got++;
+    /* 字节模式 = multibyte：DTMODE 必须置 1（这是 STM32 SDIO 的
+     * "SDIO 多字节模式"，DTMODE=0 是块模式），块长字段留 0。
+     * 数据通路放在命令应答之后打开：读侧先开 DTEN 会在 CMDREND 之前
+     * 就等数据，容易把 DCOUNT/DPSM 状态搅乱。 */
+    d->regs->DCTRL = SDIO_DCTRL_DTEN | SDIO_DCTRL_DTMODE |
+                     ((dir_wr == 0) ? SDIO_DCTRL_DTDIR : 0U);
+    for (i = 0U; i < nw; i++) {
+        spin = 0U;
+        if (dir_wr == 0) {
+            while ((d->regs->STA & SDIO_STA_RXDAVL) == 0U) {
+                if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
+                                     SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U ||
+                    ++spin > 2000U) {
+                    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+                    g_bsl_last_error = BSL_ERR_SD_DATA;
+                    return (int)BSL_ERR_SD_DATA;
+                }
+            }
+            p[i] = d->regs->FIFO;
+        } else {
+            while ((d->regs->STA & SDIO_STA_TXFIFOHE) == 0U) {
+                if ((d->regs->STA & (SDIO_STA_TXUNDERR | SDIO_STA_DCRCFAIL |
+                                     SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U ||
+                    ++spin > 2000U) {
+                    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
+                    g_bsl_last_error = BSL_ERR_SD_DATA;
+                    return (int)BSL_ERR_SD_DATA;
+                }
+            }
+            d->regs->FIFO = p[i];
         }
     }
     if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
         d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
         g_bsl_last_error = BSL_ERR_SD_DATA;
         return (int)BSL_ERR_SD_DATA;
-    }
-    if (blocks > 1U) {
-        (void)sd_cmd(d, 12U, 0U, 0U, 0, NULL);
     }
     d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
     return (int)BSL_OK;
 }
 
-/* CMD53 块写：固件下载就是靠它一包一包灌进 SOCRAM 的。
- * 方向位在 sd_cmd53_start 里由 dir_wr 决定；写侧要看 TXFIFOHE（至少还能塞 8 个字），
- * 每轮塞一个字，错误位与读侧同一套。 */
-int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
-                               const void *buf, uint32_t blocks, uint32_t bytes)
+/* 背板内存读：addr 是 BCMA 绝对地址，内部按 32 KB 窗口分块。
+ * blocks*bytes 就是总长度（blocks 只保留接口兼容，不用块模式）。 */
+int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
+                              void *buf, uint32_t blocks, uint32_t bytes)
 {
     struct bsl_sd_dev *d = self;
-    const uint32_t *in = (const uint32_t *)buf;
-    uint32_t words, put = 0U, spin = 0U;
     uint32_t resp[4];
-    uint32_t off;
-    bsl_err_t rc;
+    uint8_t *p = (uint8_t *)buf;
+    uint32_t left, chunk;
 
-    if (d == 0 || buf == 0 || blocks == 0U || (bytes != 64U && bytes != 512U)) {
+    if (d == 0 || buf == 0 || blocks == 0U || bytes == 0U) {
         return (int)BSL_ERR_INVAL;
     }
-    if (sd_bp_window(d, addr, resp) != 0) {
-        return (int)BSL_ERR_SD_CMD;
+    left = blocks * bytes;
+    if ((addr & 3U) != 0U || (left & 3U) != 0U) {
+        return (int)BSL_ERR_INVAL;
     }
-    off = (addr & 0x7FFFU) | 0x8000U;
-    rc = (bsl_err_t)sd_cmd53_start(d, fn, off, 1, blocks, bytes);
-    if (rc != BSL_OK) {
-        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
-        g_bsl_last_error = rc;
-        return (int)rc;
-    }
-    words = (blocks * bytes) / 4U;
-    while (put < words) {
-        if ((d->regs->STA & (SDIO_STA_TXUNDERR | SDIO_STA_DCRCFAIL |
-                             SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U) {
-            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
-            g_bsl_last_error = BSL_ERR_SD_DATA;
-            return (int)BSL_ERR_SD_DATA;
+    while (left != 0U) {
+        int rc;
+
+        chunk = (0x8000U - (addr & 0x7FFFU));
+        if (chunk > left) {
+            chunk = left;
         }
-        if ((d->regs->STA & SDIO_STA_TXFIFOHE) != 0U) {
-            d->regs->FIFO = in[put];
-            put++;
-            spin = 0U;
-        } else if (++spin > 200U) {
-            d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
-            g_bsl_last_error = BSL_ERR_SD_DATA;
-            return (int)BSL_ERR_SD_DATA;
+        if (chunk > SD_BYTE_CHUNK) {
+            chunk = SD_BYTE_CHUNK;
         }
+        if (sd_bp_window(d, addr, resp) != 0) {
+            return (int)BSL_ERR_SD_CMD;
+        }
+        rc = sd_cmd53_byte(d, fn, (addr & 0x7FFFU) | 0x8000U, 0, p, chunk);
+        if (rc != 0) {
+            return rc;
+        }
+        addr += chunk;
+        p += chunk;
+        left -= chunk;
     }
-    if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
-        d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
-        g_bsl_last_error = BSL_ERR_SD_DATA;
-        return (int)BSL_ERR_SD_DATA;
-    }
-    if (blocks > 1U) {
-        (void)sd_cmd(d, 12U, 0U, 0U, 0, NULL);
-    }
-    d->regs->DCTRL &= ~SDIO_DCTRL_DTEN;
     return (int)BSL_OK;
 }
 
@@ -1187,6 +1182,8 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                  * 抓下来。STA 干净 + DCOUNT=0 而数据为 0，才是卡真的给了 0。 */
                 out->dsta = SDIO->STA;
                 out->dcnt = SDIO->DCOUNT;
+                out->w0 = (uint16_t)(SDIO->RESP1 & 0xFFFFU);
+                out->w1 = (uint16_t)((SDIO->RESP1 >> 16) & 0xFFFFU);
                 if (brc == 0 &&
                     (uint8_t)(blk[0] & 0xFFU) == (uint8_t)(out->chip_id & 0xFFU) &&
                     (uint8_t)((blk[0] >> 8) & 0xFFU) ==
@@ -1196,31 +1193,27 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                 /* 块写自检：往 SOCRAM 里一个自留偏移写 64 B 图案再按字读回。
                  * 这是固件下载的原语本身 —— 它能过，后面才谈得上灌 202 KB。
                  * 只碰 ram+0x800，写完立刻清回 0，不动 ROM 正在用的区域。 */
-                if (out->ram != 0U) {
-                    uint32_t pat[16];
-                    uint32_t v;
-                    unsigned pb;
+                /* RAM 窗口到底在哪：老 BCMA 里 ARM 的 RAM 在核基址后面，
+                 * 也可能整块被映射到背板地址 0。分别在 0x00010000 和
+                 * 0x18005000 写一个自留字，看哪一格能读回。 */
 
-                    out->bszw = 1U;
-                    for (pb = 0U; pb < 16U; pb++) {
-                        pat[pb] = 0x5A5A0000U + pb;
-                    }
-                    out->bwr = (int8_t)bsl_sd_handle_io_blk_write(
-                        self, 1U, out->ram + 0x800U,
-                        pat, 1U, 64U);
-                    /* 调试：块写返回后 d/self 是否还指向同一个设备。 */
-                    g_sd_guard[0] = (uint32_t)(uintptr_t)d;
-                    g_sd_guard[1] = (uint32_t)(uintptr_t)self;
-                    if (sd_bp_read32(d, out->ram + 0x800U, &v, resp) == 0) {
-                        out->wpat = v;
-                    }
-                    for (pb = 0U; pb < 16U; pb++) {
-                        pat[pb] = 0U;
-                    }
-                    (void)bsl_sd_handle_io_blk_write(
-                        self, 1U, out->ram + 0x800U,
-                        pat, 1U, 64U);
+                out->ed[0] = 0U;
+                out->ed[1] = 0U;
+                out->ed[2] = 0U;
+                out->ed[3] = 0U;
+                out->wpat = 0U;
+                (void)sd_bp_read32(d, 0x00000000U, &out->ed[2], resp);
+                out->bwr = (int8_t)sd_bp_write32(d, 0x00010000U, 0xA5A50011U, resp);
+                if (sd_bp_read32(d, 0x00010000U, &out->wpat, resp) != 0) {
+                    out->wpat = 0xFFFFFFFFU;
                 }
+                (void)sd_bp_write32(d, 0x18005000U, 0xA5A50012U, resp);
+                if (sd_bp_read32(d, 0x18005000U, &out->ed[3], resp) != 0) {
+                    out->ed[3] = 0xFFFFFFFFU;
+                }
+                out->ed[1] = (uint32_t)(uint8_t)out->bwr;
+                (void)sd_bp_write32(d, 0x00010000U, 0U, resp);
+                (void)sd_bp_write32(d, 0x18005000U, 0U, resp);
             }
             }
         }

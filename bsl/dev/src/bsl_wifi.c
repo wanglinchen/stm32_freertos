@@ -331,7 +331,18 @@ void bsl_wifi_text(const bsl_wifi_info_t *info, char *dst, unsigned cap)
         put_str(dst, cap, &pos, (info->cmd5 == 1U) ? "to"
                                    : (info->cmd5 == 2U ? "crc" : (info->cmd5 == 3U ? "r4" : "no")));
         put_str(dst, cap, &pos, (info->en_level == 0xFFU) ? " en=HL" : " en=H");
-        put_str(dst, cap, &pos, " ed=");
+        put_str(dst, cap, &pos, " dsta=");
+    put_hex(dst, cap, &pos, info->dsta, 8U);
+    put_str(dst, cap, &pos, " dcnt=");
+    put_hex(dst, cap, &pos, info->dcnt, 8U);
+    put_str(dst, cap, &pos, " dsta=");
+    put_hex(dst, cap, &pos, info->dsta, 8U);
+    put_str(dst, cap, &pos, " dcnt=");
+    put_hex(dst, cap, &pos, info->dcnt, 8U);
+    put_str(dst, cap, &pos, " w=");
+    put_hex(dst, cap, &pos, info->w0, 4U);
+    put_hex(dst, cap, &pos, info->w1, 4U);
+    put_str(dst, cap, &pos, " ed=");
         put_hex(dst, cap, &pos, info->en_drive, 1U);
         put_str(dst, cap, &pos, " er=");
         put_hex(dst, cap, &pos, info->en_rb, 1U);
@@ -411,6 +422,11 @@ void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     put_hex(dst, cap, &pos, info->pmu, 8U);
     put_str(dst, cap, &pos, " st=");
     put_hex(dst, cap, &pos, info->pmus, 8U);
+    put_str(dst, cap, &pos, " ed=");
+    put_hex(dst, cap, &pos, info->ed[0], 8U);
+    put_hex(dst, cap, &pos, info->ed[1], 8U);
+    put_hex(dst, cap, &pos, info->ed[2], 8U);
+    put_hex(dst, cap, &pos, info->ed[3], 8U);
     dst[pos] = '\0';
 }
 

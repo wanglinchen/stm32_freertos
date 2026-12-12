@@ -102,10 +102,6 @@ typedef struct {
  * 内存卡在位时它照样能跑：SD 记忆卡本来就不应答 CMD5。
  * 返回 0 = 探测完成（out->present 说明有没有器件）；负值 = 总线/超时故障。 */
 int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out);
-/* SDIO 功能 n 的块模式数据读写（CMD53），bytes 只支持 64 与 512。 */
-int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn,
-                              uint32_t addr, const void *buf,
-                              uint32_t blocks, uint32_t bytes);
 int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
                               void *buf, uint32_t blocks, uint32_t bytes);
 
