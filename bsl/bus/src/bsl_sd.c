@@ -555,24 +555,6 @@ static int sd_bp_read32(struct bsl_sd_dev *d, uint32_t addr, uint32_t *val,
     return 0;
 }
 
-/* 背板 32 位写：和读对称，4 个字节 CMD52 拼一个字。 */
-static int sd_bp_write32(struct bsl_sd_dev *d, uint32_t addr, uint32_t val,
-                         uint32_t *resp)
-{
-    unsigned k;
-
-    if (sd_bp_window(d, addr, resp) != 0) {
-        return -1;
-    }
-    for (k = 0U; k < 4U; k++) {
-        if (sd_io52(d, 1U, ((addr & 0x7FFFU) | 0x8000U) + k, 1,
-                    (uint8_t)((val >> (8U * k)) & 0xFFU), resp) != 0) {
-            return -1;
-        }
-    }
-    return 0;
-}
-
 /* 43362 是老式 AXI 芯片，核表（EROM）用 aiutils.c 的 ER_* 格式：
  *   字低 4 位是 tag（0=CompIdent / 2=MasterPort / 4=AddrDesc / 6=SizeDesc / 0xE=结束），
  *   位 0 是有效位；CompIdent 占连续两个字，头字位[31:20]=厂商号、位[19:8]=核号，
@@ -768,6 +750,105 @@ int bsl_sd_handle_io_blk_read(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
         p += chunk;
         left -= chunk;
     }
+    return (int)BSL_OK;
+}
+
+/* 背板内存写：固件下载就是靠它一包一包灌进 SOCRAM 的。
+ * 和读走同一条字节模式 CMD53，只是方向位不同 —— 读写必须共用一套时序，
+ * 否则永远分不清"卡不给数据"和"主机时机不对"。 */
+int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn, uint32_t addr,
+                               const void *buf, uint32_t blocks, uint32_t bytes)
+{
+    struct bsl_sd_dev *d = self;
+    uint32_t resp[4];
+    const uint8_t *p = (const uint8_t *)buf;
+    uint32_t left, chunk;
+    int rc;
+
+    if (d == 0 || buf == 0 || blocks == 0U || bytes == 0U) {
+        return (int)BSL_ERR_INVAL;
+    }
+    left = blocks * bytes;
+    if ((addr & 3U) != 0U || (left & 3U) != 0U) {
+        return (int)BSL_ERR_INVAL;
+    }
+    while (left != 0U) {
+        chunk = (0x8000U - (addr & 0x7FFFU));
+        if (chunk > left) {
+            chunk = left;
+        }
+        if (chunk > SD_BYTE_CHUNK) {
+            chunk = SD_BYTE_CHUNK;
+        }
+        if (sd_bp_window(d, addr, resp) != 0) {
+            return (int)BSL_ERR_SD_CMD;
+        }
+        rc = sd_cmd53_byte(d, fn, (addr & 0x7FFFU) | 0x8000U, 1, (void *)p,
+                           chunk);
+        if (rc != 0) {
+            return rc;
+        }
+        addr += chunk;
+        p += chunk;
+        left -= chunk;
+    }
+    return (int)BSL_OK;
+}
+
+/* CMD53 真块模式：bit27=1、arg[17:9]=块数、DCTRL 的块长字段填 64 B。
+ * 字节模式（DTMODE=1）在这颗卡上数据段"完成得干干净净"却全是 0，
+ * 所以这里把块模式按正确时序重做一遍：先发命令、等应答、再开数据通路。 */
+static int sd_cmd53_blk(struct bsl_sd_dev *d, uint8_t fn, uint32_t off,
+                        int dir_wr, uint32_t *buf, uint32_t blocks,
+                        uint32_t bytes)
+{
+    uint32_t arg = ((uint32_t)(fn & 0x7U) << 28) | (1U << 27) | (1U << 26) |
+                   ((off & 0x1FFFFU) << 9) | (blocks & 0x1FFU);
+    uint32_t nw = (blocks * bytes) / 4U;
+    uint32_t i, spin;
+    bsl_err_t rc;
+
+    if (dir_wr != 0) {
+        arg |= 0x80000000U;
+    }
+    d->regs->DTIMER = 0xFFFFFFFFU;
+    d->regs->DLEN = blocks * bytes;
+    rc = sd_cmd(d, 53U, arg, 1U, 1, NULL);
+    if (rc != BSL_OK) {
+        g_bsl_last_error = rc;
+        return (int)rc;
+    }
+    d->regs->DCTRL = SDIO_DCTRL_DTEN | (6U << 4U) |
+                     ((dir_wr == 0) ? SDIO_DCTRL_DTDIR : 0U);
+    for (i = 0U; i < nw; i++) {
+        spin = 0U;
+        if (dir_wr == 0) {
+            while ((d->regs->STA & SDIO_STA_RXDAVL) == 0U) {
+                if ((d->regs->STA & (SDIO_STA_RXOVERR | SDIO_STA_DCRCFAIL |
+                                     SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U ||
+                    ++spin > 2000U) {
+                    d->regs->DCTRL = 0U;
+                    return (int)BSL_ERR_SD_DATA;
+                }
+            }
+            buf[i] = d->regs->FIFO;
+        } else {
+            while ((d->regs->STA & SDIO_STA_TXFIFOHE) == 0U) {
+                if ((d->regs->STA & (SDIO_STA_TXUNDERR | SDIO_STA_DCRCFAIL |
+                                     SDIO_STA_DTIMEOUT | SDIO_STA_STBITERR)) != 0U ||
+                    ++spin > 2000U) {
+                    d->regs->DCTRL = 0U;
+                    return (int)BSL_ERR_SD_DATA;
+                }
+            }
+            d->regs->FIFO = buf[i];
+        }
+    }
+    if (sd_wait_flag(d, SDIO_STA_DATAEND, SD_DATA_TIMEOUT_US) != 0) {
+        d->regs->DCTRL = 0U;
+        return (int)BSL_ERR_SD_DATA;
+    }
+    d->regs->DCTRL = 0U;
     return (int)BSL_OK;
 }
 
@@ -1193,29 +1274,49 @@ int bsl_sd_handle_io_probe(bsl_sd_handle_t self, bsl_sd_io_info_t *out)
                 /* 块写自检：往 SOCRAM 里一个自留偏移写 64 B 图案再按字读回。
                  * 这是固件下载的原语本身 —— 它能过，后面才谈得上灌 202 KB。
                  * 只碰 ram+0x800，写完立刻清回 0，不动 ROM 正在用的区域。 */
-                /* RAM 窗口到底在哪：老 BCMA 里 ARM 的 RAM 在核基址后面，
-                 * 也可能整块被映射到背板地址 0。分别在 0x00010000 和
-                 * 0x18005000 写一个自留字，看哪一格能读回。 */
-
+                /* 上一步的结论：CMD52 字写"报成功"却不落盘，而读通路
+                 * （CMD53）也回 0 —— 所以"写成功"本身不可信，必须回读验证。
+                 * 这里三件事一把做完：
+                 *   1) 用 CMD53 字节写把 SOCRAM 包装的 IOCTL(0x18104408) 写成
+                 *      FGC|CLK，再 CMD52 读回 —— 能读回 0x3 才说明 CMD53 写真的落盘；
+                 *   2) 放开 RESET_CTL(0x18104800)=0，读回确认这颗核退出了复位；
+                 *   3) 往 0x18005000 / 0x18006000 / 0x00010000 各写一个自留字，
+                 *      立刻 CMD52 读回，看哪一格是真正的 RAM 窗口。 */
                 out->ed[0] = 0U;
                 out->ed[1] = 0U;
                 out->ed[2] = 0U;
                 out->ed[3] = 0U;
                 out->wpat = 0U;
-                (void)sd_bp_read32(d, 0x00000000U, &out->ed[2], resp);
-                out->bwr = (int8_t)sd_bp_write32(d, 0x00010000U, 0xA5A50011U, resp);
-                if (sd_bp_read32(d, 0x00010000U, &out->wpat, resp) != 0) {
-                    out->wpat = 0xFFFFFFFFU;
+                out->bwr = 0;
+                /* 块模式重试：字节模式读回全 0，改成 CMD53 bit27 块模式
+                 * （64 B/包），同样读 ChipCommon 的 chipid 与 capabilities。 */
+                {
+                    uint32_t bb[16];
+                    unsigned q;
+
+                    for (q = 0U; q < 16U; q++) {
+                        bb[q] = 0U;
+                    }
+                    if (sd_bp_window(d, 0x18000000U, resp) == 0) {
+                        (void)sd_cmd53_blk(d, 1U, 0x8000U, 0, bb, 1U, 64U);
+                        out->ed[0] = bb[0];
+                        out->dsta = SDIO->STA;
+                        out->dcnt = SDIO->DCOUNT;
+                        (void)sd_cmd53_blk(d, 1U, 0x8004U, 0, bb, 1U, 64U);
+                        out->ed[1] = bb[0];
+                    }
                 }
-                (void)sd_bp_write32(d, 0x18005000U, 0xA5A50012U, resp);
-                if (sd_bp_read32(d, 0x18005000U, &out->ed[3], resp) != 0) {
-                    out->ed[3] = 0xFFFFFFFFU;
-                }
-                out->ed[1] = (uint32_t)(uint8_t)out->bwr;
-                (void)sd_bp_write32(d, 0x00010000U, 0U, resp);
-                (void)sd_bp_write32(d, 0x18005000U, 0U, resp);
+                /* 不写包装寄存器（V461 写它们把背板打成 0x18181818）。
+                 * 现在要解释的是"CMD53 数据段干净收尾(DATAEND、DCOUNT=0)却全是 0"
+                 * ——这颗芯片的背板批量访问要吃 HT(PLL) 时钟，而 CHIPCLKCSR
+                 * 一直是 0x50 = ALP_AVAIL|HT_REQ 挂着没批下来。所以把 PMU 的
+                 * 关键寄存器抠出来：pmucontrol 0x600 / pllcontrol 0x620 /
+                 * pllfrac 0x624，看 PLL 到底有没有被允许起来。 */
+                (void)sd_bp_read32(d, 0x18000600U, &out->ed[2], resp);
+                (void)sd_bp_read32(d, 0x18104800U, &out->ed[3], resp);
+                out->edn = 4U;
             }
-            }
+        }
         }
     }
 

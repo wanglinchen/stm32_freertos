@@ -422,11 +422,10 @@ void bsl_wifi_text_cc(const bsl_wifi_info_t *info, char *dst, unsigned cap)
     put_hex(dst, cap, &pos, info->pmu, 8U);
     put_str(dst, cap, &pos, " st=");
     put_hex(dst, cap, &pos, info->pmus, 8U);
-    put_str(dst, cap, &pos, " ed=");
-    put_hex(dst, cap, &pos, info->ed[0], 8U);
-    put_hex(dst, cap, &pos, info->ed[1], 8U);
-    put_hex(dst, cap, &pos, info->ed[2], 8U);
-    put_hex(dst, cap, &pos, info->ed[3], 8U);
+    put_str(dst, cap, &pos, " dsta=");
+    put_hex(dst, cap, &pos, info->dsta, 8U);
+    put_str(dst, cap, &pos, " dcnt=");
+    put_hex(dst, cap, &pos, info->dcnt, 8U);
     dst[pos] = '\0';
 }
 

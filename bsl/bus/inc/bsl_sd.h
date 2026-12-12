@@ -96,6 +96,11 @@ typedef struct {
     uint8_t edn;          /* ed[] 实际读到的字数 */
 } bsl_sd_io_info_t;
 
+/* SDIO 功能 n 的字节模式 CMD53 数据读写，bytes 为 4 的倍数、单包 <= 256。 */
+int bsl_sd_handle_io_blk_write(bsl_sd_handle_t self, uint8_t fn,
+                               uint32_t addr, const void *buf,
+                               uint32_t blocks, uint32_t bytes);
+
 /* 在共享的 SDIO 总线上做一次 SDIO 枚举（CMD0 → CMD5 → CMD3 → CMD7 → CMD52×8），
  * 全程只用 CLK/CMD 两根线，不碰 D0–D3，所以不会打断 shell 的 USART3（PC10/PC11）。
  * 必须在 sd 卡初始化之前调用（跑完会 CMD0 把总线还给 SD 记忆卡）；
